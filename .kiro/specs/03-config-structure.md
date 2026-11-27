@@ -1,6 +1,6 @@
 # Spec 03 — Config Structure (app-config/)
 
-**Status:** Draft  
+**Status:** SUPERSEDED by `.kiro/specs/config-structure/` (requirements.md). Do not implement from this draft. Kept for history only.  
 **Priority:** P0 (foundation for all agents)  
 **Requirements:** NFR-2, all FR-\* that reference thresholds  
 **Dependencies:** None
