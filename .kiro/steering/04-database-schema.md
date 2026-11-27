@@ -5,366 +5,87 @@ fileMatchPattern: ["supabase/**"]
 
 # Database Schema — Supabase (PostgreSQL)
 
-This steering file documents the database schema for The Constructors, deployed on **self-hosted Supabase** (Docker container).
+Rules for every change under `supabase/`. The approved spec is `.kiro/specs/supabase-schema/` (requirements.md and design.md). The schema itself lives only in `supabase/migrations/`; this file states the rules and does not repeat SQL bodies.
 
-## Core tables
+## Hosting
 
-### `scales`
+- **Supabase Cloud, free plan.** Not self-hosted. (`00-project-rules` still says self-hosted. That is being fixed in a separate steering restructure; this file wins for database work.)
+- Local development: `supabase start`, `supabase db reset` (migrations, then `supabase/seed.sql`), `supabase test db`.
+- Cloud: `supabase link --project-ref <ref>` once, then `supabase db push`.
+- Migrations: `supabase/migrations/YYYYMMDDHHMMSS_description.sql`. Never edit an applied migration; add a new one. A migration holds no secret, key, password, project ref, or psychometric threshold number.
+- Free projects pause after about a week of low activity. `ping()` exists for the owner's VPS cron; the call is documented in `supabase/README.md`.
 
-Stores both app-built scales and published scales found during literature research.
+## Keys and environment variables
 
-```sql
-CREATE TABLE scales (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+| Variable | Value format | Where |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | project URL | browser and server (public) |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_...` | browser and server (public) |
+| `SUPABASE_SECRET_KEY` | `sb_secret_...` | server and pipeline worker only; never `NEXT_PUBLIC_`, never committed |
 
-  -- Metadata
-  name TEXT NOT NULL,
-  construct_name TEXT NOT NULL,
-  source_type TEXT NOT NULL CHECK (source_type IN ('app_built', 'published')),
+The publishable key runs as `anon`, or as `authenticated` with a Creator session. The secret key runs as `service_role` (bypasses RLS). The URL and publishable key are public by design; RLS, privileges and `SECURITY DEFINER` RPCs are the protection. The legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are replaced and must not be used. `.env.example` holds placeholders only.
 
-  -- For app-built scales
-  creator_id UUID REFERENCES auth.users(id),
-  creator_role TEXT CHECK (creator_role IN ('scientist', 'business', NULL)),
-  data_policy TEXT CHECK (data_policy IN ('research', 'private', NULL)),
+## Who is who
 
-  -- For published scales
-  citation TEXT,
-  doi TEXT,
-  license_status TEXT CHECK (license_status IN ('open', 'closed', 'unknown', NULL)),
+- **Respondents are anonymous.** No account, profile or identity column for respondents, for any data policy. There is no `respondent` profile role.
+- **Creators** (scientist, business) have accounts. `handle_new_user` (definer trigger on `auth.users`) creates the profile; the role comes from signup metadata if it is `scientist` or `business`, otherwise null. Signup is never blocked. The profile role is only a default; each scale stores its own `creator_role`.
 
-  -- Scale content
-  items JSONB NOT NULL, -- Array of {id, text, dimension, indicator, metadata}
-  dimensions JSONB NOT NULL, -- Array of {name, definition, indicators}
-  construct_framework JSONB, -- Full framework from literature research
+## Tables (see the migrations for columns)
 
-  -- Validity ladder
-  validity_tier INTEGER NOT NULL DEFAULT 0 CHECK (validity_tier BETWEEN 0 AND 5),
-  -- 0=draft, 1=LLM screened, 2=structural screened, 3=smoke tested, 4=human data, 5=norms
+- `scales`: app-built and external scales. Items are a JSONB array; one `response_format` per scale; items carry `reverse_keyed` (default false).
+- `user_profiles`: one per Creator, role `scientist`, `business` or null.
+- `human_responses`: real submissions only. Raw answers, unrounded dimension scores, `data_policy` copied from the scale. No identity column.
+- `share_links`: `purpose` is `catalog` or `share` (default `share`).
+- Traceability (NFR-1): `pipeline_runs`, `stage_results`, `agent_decisions`, `dropped_items`, `interrupts`, `item_edits`. Agent specs extend these with new migrations, not by changing existing columns.
+- Simulated data: `sim_personas`, `sim_responses`, `sim_cfa_rehearsals`. No FK, view, union or trigger links them to `human_responses`, `response_count`, aggregates or the catalog. Simulated data is never counted, scored or shown as human data.
 
-  -- Pipeline artifacts
-  dropped_items JSONB, -- Array of {item, stage, reason, metrics}
-  traceability_log JSONB, -- Full pipeline log (models, prompts, decisions)
+## Scale rules
 
-  -- Counts
-  response_count INTEGER NOT NULL DEFAULT 0,
+- `source_type` is `app_built` or `external` and never changes after insert.
+- **External scales:** `data_policy` is always `research` (null-safe CHECK; null on insert becomes `research`); `creator_id`, `creator_role` and `validity_tier` are null. Items only when `license_status = 'open'`; default license is `unknown`. Their evidence is described by citation fields, not by `validity_tier`. Only `service_role` inserts them.
+- **App-built scales:** `data_policy` follows `creator_role` (business → private, scientist → research), checked whenever the policy is set; a draft may have a null policy; at publish creator, role and policy are all set. No reverse-keyed items. `hide_results = true` only on private scales (FR-RESP-6).
+- **Lifecycle:** `draft → published → archived`, also `draft → archived`. Nothing returns to draft; archived is final. After publish, Creators cannot change items, dimensions, response format or `hide_results`. `data_policy` and `creator_role` of a published or archived scale cannot change for any role. A changed scale is a new draft row (no reference to the old one). Creators insert only `draft` rows.
+- **Delete:** Creators cannot delete scales (they archive). `service_role` may delete a scale that has no human responses: `human_responses` RESTRICT, `share_links` CASCADE, `pipeline_runs.scale_id` SET NULL; `sim_*` rows cascade from their pipeline run.
+- `validity_tier` (0–5, app-built only) and `response_count` are written only by `service_role` or definer code, in every status. Creator inserts leave them at their defaults (tier null → 0 for app-built).
 
-  -- Status
-  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published', 'archived')),
+## Access model
 
-  -- Full-text search
-  search_vector TSVECTOR GENERATED ALWAYS AS (
-    to_tsvector('english', coalesce(name, '') || ' ' || coalesce(construct_name, ''))
-  ) STORED
-);
+- **anon:** no direct privilege on any table, including no SELECT on `scales` or `share_links`. Uses only `catalog_list` / `catalog_scale`, `resolve_share_link`, `submit_response` and `ping`.
+- **authenticated (Creator):** reads its own scales, own-scale responses, own `share` links, own profile and own pipeline/sim rows through RLS. Other Creators' catalog scales come only through the catalog functions. Cannot write catalog links.
+- **service_role:** everything; the only caller of `response_summary`.
+- Every migration revokes defaults explicitly (`REVOKE ALL ... FROM PUBLIC, anon, authenticated`, `REVOKE EXECUTE ... FROM PUBLIC`) and grants back only what the design's grants table lists. Do not rely on Supabase default grants. RLS is enabled on every table.
 
-CREATE INDEX scales_creator_idx ON scales(creator_id);
-CREATE INDEX scales_source_type_idx ON scales(source_type);
-CREATE INDEX scales_status_idx ON scales(status);
-CREATE INDEX scales_search_idx ON scales USING GIN(search_vector);
-```
+## RPCs
 
-### `responses`
+All are `SECURITY DEFINER` with `set search_path = ''` and schema-qualified names, except `ping`.
 
-Stores individual respondent answers.
+- `catalog_list(search)` / `catalog_scale(scale_id)`: published scales with `data_policy = 'research'` only, the allowed columns only, plus the catalog link token. Never a share token, creator id, construct framework or pipeline data. Private scales are reachable only through a share link.
+- `resolve_share_link(token)`: returns only what the respondent page needs. Every failure (unknown, inactive, expired, used up, scale not published) returns the same empty result. Does not change `use_count`.
+- `submit_response(token, answers, ...)`: the only way to create a human response (no direct INSERT for anon or authenticated). Locks the link row, checks published and link validity, requires every item answered with a valid option, reverse-scores (`min_option + max_option - answer`), stores the mean per dimension unrounded, copies `data_policy` from the scale, ignores anything else in the answers object, increments `use_count` only. Returns scores unless the scale hides results.
+- `response_summary(scale_id, min_n)`: EXECUTE for `service_role` only. Next.js server code passes `feedback_tiers.tier2_min` from `app-config/psychometric-procedure.yaml`; the SQL holds no number. Null `min_n` is an error.
+- `ping()`: `SECURITY INVOKER`, reads nothing.
 
-```sql
-CREATE TABLE responses (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+## Triggers and role checks
 
-  scale_id UUID NOT NULL REFERENCES scales(id) ON DELETE CASCADE,
-  respondent_id UUID REFERENCES auth.users(id), -- NULL for anonymous
+- **Classify writes by `current_user`, never `auth.role()`.** `auth.role()` reads the JWT claim, which stays `authenticated` inside definer code. A write is a Creator or anon write only when `current_user` is `authenticated` or `anon`; inside definer code `current_user` is the function owner.
+- **Check triggers are `SECURITY INVOKER`** (lifecycle, scales insert checks, item validation, share_links guard). A definer check trigger would always see the owner and let every Creator write through.
+- **Only privileged-write triggers are `SECURITY DEFINER`:** `maintain_response_count` (sole writer of `response_count`, AFTER INSERT/DELETE on `human_responses`), `create_catalog_link` (one catalog link when a scale becomes catalog-visible, on publish or seed), `track_item_edits`, `handle_new_user`.
+- Invoker triggers must not depend on rows the caller cannot see. Example: "a scale with a catalog link cannot become private" is guaranteed by the published data-policy freeze, not by a `share_links` lookup.
+- Catalog links: at most one per scale (partial unique index), active, no `expires_at`, no `max_uses`, only on published research scales with items.
 
-  -- Response data
-  answers JSONB NOT NULL, -- {item_id: likert_value}
-  dimension_scores JSONB NOT NULL, -- {dimension_name: score}
+## Thresholds and seed
 
-  -- Metadata
-  completion_time_seconds INTEGER,
-  user_agent TEXT,
-
-  -- RLS policy enforcement
-  data_policy TEXT NOT NULL CHECK (data_policy IN ('research', 'private'))
-);
-
-CREATE INDEX responses_scale_idx ON responses(scale_id);
-CREATE INDEX responses_respondent_idx ON responses(respondent_id);
-CREATE INDEX responses_created_idx ON responses(created_at);
-```
-
-### `share_links`
-
-Share links for published scales.
-
-```sql
-CREATE TABLE share_links (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-
-  scale_id UUID NOT NULL REFERENCES scales(id) ON DELETE CASCADE,
-  token TEXT NOT NULL UNIQUE,
-
-  expires_at TIMESTAMPTZ,
-  max_uses INTEGER,
-  use_count INTEGER NOT NULL DEFAULT 0,
-
-  active BOOLEAN NOT NULL DEFAULT true
-);
-
-CREATE INDEX share_links_token_idx ON share_links(token);
-CREATE INDEX share_links_scale_idx ON share_links(scale_id);
-```
-
-### `users` (extends `auth.users`)
-
-Additional user metadata.
-
-```sql
-CREATE TABLE user_profiles (
-  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-
-  role TEXT CHECK (role IN ('scientist', 'business', 'respondent')),
-  organization TEXT,
-
-  -- Preferences
-  preferred_language TEXT DEFAULT 'en',
-  email_notifications BOOLEAN DEFAULT true
-);
-```
-
----
-
-## Row-Level Security (RLS)
-
-RLS enforces data policy rules (FR-RESP-2).
-
-### `scales` RLS
-
-```sql
-ALTER TABLE scales ENABLE ROW LEVEL SECURITY;
-
--- Public read for published scales
-CREATE POLICY "Published scales are viewable by everyone"
-  ON scales FOR SELECT
-  USING (status = 'published');
-
--- Creators can view their own drafts
-CREATE POLICY "Creators can view own scales"
-  ON scales FOR SELECT
-  USING (auth.uid() = creator_id);
-
--- Creators can update their own drafts
-CREATE POLICY "Creators can update own drafts"
-  ON scales FOR UPDATE
-  USING (auth.uid() = creator_id AND status = 'draft');
-
--- Creators can insert
-CREATE POLICY "Authenticated users can create scales"
-  ON scales FOR INSERT
-  WITH CHECK (auth.uid() = creator_id);
-```
-
-### `responses` RLS
-
-**Critical:** Business scale responses are private to that business. Research scale responses are pooled.
-
-```sql
-ALTER TABLE responses ENABLE ROW LEVEL SECURITY;
-
--- Research scales: responses visible to scale creator and aggregated analytics
-CREATE POLICY "Research responses viewable by scale creator"
-  ON responses FOR SELECT
-  USING (
-    data_policy = 'research' AND
-    EXISTS (
-      SELECT 1 FROM scales
-      WHERE scales.id = responses.scale_id
-      AND scales.creator_id = auth.uid()
-    )
-  );
-
--- Private (business) scales: responses visible only to scale creator
-CREATE POLICY "Private responses viewable by creator only"
-  ON responses FOR SELECT
-  USING (
-    data_policy = 'private' AND
-    EXISTS (
-      SELECT 1 FROM scales
-      WHERE scales.id = responses.scale_id
-      AND scales.creator_id = auth.uid()
-    )
-  );
-
--- Respondents can view their own responses
-CREATE POLICY "Respondents can view own responses"
-  ON responses FOR SELECT
-  USING (auth.uid() = respondent_id);
-
--- Anyone can insert responses (anonymous or authenticated)
-CREATE POLICY "Anyone can submit responses"
-  ON responses FOR INSERT
-  WITH CHECK (true);
-```
-
-### `share_links` RLS
-
-```sql
-ALTER TABLE share_links ENABLE ROW LEVEL SECURITY;
-
--- Public read for active links
-CREATE POLICY "Active share links are viewable by everyone"
-  ON share_links FOR SELECT
-  USING (active = true);
-
--- Creators can manage their scale's links
-CREATE POLICY "Creators can manage own scale links"
-  ON share_links FOR ALL
-  USING (
-    EXISTS (
-      SELECT 1 FROM scales
-      WHERE scales.id = share_links.scale_id
-      AND scales.creator_id = auth.uid()
-    )
-  );
-```
-
----
-
-## Functions and triggers
-
-### Update `response_count` on `scales`
-
-```sql
-CREATE OR REPLACE FUNCTION update_scale_response_count()
-RETURNS TRIGGER AS $$
-BEGIN
-  UPDATE scales
-  SET response_count = (
-    SELECT COUNT(*) FROM responses WHERE scale_id = NEW.scale_id
-  )
-  WHERE id = NEW.scale_id;
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
-CREATE TRIGGER response_count_trigger
-AFTER INSERT ON responses
-FOR EACH ROW
-EXECUTE FUNCTION update_scale_response_count();
-```
-
-### Update `updated_at` timestamps
-
-```sql
-CREATE OR REPLACE FUNCTION update_updated_at()
-RETURNS TRIGGER AS $$
-BEGIN
-  NEW.updated_at = now();
-  RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
-CREATE TRIGGER scales_updated_at
-BEFORE UPDATE ON scales
-FOR EACH ROW
-EXECUTE FUNCTION update_updated_at();
-
-CREATE TRIGGER user_profiles_updated_at
-BEFORE UPDATE ON user_profiles
-FOR EACH ROW
-EXECUTE FUNCTION update_updated_at();
-```
-
----
-
-## Seed data (FR-CAT-2)
-
-The catalog is seeded with public-domain scales at deployment. Research task: find 5–10 established scales with clear open licenses (e.g., IPIP Big Five, PANAS public domain).
-
-Seed script: `supabase/seed.sql`
-
-```sql
--- Example seed (actual scales to be researched)
-INSERT INTO scales (
-  name,
-  construct_name,
-  source_type,
-  citation,
-  doi,
-  license_status,
-  items,
-  dimensions,
-  validity_tier,
-  status
-) VALUES (
-  'IPIP Big Five (50-item)',
-  'Big Five Personality',
-  'published',
-  'Goldberg, L. R. (1992). The development of markers for the Big-Five factor structure.',
-  '10.1037/0033-2909.117.1.21',
-  'open',
-  '[...]', -- Full item JSON
-  '[...]', -- Dimensions JSON
-  5, -- Has norms
-  'published'
-);
-```
-
----
-
-## Migrations
-
-Migrations live in `supabase/migrations/` and are applied via Supabase CLI.
-
-**Naming convention:** `YYYYMMDDHHMMSS_description.sql`
-
-Example: `20261126120000_initial_schema.sql`
-
-**Rule:** Never edit migrations that have been applied to production. Create new migrations for schema changes.
-
----
-
-Feedback tier thresholds are read from app-config/psychometric-procedure.yaml, never hardcoded in SQL.
-
----
-
-## Connection from Next.js
-
-Use Supabase JS client:
-
-```typescript
-import { createClient } from "@supabase/supabase-js";
-
-const supabase = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_ANON_KEY!,
-);
-
-// RLS enforces policy automatically
-const { data: scales } = await supabase
-  .from("scales")
-  .select("*")
-  .eq("status", "published");
-```
-
-Environment variables:
-
-- `SUPABASE_URL`: `http://localhost:54321` (default for self-hosted)
-- `SUPABASE_ANON_KEY`: Generated during Supabase setup
-- `SUPABASE_SERVICE_ROLE_KEY`: For admin operations (never expose to client)
-
----
+- No psychometric threshold, loop bound or feedback-tier number in SQL. Values come from `app-config/` through application code.
+- `supabase/seed.sql` holds no scale content. The seed catalog is a separate task with verified sources. Never write a DOI, citation, license claim or item text into migrations, tests or steering.
 
 ## Testing
 
-**Migration tests:** Run migrations on a test database, verify schema structure.
+- pgTAP via `supabase test db`, files in `supabase/tests/database/`, local stack only.
+- Run each case as anon, Creator A, Creator B and `service_role` with `set local role ...` plus `set local request.jwt.claims`, so `current_user` is the real role.
+- Synthetic fixtures only, inside a rolled-back transaction.
+- Property loops call `setseed()` with a fixed seed and print the failing inputs.
+- A schema test asserts the security mode (`prosecdef`) and fixed `search_path` of every trigger function.
 
-**RLS tests:** Test policy enforcement with different user roles and data policies.
+## Changing this file
 
-**Seed tests:** Verify seed scales load correctly and are queryable.
-
-Test files: `supabase/tests/`
+When a task changes the schema in a way that contradicts this file, the same task updates it.
