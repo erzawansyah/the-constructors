@@ -1,3 +1,5 @@
+> **SUPERSEDED** (2026-11-27) by the `supabase-schema` spec (`.kiro/specs/supabase-schema/`). Do not implement from this draft. Reasons: self-hosted -> Supabase Cloud; direct INSERT on responses -> RPC; public share_links SELECT; respondent profile role; seed content in spec.
+
 # Spec 02 — Setup Supabase Schema and Seed Data
 
 **Status:** Draft  
