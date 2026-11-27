@@ -4,7 +4,7 @@
 
 This feature creates the runtime configuration layer of The Constructors: a minimal Next.js and TypeScript scaffold, the `app-config/` YAML files, a lazy, schema-validated loader in `src/lib/config/`, a builder for the `/ega` request `config` object, tests, and a README.
 
-The owner decides every psychometric value. Undecided values are `null`, and reading a `null` value is an error that names the key. Exactly three numbers are owner-decided: `item_generation.target_items_per_dimension = 5` (a reference, not a quota), `content_panel.min_items_per_dimension = 3` (PRD FR-ITEM-9), and the norms tier at 1000 respondents (`feedback_tiers.tier3_min`). Literature reference values appear in YAML comments only. The statements in this document follow PRD sections 7, 9, 10 and 14, and the steering files `00-project-rules`, `01-psychometric-standards`, `02-strands-agents-guide` and `03-statistics-contract`. The superseded draft `.kiro/specs/03-config-structure.md` is a reference for field names only.
+The owner decides every psychometric value. Undecided values are `null`, and reading a `null` value is an error that names the key. Exactly three numbers are owner-decided: `item_generation.target_items_per_dimension = 5` (a reference, not a quota), `content_panel.min_items_per_dimension = 3` (PRD FR-ITEM-9), and the norms tier at 1000 respondents (`feedback_tiers.tier3_min`). Literature reference values appear in YAML comments only. The statements in this document follow PRD sections 7, 9, 10 and 14, and the steering files `core-rules`, `psychometrics-item-writing`, `psychometrics-screening`, `user-facing-copy`, `strands-agents`, and the statistics contract `r-service/CONTRACT.md`. The superseded draft `.kiro/specs/03-config-structure.md` is a reference for field names only.
 
 ## Glossary
 
@@ -15,7 +15,7 @@ The owner decides every psychometric value. Undecided values are `null`, and rea
 - **Copy_Config**: The file `app-config/copy-text.yaml`.
 - **Config_Files**: Procedure_Config, Model_Config and Copy_Config together.
 - **Ega_Config_Builder**: The function that builds the `config` object of the `/ega` request from Procedure_Config.
-- **Ega_Contract_Fields**: The eight fields `wto_threshold`, `stability_threshold`, `boot_iterations`, `network_method`, `community_algorithm`, `random_seed`, `uva_method` and `bootstrap_type`, as defined in `.kiro/steering/03-statistics-contract.md`.
+- **Ega_Contract_Fields**: The eight fields `wto_threshold`, `stability_threshold`, `boot_iterations`, `network_method`, `community_algorithm`, `random_seed`, `uva_method` and `bootstrap_type`, as defined in `r-service/CONTRACT.md`.
 - **Psychometric_Field**: Any field in Procedure_Config that holds a threshold, loop bound, multiplier, count, latent-trait parameter, method name or other procedure parameter.
 - **Null_Value**: A YAML value that is `null`, absent, or empty, meaning the owner has not decided it.
 - **Owner_Decided_Value**: One of the three values the owner has set: `item_generation.target_items_per_dimension = 5`, `content_panel.min_items_per_dimension = 3` and `feedback_tiers.tier3_min = 1000`.
@@ -145,7 +145,7 @@ The owner decides every psychometric value. Undecided values are `null`, and rea
 2. WHEN this feature creates the Copy_Config, THE Copy_Config SHALL set, in its Initial_Content, `informed_consent.body`, `clinical_warning.scientist.body` and `clinical_warning.business.redirect_message` to `null`.
 3. THE Copy_Config SHALL contain the button labels and placeholders (`{data_policy}`, `{construct_name}`, `{alternative_construct}`) for consent and clinical warnings.
 4. THE Copy_Config SHALL contain the validity ladder labels "Passed LLM content screening", "Passed structural semantic screening" and "Passed technical rehearsal (smoke test)", plus labels for human data and norms.
-5. THE Copy_Config SHALL contain the allowed result phrasing from `01-psychometric-standards` and a business disclaimer stating the output is a draft for review by a qualified professional.
+5. THE Copy_Config SHALL contain the allowed result phrasing from `user-facing-copy` and a business disclaimer stating the output is a draft for review by a qualified professional.
 6. THE Copy_Config SHALL contain the label "technical rehearsal (smoke test) — not validation".
 7. THE Copy_Config SHALL contain the statement that LLM judges were used for relevance and distinctiveness screening and are not independent human experts.
 8. THE Copy_Config SHALL contain the statement that structural screening is not equivalent to factor analysis of human responses.
@@ -208,7 +208,7 @@ The owner decides every psychometric value. Undecided values are `null`, and rea
 2. THE Ega_Config_Builder SHALL return each field with the value read from Procedure_Config unchanged.
 3. IF any Ega_Contract_Field is a Null_Value, THEN THE Ega_Config_Builder SHALL throw Config_Error naming the first such key path, and SHALL NOT return a partial object.
 4. IF `uva_method` is set to a value other than `mbr` (case-insensitive), THEN THE Ega_Config_Builder SHALL throw Config_Error naming `structural_screening.uva_method`.
-5. THE Ega_Config_Builder SHALL read the field list from a single exported constant, and the Test_Suite SHALL compare that constant to the field names in `.kiro/steering/03-statistics-contract.md`.
+5. THE Ega_Config_Builder SHALL read the field list from a single exported constant, and the Test_Suite SHALL compare that constant to the field names in `r-service/CONTRACT.md`.
 6. THE Ega_Config_Builder SHALL NOT read the R service URL.
 
 ### Requirement 12: Path and environment configurability

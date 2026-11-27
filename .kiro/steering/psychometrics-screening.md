@@ -1,0 +1,65 @@
+---
+inclusion: auto
+name: psychometrics-screening
+description: Content panel indices, structural screening and simulation rehearsal. Use when implementing or interpreting panel, EGA or CFA stages.
+---
+
+# Screening: Content Panel, Structural Screening, Simulation Rehearsal
+
+How the three screening stages work, what their results mean, and what they must never be called. Every cut-off is a config key in `app-config/psychometric-procedure.yaml`; this file names indices and never gives their numbers.
+
+## LLM content screening (FR-PANEL)
+
+- **Relevance:** each judge rates each item's relevance to its indicator on the configured option list. Compute I-CVI per item, S-CVI/Ave per scale, and the modified kappa k* (Polit & Beck 2006; Almanasreh et al. 2019).
+- **Distinctiveness:** Hinkin–Tracey definitional correspondence (c) and distinctiveness (d) against orbiting constructs.
+- **Aiken's V is not used.**
+- **Judges come from at least two vendors** (FR-PANEL-3), configured in `app-config/model-config.yaml`.
+- **`Uncertain` ratings** are recorded as `Uncertain` and never coerced into another option. How they enter the indices is an owner decision; do not choose a rule.
+- **Revision loops are bounded** by config, and pre-revision versions are kept, because LLM-suggested revisions can make items worse.
+
+**c/d formulas are an open question.** Implement them only after the owner verifies the exact formulas against Colquitt et al. (2019). Do not use an approximate or "similar" formula from another source.
+
+**Why this is "screening", not "validation":** LLM judges share training data and can share biases, so their agreement is not the agreement of independent human experts. Results are labeled LLM content screening, with the stated limitation that the judges are not independent human experts.
+
+## Structural semantic screening (FR-STRUCT, AI-GENIE)
+
+Follows Russell-Lasalandra, Christensen & Golino (2024/2026). Runs in the R service (`r-service/CONTRACT.md`).
+
+1. Embed item text with the configured embedding model.
+2. **UVA** removes redundant items by weighted topological overlap, repeating until no redundancy remains.
+3. **bootEGA** removes items whose stability across bootstrap resamples is below the configured value, repeating until all remaining items are stable.
+4. **NMI** compares the detected communities with the intended dimensions before and after screening.
+
+How to read the results:
+
+- A removed UVA item has a named partner and its wTO; report both.
+- A higher final NMI means the retained items' text clusters match the intended dimensions better. It says nothing about how people will respond.
+- An NMI that drops after screening is an anomaly to report, not something to tune away.
+
+**Why "semantic":** the network is built from text embeddings, not from response covariance. Label it structural semantic screening, never factor structure or dimensionality from respondent data.
+
+## Technical rehearsal (FR-SIM)
+
+- Runs only on the final draft.
+- Personas are sampled by code from configured latent-trait parameters, so the planted structure is known.
+- CFA (WLSMV for ordinal data) checks whether the planted loadings and factor correlations are recovered.
+- **No fit cut-off is a pass/fail verdict on simulated data.** Report fit indices, report whether the planted structure was recovered, and flag anomalies (non-convergence, loadings far from planted values).
+- Simulated data lives only in the `sim_*` tables. It is never counted, scored, compared with, or shown as human data, and never used for norms.
+
+**Why:** the rehearsal proves the analysis code path works on data with a known answer. It is not evidence that the scale measures anything. Label it technical rehearsal (smoke test), not validation.
+
+## Validity ladder
+
+Rungs 1 to 3 are these three stages. Rung 4 needs real human responses and rung 5 needs the configured norm sample size. The ladder labels come from `app-config/copy-text.yaml`.
+
+## Anti-patterns
+
+- Writing an index cut-off as a literal in code, SQL, prompts or tests outside `TEST ONLY` fixtures.
+- Dropping `Uncertain` ratings silently, or counting them as "Relevant".
+- Asserting CFI or RMSEA against a cut-off on simulated data.
+- Joining or unioning `sim_*` rows with `human_responses`.
+- Calling panel results "content validity" or the rehearsal a "pilot".
+
+## References (methods)
+
+Polit & Beck (2006); Almanasreh et al. (2019); Haynes et al. (1995); Colquitt et al. (2019); Russell-Lasalandra, Christensen & Golino (2024/2026); Brown (2015); Kline (2023); AERA, APA & NCME (2014).

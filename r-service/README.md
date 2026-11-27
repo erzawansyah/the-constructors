@@ -6,23 +6,23 @@ A plumber JSON API that wraps EGAnet and lavaan for The Constructors. It runs as
 - `POST /cfa`: confirmatory factor analysis on simulated persona responses.
 - `GET /health`: liveness check.
 
-Request and response schemas are in the statistics contract (`.kiro/steering/03-statistics-contract.md`).
+Request and response schemas are in the statistics contract ([CONTRACT.md](CONTRACT.md)).
 
 ## Required packages
 
 Minimum versions are the versions installed and tested (recorded in `PACKAGE_VERSIONS.md`; R 4.6.1).
 
-| Package  | Minimum version | Used for                                              |
-| -------- | --------------- | ----------------------------------------------------- |
-| plumber  | 1.3.3           | HTTP JSON API                                         |
-| EGAnet   | 2.4.1           | `EGA`, `UVA`, `bootEGA`, `itemStability`              |
-| lavaan   | 0.6.21          | `cfa`, `fitMeasures`, `standardizedSolution`          |
-| igraph   | 2.3.3           | `compare(method = "nmi")`                             |
-| jsonlite | 2.0.0           | JSON parsing and serialization                        |
-| uuid     | 1.2.2           | request IDs                                           |
-| MASS     | 7.3.65          | `mvrnorm`, only in `tests/generate_fixtures.R`        |
-| testthat | 3.3.2           | test-only, `tests/test_properties.R`                  |
-| hedgehog | 0.2             | test-only, property-based tests                       |
+| Package  | Minimum version | Used for                                       |
+| -------- | --------------- | ---------------------------------------------- |
+| plumber  | 1.3.3           | HTTP JSON API                                  |
+| EGAnet   | 2.4.1           | `EGA`, `UVA`, `bootEGA`, `itemStability`       |
+| lavaan   | 0.6.21          | `cfa`, `fitMeasures`, `standardizedSolution`   |
+| igraph   | 2.3.3           | `compare(method = "nmi")`                      |
+| jsonlite | 2.0.0           | JSON parsing and serialization                 |
+| uuid     | 1.2.2           | request IDs                                    |
+| MASS     | 7.3.65          | `mvrnorm`, only in `tests/generate_fixtures.R` |
+| testthat | 3.3.2           | test-only, `tests/test_properties.R`           |
+| hedgehog | 0.2             | test-only, property-based tests                |
 
 `testthat` and `hedgehog` are never loaded by `api.R`. MASS ships with R as a recommended package.
 
@@ -42,11 +42,11 @@ Rscript r-service/api.R
 
 If a required package is missing, the service writes the list to stderr and exits with status 1.
 
-| Variable           | Default     | Meaning                                                              |
-| ------------------ | ----------- | -------------------------------------------------------------------- |
-| `R_SERVICE_HOST`   | `127.0.0.1` | Interface to bind                                                    |
-| `R_SERVICE_PORT`   | `8000`      | Port to listen on                                                    |
-| `R_SERVICE_CORS`   | unset       | CORS headers are added only when set to `true`                       |
+| Variable         | Default     | Meaning                                        |
+| ---------------- | ----------- | ---------------------------------------------- |
+| `R_SERVICE_HOST` | `127.0.0.1` | Interface to bind                              |
+| `R_SERVICE_PORT` | `8000`      | Port to listen on                              |
+| `R_SERVICE_CORS` | unset       | CORS headers are added only when set to `true` |
 
 The Next.js app reads the service address from `R_SERVICE_URL` (default `http://localhost:8000`).
 

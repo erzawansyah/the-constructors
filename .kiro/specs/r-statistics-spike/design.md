@@ -7,7 +7,7 @@ The R Statistics Service is a plumber-based JSON HTTP API for psychometric scale
 - `/ega`: structural semantic screening with EGAnet (UVA redundancy removal, bootEGA stability removal, NMI against the intended structure), following the AI-GENIE methodology.
 - `/cfa`: confirmatory factor analysis with lavaan, used by the technical rehearsal (smoke test) on simulated persona responses.
 
-The service supports the structural screening agent (FR-STRUCT) and the simulation agent (FR-SIM). It runs as a separate process from the Next.js app and communicates over HTTP JSON. The request/response contract is defined in `.kiro/steering/03-statistics-contract.md`.
+The service supports the structural screening agent (FR-STRUCT) and the simulation agent (FR-SIM). It runs as a separate process from the Next.js app and communicates over HTTP JSON. The request/response contract is defined in `r-service/CONTRACT.md`.
 
 **Design principles**
 
@@ -267,7 +267,7 @@ log_error(endpoint, error, request_body, request_id, warnings = character(0))
 
 ## Data Models
 
-All schemas match `.kiro/steering/03-statistics-contract.md`.
+All schemas match `r-service/CONTRACT.md`.
 
 ### `GET /health`
 
@@ -330,7 +330,7 @@ All numbers and the threshold text in `reason` are illustrative, not thresholds;
 
 - `uva.removed_wto_scores`: one entry per removed item, `{ "redundant_with": <item_id>, "wto": <number> }`. The service derives it as described in the `/ega` flow, step 6: the removed item's partners come from `$redundant`, the wTO values from `$wto$pairwise`, and the partner with the highest wTO is reported.
 - `bootega.removed_stability_scores`: stability of each removed item in the pass that removed it.
-- `removed_wto_scores` and `removed_stability_scores` are part of the steering contract and are used for traceability logging.
+- `removed_wto_scores` and `removed_stability_scores` are part of the contract in `r-service/CONTRACT.md` and are used for traceability logging.
 - Numeric values that R reports as `NA` are serialized as JSON `null`.
 
 ### `POST /cfa` request

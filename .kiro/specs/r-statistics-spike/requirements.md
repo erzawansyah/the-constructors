@@ -220,11 +220,11 @@ The service runs as a separate process from the main Next.js application and com
 
 #### Acceptance Criteria
 
-1. THE R_Service SHALL implement the exact request and response schemas documented in `.kiro/steering/03-statistics-contract.md`
+1. THE R_Service SHALL implement the exact request and response schemas documented in `r-service/CONTRACT.md`
 2. THE R_Service SHALL return Content-Type header `application/json` for all responses
 3. THE R_Service SHALL accept requests with Content-Type `application/json`
 4. THE R_Service SHALL enable CORS headers if the R_SERVICE_CORS environment variable is set to "true"
 5. THE R_Service SHALL document the expected format for Next.js client calls in a code comment or example file
 6. THE R_Service SHALL serialize every HTTP response and every JSON log line (Requirement 10.6) with jsonlite `toJSON` using `auto_unbox = TRUE`, `na = "null"`, and `digits = NA`, so that every numeric NA value is serialized as JSON null and not as the string "NA", and every number is serialized at full numeric precision without the default rounding to 4 digits, making numbers in logs equal numbers in responses
-7. THE R_Service SHALL include `fit_variant` ("scaled_robust" or "standard") in every successful `/cfa` response as part of the contract in `.kiro/steering/03-statistics-contract.md`
-8. THE R_Service SHALL include `uva.removed_wto_scores` and `bootega.removed_stability_scores` in every successful `/ega` response as part of the contract in `.kiro/steering/03-statistics-contract.md`
+7. THE R_Service SHALL include `fit_variant` ("scaled_robust" or "standard") in every successful `/cfa` response as part of the contract in `r-service/CONTRACT.md`
+8. THE R_Service SHALL include `uva.removed_wto_scores` and `bootega.removed_stability_scores` in every successful `/ega` response as part of the contract in `r-service/CONTRACT.md`

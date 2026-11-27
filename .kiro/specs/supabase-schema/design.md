@@ -476,7 +476,7 @@ _For any_ number and content of rows inserted into the `sim_personas`, `sim_resp
 - **Validation rejects whole submissions.** A missing answer, a null answer, an unknown item id, or an out-of-range value causes the entire submission to be rejected inside the transaction, storing no `human_response` row and leaving `use_count` and `response_count` unchanged (Req 7.5, 7.5a–7.5c). The transaction boundary guarantees the all-or-nothing effect.
 - **Constraint violations surface as database errors.** Role/policy mismatch, external non-research policy, illegal status transition, frozen-field edits, non-default tier/count inserts, a second Catalog_Link, or a Catalog_Link on an ineligible scale all raise constraint or trigger errors with messages that name the rule. These are caught and mapped by Next.js to user-facing copy from `app-config/copy-text.yaml`; no threshold or secret appears in any message.
 - **Missing environment variables.** Each client factory throws at startup naming the missing variable; the Service_Role factory additionally requires `SUPABASE_SECRET_KEY` (Req 14.6).
-- **Null threshold parameter.** `response_summary` returns an error naming the missing parameter when `p_min_n` is null, rather than guessing a default (Req 9.7a), matching `00-project-rules`' "stop and ask" rule for null config.
+- **Null threshold parameter.** `response_summary` returns an error naming the missing parameter when `p_min_n` is null, rather than guessing a default (Req 9.7a), matching `core-rules`' "stop and ask" rule for null config.
 - **Size bounds.** `submit_response` rejects an answers object, completion-time, or user-agent value that exceeds the bounds documented in `supabase/README.md` (Req 7.15).
 
 ### Concurrency
@@ -579,7 +579,7 @@ EXECUTE is revoked from `public` on every function (Req 15.5).
 
 ## Steering Update After Design Approval (outline only)
 
-After the owner approves this design, an implementation task updates `.kiro/steering/04-database-schema.md` (Req 18). This design phase leaves that file unchanged (Req 18.4). The update will (outline):
+After the owner approves this design, an implementation task updates `.kiro/steering/supabase-database.md` (Req 18). This design phase leaves that file unchanged (Req 18.4). The update will (outline):
 
 - Replace self-hosted hosting with Supabase Cloud (free plan) + local CLI; reference `supabase/migrations/` instead of inline full SQL bodies (Req 18.2).
 - Replace direct anonymous INSERT on responses with the `submit_response` RPC; document `resolve_share_link`, the catalog function, `response_summary` (service_role only) and `ping`.
@@ -590,7 +590,7 @@ After the owner approves this design, an implementation task updates `.kiro/stee
 - State the key model (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`) and remove legacy key variables except to note they are replaced.
 - Contain no DOI, citation, license claim or scale item text (Req 18.3).
 
-The project-rules self-hosted/cloud contradiction noted under "Resolved Design Decisions" is handled in a separate steering restructure, not here.
+The project-rules self-hosted/cloud contradiction noted under "Resolved Design Decisions" was resolved by the steering restructure: `.kiro/steering/tech.md` states Supabase Cloud.
 
 ## `supabase/README.md` content outline
 
@@ -628,4 +628,4 @@ Req 2.6g ("the Publishing_Process requires the Creator to confirm the Data_Polic
 
 ### Note on steering self-hosted flag
 
-`.kiro/steering/00-project-rules.md` still states Supabase is self-hosted, which contradicts this spec's Supabase Cloud decision. Reconciling project-rules steering is a separate steering restructure, out of scope for this `design.md`; it is noted here for the owner, not tracked as an open design question.
+The former project-rules steering file stated Supabase was self-hosted, which contradicted this spec's Supabase Cloud decision. The steering restructure resolved it: the project rules now live in `.kiro/steering/core-rules.md` and `.kiro/steering/tech.md`, and `tech.md` states Supabase Cloud.

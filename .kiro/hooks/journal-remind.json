@@ -7,7 +7,7 @@
       "trigger": "Stop",
       "action": {
         "type": "agent",
-        "prompt": "Session complete. If significant progress, decisions, or discoveries were made, consider updating notes/kiro-journal.md with a brief entry documenting what happened and why. Use the journal format from development-journal.md steering file."
+        "prompt": "Session complete. If significant progress, decisions, or discoveries were made, append one entry to the end of notes/kiro-journal.md using the format in the journal.md steering file. Append only: never edit, move or delete anything in notes/, including past journal entries. Reading notes/PRD.md is allowed when a spec or the owner needs it."
       }
     }
   ]

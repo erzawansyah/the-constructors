@@ -1,6 +1,6 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: ["supabase/**"]
+fileMatchPattern: ["supabase/**", "src/lib/supabase/**"]
 ---
 
 # Database Schema — Supabase (PostgreSQL)
@@ -9,7 +9,7 @@ Rules for every change under `supabase/`. The approved spec is `.kiro/specs/supa
 
 ## Hosting
 
-- **Supabase Cloud, free plan.** Not self-hosted. (`00-project-rules` still says self-hosted. That is being fixed in a separate steering restructure; this file wins for database work.)
+- **Supabase Cloud, free plan.** Not self-hosted.
 - Local development: `supabase start`, `supabase db reset` (migrations, then `supabase/seed.sql`), `supabase test db`.
 - Cloud: `supabase link --project-ref <ref>` once, then `supabase db push`.
 - Migrations: `supabase/migrations/YYYYMMDDHHMMSS_description.sql`. Never edit an applied migration; add a new one. A migration holds no secret, key, password, project ref, or psychometric threshold number.

@@ -1,5 +1,7 @@
 # Spec 04 — Interviewer Agent
 
+> **Note (steering restructure):** The Strands API examples in this draft are wrong: static `LLMDecisionModel.ask({...})`, `'Uncertain'` as a string option, `decision.choice`, and an exported `interrupt()`. They will be rewritten in the interviewer spec. Use `.kiro/steering/strands-agents.md` for the current API.
+
 **Status:** Draft  
 **Priority:** P0 (first agent, Strands SDK smoke test)  
 **Requirements:** FR-INT  
@@ -16,7 +18,7 @@ Build the Interviewer agent using Strands TypeScript SDK:
 4. Clinical construct detection and handling (FR-INT-5)
 5. Structured brief output for downstream agents
 
-This spec is the **first Strands SDK implementation** and serves as a smoke test for Decision models (Risk 1 from `02-strands-agents-guide.md`).
+This spec is the **first Strands SDK implementation** and serves as a smoke test for Decision models (the provider smoke test in `.kiro/steering/strands-agents.md`).
 
 ---
 
@@ -568,8 +570,8 @@ This spec is complete when:
 ## References
 
 - PRD: FR-INT (Interviewer requirements)
-- Steering: `02-strands-agents-guide.md` (Decision models, Risk 1)
-- Steering: `00-project-rules.md` (traceability)
+- Steering: `strands-agents.md` (decision models, provider smoke test)
+- Steering: `core-rules.md` (traceability)
 - Spec 03: Config structure for model and copy text
 
 ---

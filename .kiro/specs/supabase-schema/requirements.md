@@ -2,7 +2,7 @@
 
 ## Introduction
 
-This feature defines the database layer of The Constructors on **Supabase Cloud (free plan)**: tables, Row-Level Security (RLS), RPC functions, triggers, a seed mechanism, pgTAP tests, local development with the Supabase CLI, and documentation. It supersedes the draft `.kiro/specs/02-setup-supabase-schema.md` and corrects these problems of that draft and of `.kiro/steering/04-database-schema.md`: direct anonymous INSERT on responses, publicly readable share links, a `respondent` profile role, a `response_count` trigger that fails for anonymous submitters, no separation of simulated data, no pipeline traceability tables, `validity_tier` 5 used for external scales, seed content written into the spec, and self-hosted deployment.
+This feature defines the database layer of The Constructors on **Supabase Cloud (free plan)**: tables, Row-Level Security (RLS), RPC functions, triggers, a seed mechanism, pgTAP tests, local development with the Supabase CLI, and documentation. It supersedes the draft `.kiro/specs/02-setup-supabase-schema.md` and corrects these problems of that draft and of `.kiro/steering/supabase-database.md`: direct anonymous INSERT on responses, publicly readable share links, a `respondent` profile role, a `response_count` trigger that fails for anonymous submitters, no separation of simulated data, no pipeline traceability tables, `validity_tier` 5 used for external scales, seed content written into the spec, and self-hosted deployment.
 
 The source of truth is `notes/PRD.md`: FR-CAT, FR-RESP-1 to FR-RESP-7, FR-SIM, FR-REP, FR-REV, FR-ASK, NFR-1, NFR-2, NFR-6, the validity ladder (§8) and the open questions (§14).
 
@@ -15,7 +15,7 @@ The source of truth is `notes/PRD.md`: FR-CAT, FR-RESP-1 to FR-RESP-7, FR-SIM, F
 - Only the scale creator reads raw response rows. Pooled data is read only through the aggregate RPC, which Next.js server code calls as the Service_Role.
 - No duplicate-submission prevention is built. Share links carry `active`, `expires_at`, `max_uses` and `use_count`.
 - A Dimension_Score is the mean of the answers to the Items of that dimension, after reverse-scoring each Reverse_Keyed_Item as `min_option + max_option - answer`. Every Item must be answered; partial submissions are rejected.
-- Items carry a `reverse_keyed` flag that defaults to `false`. App_Built_Scales have no reverse-keyed Items, following the steering rule "All items keyed in one direction. No reverse-worded items." (`.kiro/steering/01-psychometric-standards.md`). External_Scales with license status `open` may have reverse-keyed Items.
+- Items carry a `reverse_keyed` flag that defaults to `false`. App_Built_Scales have no reverse-keyed Items, following the steering rule "All items keyed in one direction. No reverse-worded items." (`.kiro/steering/psychometrics-item-writing.md`). External_Scales with license status `open` may have reverse-keyed Items.
 
 - The project uses the Supabase API key format with publishable and secret keys. The variables are `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (value format `sb_publishable_...`) and `SUPABASE_SECRET_KEY` (value format `sb_secret_...`). These replace the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` everywhere. The project URL and the publishable key are public values, as Supabase intends. RLS, privileges and `SECURITY DEFINER` RPCs are the protection. The browser client uses `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for Creator authentication. The secret key is read only on the server and by the pipeline worker, never carries the `NEXT_PUBLIC_` prefix, and is never committed.
 - Scale lifecycle: status moves only forward, `draft` → `published` → `archived`, and `draft` → `archived` is also allowed as a forward move. No transition returns to `draft`, and `archived` is final. Once a Scale is `published` (and while it is `archived`), a Creator cannot change its items, dimensions, response format or the field that hides results from Respondents. A changed scale is a new draft, stored as a new Scale row; the published Scale stays unchanged, and the new draft stores no reference to the Scale it replaces. Creators cannot delete Scales and archive them instead; the Service_Role may delete a Scale that has no Human_Responses. The Database enforces these rules. A Creator inserts Scales only with status `draft`.
@@ -505,11 +505,11 @@ The source of truth is `notes/PRD.md`: FR-CAT, FR-RESP-1 to FR-RESP-7, FR-SIM, F
 
 #### Acceptance Criteria
 
-1. WHEN the owner approves the design document of this spec, THE steering file `.kiro/steering/04-database-schema.md` SHALL be updated to the cloud hosting model, the RPC-based submission, the share-link resolution, the RLS policies and privileges, and the traceability and simulation tables of the approved design, before any implementation task runs.
+1. WHEN the owner approves the design document of this spec, THE steering file `.kiro/steering/supabase-database.md` SHALL be updated to the cloud hosting model, the RPC-based submission, the share-link resolution, the RLS policies and privileges, and the traceability and simulation tables of the approved design, before any implementation task runs.
 2. THE updated steering file SHALL reference `supabase/migrations/` and SHALL NOT duplicate full SQL bodies that exist in the Migrations.
 3. THE updated steering file SHALL contain no DOI, citation, license claim or scale item text.
-4. THE requirements phase and the design phase of this spec SHALL leave the steering file `.kiro/steering/04-database-schema.md` unchanged until the owner approves the design.
-5. WHEN a later implementation task changes the schema in a way that contradicts the steering file `.kiro/steering/04-database-schema.md`, THE same task SHALL update the steering file.
+4. THE requirements phase and the design phase of this spec SHALL leave the steering file `.kiro/steering/supabase-database.md` unchanged until the owner approves the design.
+5. WHEN a later implementation task changes the schema in a way that contradicts the steering file `.kiro/steering/supabase-database.md`, THE same task SHALL update the steering file.
 
 ## Owner Decisions Still Open
 

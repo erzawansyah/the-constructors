@@ -16,7 +16,7 @@
 #   POST /ega    -> structural semantic screening (UVA, bootEGA, NMI)
 #   POST /cfa    -> CFA for the technical rehearsal (smoke test), not validation
 #
-# Contract: .kiro/steering/03-statistics-contract.md. The service holds no
+# Contract: r-service/CONTRACT.md. The service holds no
 # psychometric thresholds; every value arrives in the request `config`.
 #
 # HTTP status:

@@ -1,6 +1,6 @@
 # Spec 01 — Spike: R Statistics Service
 
-**Status:** Draft  
+**Status:** SUPERSEDED by `.kiro/specs/r-statistics-spike/`. Do not implement from this draft. Kept for history only.  
 **Priority:** P0 (foundation for FR-STRUCT, FR-SIM)  
 **Requirements:** FR-STRUCT, FR-SIM, NFR-7  
 **Dependencies:** None
@@ -76,7 +76,7 @@ install.packages(c(
 
 ### Endpoint 1: `/ega`
 
-**Contract:** See `03-statistics-contract.md` steering file
+**Contract:** See `r-service/CONTRACT.md`
 
 **Implementation steps:**
 
@@ -99,7 +99,7 @@ install.packages(c(
 
 ### Endpoint 2: `/cfa`
 
-**Contract:** See `03-statistics-contract.md` steering file
+**Contract:** See `r-service/CONTRACT.md`
 
 **Implementation steps:**
 
@@ -297,7 +297,7 @@ This spec is complete when:
 ## References
 
 - PRD: FR-STRUCT (structural screening), FR-SIM (simulation), NFR-7 (correctness of statistics)
-- Steering: `03-statistics-contract.md` (endpoint contracts)
+- Contract: `r-service/CONTRACT.md` (endpoint contracts)
 - Literature: Russell-Lasalandra, Christensen & Golino (2024/2026) for AI-GENIE approach
 - R packages: EGAnet, lavaan, igraph documentation
 

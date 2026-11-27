@@ -695,7 +695,7 @@ This spec is complete when:
 ## References
 
 - PRD: NFR-2 (config over code), all FR-\* sections with thresholds
-- Steering: `00-project-rules.md` (config-driven rule)
+- Steering: `core-rules.md` (config-driven rule)
 - Interview: Decisions on tier thresholds, persona multiplier, target items
 
 ---

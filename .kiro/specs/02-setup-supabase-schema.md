@@ -2,7 +2,7 @@
 
 # Spec 02 — Setup Supabase Schema and Seed Data
 
-**Status:** Draft  
+**Status:** SUPERSEDED by `.kiro/specs/supabase-schema/`. Do not implement from this draft. Kept for history only.  
 **Priority:** P0 (foundation for FR-CAT, FR-RESP)  
 **Requirements:** FR-CAT, FR-RESP, NFR-6  
 **Dependencies:** None
@@ -115,7 +115,7 @@ volumes:
 
 **File:** `supabase/migrations/20261126120000_initial_schema.sql`
 
-See `04-database-schema.md` steering file for full schema. Key tables:
+See `.kiro/steering/supabase-database.md` for the schema rules. Key tables:
 
 #### `scales` table
 
@@ -572,7 +572,7 @@ This spec is complete when:
 ## References
 
 - PRD: FR-CAT (catalog), FR-RESP (responses and data policy), NFR-6 (security)
-- Steering: `04-database-schema.md` (full schema reference)
+- Steering: `supabase-database.md` (schema rules)
 - Supabase docs: https://supabase.com/docs
 - Supabase CLI: https://supabase.com/docs/guides/cli
 
