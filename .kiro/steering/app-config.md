@@ -48,7 +48,7 @@ Use `isSet` only to decide whether to ask the owner or skip an optional feature,
 
 **Rule:** do not change a `null` to a number, or name a vendor or model, unless the owner has given that value in the conversation. When the owner does, change only that key and say which key changed.
 
-The `config-guard` hook (`.kiro/hooks/config-guard.json`) asks for confirmation when a write to `psychometric-procedure.yaml` sets a numeric threshold. Its check is a safeguard, not the rule: the rule applies to every key, including ones the hook does not match.
+**`psychometric-procedure.yaml` is edited by the owner by hand.** The `config-guard` hook (`.kiro/hooks/config-guard.json`, script `.kiro/hooks/scripts/config-guard.mjs`) blocks every agent write, edit, append and delete on that file once it exists, whatever the key or value. Creating the file when it does not exist is allowed, so the config-structure spec can write its Initial_Content. When a value needs to change, name the key and the value for the owner instead of retrying; do not work around the hook through the shell or another tool. `model-config.yaml` and `copy-text.yaml` are not guarded, and the owner-edit rule above still applies to them.
 
 ## Model and vendor names
 

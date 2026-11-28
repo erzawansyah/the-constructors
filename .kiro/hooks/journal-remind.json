@@ -3,11 +3,12 @@
   "hooks": [
     {
       "name": "Journal Reminder",
+      "description": "After each agent turn, asks the agent to append one journal entry when the turn made significant progress, decisions or discoveries.",
       "enabled": true,
       "trigger": "Stop",
       "action": {
         "type": "agent",
-        "prompt": "Session complete. If significant progress, decisions, or discoveries were made, append one entry to the end of notes/kiro-journal.md using the format in the journal.md steering file. Append only: never edit, move or delete anything in notes/, including past journal entries. Reading notes/PRD.md is allowed when a spec or the owner needs it."
+        "prompt": "Session complete. If significant progress, decisions, or discoveries were made, append one entry to the end of notes/kiro-journal.md using the format in the journal.md steering file. If nothing significant happened, do nothing: no journal entry and no reply about the journal. Append only: never edit, move or delete anything in notes/, including past journal entries. Reading notes/PRD.md is allowed when a spec or the owner needs it."
       }
     }
   ]
