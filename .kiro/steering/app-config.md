@@ -52,9 +52,9 @@ Use `isSet` only to decide whether to ask the owner or skip an optional feature,
 
 ## Model and vendor names
 
-**Rule:** vendor and model names appear only as values of `vendor`, `model` and `provider` keys in `model-config.yaml`. Never in comments, example entries, code, prompts or steering.
+**Rule:** vendor and model names appear only as values of `vendor`, `model` and `provider` keys in `model-config.yaml`. Never in comments, example entries, code, prompts or steering. The model factory module (one file) may import provider classes from their SDK subpaths and map a vendor key to its class; model ids are never in code, including in the factory.
 
-**Why:** the provider is an open question; a name in a comment reads as a recommendation, and the committed-text test rejects it.
+**Why:** the vendors are decided, but the mapping to stages is not, and a name in a comment or example reads as a recommendation that the committed-text test would reject.
 
 ## `/ega` fields
 

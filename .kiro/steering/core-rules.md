@@ -14,15 +14,16 @@ Hard rules for all work on The Constructors. Each rule says why, so edge cases c
 
 Open questions (update this list when the owner decides):
 
-1. Model provider(s).
-2. All numeric thresholds in `app-config/`: panel cut-offs, wTO and bootEGA stability, loop limits, the remaining feedback tiers.
-3. Exact Hinkin–Tracey c/d formulas (to verify against Colquitt et al., 2019).
-4. Embedding model for structural screening.
-5. Report contents and export format for Scientists.
-6. Informed-consent and clinical-construct warning text.
-7. Crisis help-resource behaviour in the interview.
-8. Respondent identification rules for Business scales.
-9. Respondent-side screens: catalog, search, fill-in details.
+1. All numeric thresholds in `app-config/`: panel cut-offs, wTO and bootEGA stability, loop limits, the remaining feedback tiers.
+2. Exact Hinkin–Tracey c/d formulas (to verify against Colquitt et al., 2019).
+3. Embedding model for structural screening.
+4. Report contents and export format for Scientists.
+5. Informed-consent and clinical-construct warning text.
+6. Crisis help-resource behaviour in the interview.
+7. Respondent identification rules for Business scales.
+8. Respondent-side screens: catalog, search, fill-in details.
+
+Decided: model vendors (values live only in app-config/model-config.yaml).
 
 Anti-pattern: "The literature usually uses this cut-off, so I set it." Pattern: leave the field `null`, name the key, and ask.
 

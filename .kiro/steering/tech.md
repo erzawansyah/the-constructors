@@ -8,20 +8,20 @@ Prefer this stack over alternatives. Package versions are pinned in `package.jso
 
 ## Stack
 
-| Area | Choice | Why |
-| --- | --- | --- |
-| App | Next.js (App Router) + TypeScript, `"strict": true` | One codebase for creator UI, respondent pages and API routes |
-| Runtime | Node.js ≥ 22 | Required by the Strands Agents TypeScript SDK |
-| Agents | Strands Agents TypeScript SDK (`@strands-agents/sdk`) | Graph orchestration, decision models, interrupts; see `strands-agents.md` |
-| Structured data | Zod | Validates agent output and config; also the Strands structured-output schema type |
-| Config parsing | `yaml` (eemeli/yaml) | YAML 1.2, duplicate keys are errors (config-structure design D2) |
-| TS tests | vitest (`vitest run`), fast-check | See `testing.md` |
-| Database, auth, sharing | Supabase Cloud (free plan), local Supabase CLI for development | See `supabase-database.md` |
-| Statistics | R service (plumber) with EGAnet, lavaan, igraph | See `r-service.md` and `r-service/CONTRACT.md` |
-| Literature tools | HTTP clients for Crossref, OpenAlex, Semantic Scholar (candidates) | Runtime tools, not MCP servers |
-| Dev docs | Context7 MCP | Check library APIs before writing code against them |
+| Area                    | Choice                                                             | Why                                                                               |
+| ----------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| App                     | Next.js (App Router) + TypeScript, `"strict": true`                | One codebase for creator UI, respondent pages and API routes                      |
+| Runtime                 | Node.js ≥ 22                                                       | Required by the Strands Agents TypeScript SDK                                     |
+| Agents                  | Strands Agents TypeScript SDK (`@strands-agents/sdk`)              | Graph orchestration, decision models, interrupts; see `strands-agents.md`         |
+| Structured data         | Zod                                                                | Validates agent output and config; also the Strands structured-output schema type |
+| Config parsing          | `yaml` (eemeli/yaml)                                               | YAML 1.2, duplicate keys are errors (config-structure design D2)                  |
+| TS tests                | vitest (`vitest run`), fast-check                                  | See `testing.md`                                                                  |
+| Database, auth, sharing | Supabase Cloud (free plan), local Supabase CLI for development     | See `supabase-database.md`                                                        |
+| Statistics              | R service (plumber) with EGAnet, lavaan, igraph                    | See `r-service.md` and `r-service/CONTRACT.md`                                    |
+| Literature tools        | HTTP clients for Crossref, OpenAlex, Semantic Scholar (candidates) | Runtime tools, not MCP servers                                                    |
+| Dev docs                | Context7 MCP                                                       | Check library APIs before writing code against them                               |
 
-**Model providers are not chosen** (open question). Never write a vendor or model name in code, prompts, comments or steering. Model choices live only as values in `app-config/model-config.yaml`.
+**Model vendors are decided.** Vendor and model names appear only as values in `app-config/model-config.yaml`. Never write a vendor or model name in code, prompts, comments or steering. The model factory module (one file) may import provider classes from their SDK subpaths and map a vendor key to its class; model ids are never in code, including in the factory.
 
 ## Deployment
 
@@ -34,12 +34,13 @@ Prefer this stack over alternatives. Package versions are pinned in `package.jso
 
 Every service URL, port, key and directory comes from an environment variable. `.env.example` lists names with placeholders only.
 
-| Variable | Used by |
-| --- | --- |
-| `R_SERVICE_URL` | App and worker (R client) |
-| `R_SERVICE_HOST`, `R_SERVICE_PORT`, `R_SERVICE_CORS` | R service |
-| `APP_CONFIG_DIR` | Config loader (default `./app-config`) |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser and server |
-| `SUPABASE_SECRET_KEY` | Server and worker only |
+| Variable                                                           | Used by                                |
+| ------------------------------------------------------------------ | -------------------------------------- |
+| `R_SERVICE_URL`                                                    | App and worker (R client)              |
+| `R_SERVICE_HOST`, `R_SERVICE_PORT`, `R_SERVICE_CORS`               | R service                              |
+| `APP_CONFIG_DIR`                                                   | Config loader (default `./app-config`) |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser and server                     |
+| `SUPABASE_SECRET_KEY`                                              | Server and worker only                 |
+| `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `OPENAI_API_KEY`            | Model factory (server and worker only) |
 
-Anti-pattern: `fetch("http://localhost:8000/ega")`. Pattern: `fetch(\`${process.env.R_SERVICE_URL}/ega\`)` behind the client in `src/lib/r-service/`.
+Anti-pattern: `fetch("http://localhost:8000/ega")`. Pattern: ``fetch(`${process.env.R_SERVICE_URL}/ega`)`` behind the client in `src/lib/r-service/`.

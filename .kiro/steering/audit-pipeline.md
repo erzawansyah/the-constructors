@@ -50,7 +50,7 @@ A repeatable, read-only audit of the codebase against the project's honesty and 
 ### 6. No model names outside `model-config.yaml`
 
 - Search: vendor and model identifiers in code, prompts, comments and docs outside the `vendor`, `model` and `provider` values of `app-config/model-config.yaml`.
-- PASS: models are built only from config values through one model factory.
+- PASS: models are built only from config values through one model factory. The model factory module (one file) may import provider classes from their SDK subpaths and map a vendor key to its class; model ids are never in code, including in the factory.
 - FAIL: any hardcoded model id or vendor name, including in comments and examples.
 
 ## Report format
@@ -58,14 +58,14 @@ A repeatable, read-only audit of the codebase against the project's honesty and 
 ```markdown
 # Pipeline audit — YYYY-MM-DD
 
-| # | Check | Result | Evidence (file:line) | Note |
-| --- | --- | --- | --- | --- |
-| 1 | Ethical labels from copy-text keys | PASS / FAIL / N/A | `src/...:42` | … |
-| 2 | Null config stops the run | … | … | … |
-| 3 | Traceability fields written | … | … | … |
-| 4 | Simulated data separated from human data | … | … | … |
-| 5 | No invented numbers, citations or DOIs | … | … | … |
-| 6 | No model names outside model-config.yaml | … | … | … |
+| #   | Check                                    | Result            | Evidence (file:line) | Note |
+| --- | ---------------------------------------- | ----------------- | -------------------- | ---- |
+| 1   | Ethical labels from copy-text keys       | PASS / FAIL / N/A | `src/...:42`         | …    |
+| 2   | Null config stops the run                | …                 | …                    | …    |
+| 3   | Traceability fields written              | …                 | …                    | …    |
+| 4   | Simulated data separated from human data | …                 | …                    | …    |
+| 5   | No invented numbers, citations or DOIs   | …                 | …                    | …    |
+| 6   | No model names outside model-config.yaml | …                 | …                    | …    |
 
 ## FAIL items
 

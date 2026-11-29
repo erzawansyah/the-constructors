@@ -15,7 +15,7 @@ Patterns for agent stages (`src/agents/`) and the pipeline graph and worker (`sr
 
 **Why:** `LLMDecisionModel` defaults to a Bedrock model when no model is passed, so an omitted model silently picks a provider the owner has not chosen. One factory also gives one place to record the model id and parameters for traceability.
 
-Provider classes live in subpath exports (`@strands-agents/sdk/models/openai`, `/anthropic`, `/google`, `/vercel`, `/bedrock`). Which ones the project uses is an open question.
+Provider classes live in subpath exports (`@strands-agents/sdk/models/openai`, `/anthropic`, `/google`, `/vercel`, `/bedrock`). The model factory supports exactly the vendors listed in `app-config/model-config.yaml`, one provider subpath per vendor. The model factory module (one file) may import provider classes from their SDK subpaths and map a vendor key to its class; model ids are never in code, including in the factory.
 
 ## Imports
 
