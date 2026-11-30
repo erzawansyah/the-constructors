@@ -4,7 +4,7 @@
     {
       "name": "Journal Reminder",
       "description": "After each agent turn, asks the agent to append one journal entry when the turn made significant progress, decisions or discoveries.",
-      "enabled": false,
+      "enabled": true,
       "trigger": "Stop",
       "action": {
         "type": "agent",
