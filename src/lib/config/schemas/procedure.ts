@@ -1,0 +1,152 @@
+/**
+ * zod schema for `app-config/psychometric-procedure.yaml` (design "Data
+ * Models", Requirements 3, 4, 5, 8).
+ *
+ * Every section is a strict object (unknown keys are rejected, Requirement
+ * 8.4) and is never nullable. Every psychometric leaf uses a field-category
+ * builder from `fields.ts`, so it accepts `null`, absent and `""` as "not yet
+ * decided" and supplies no default.
+ *
+ * The fixed lists from the PRD (language review flags, provisional interview
+ * checklist items) are required lists of non-empty strings: they are not owner
+ * thresholds, and the language review stage cannot run without them.
+ */
+import { z } from "zod";
+
+import { type EgaContractField } from "../ega-contract";
+import {
+  correlation,
+  enumOf,
+  methodName,
+  optionList,
+  positiveInt,
+  positiveNumber,
+  seed,
+  unboundedNumber,
+  unitInterval,
+} from "./fields";
+
+/** Required list of non-empty strings (flag lists, checklist items). */
+function nameList() {
+  return z.array(z.string().min(1, { error: "must be a non-empty string" }));
+}
+
+const itemGenerationSchema = z.strictObject({
+  target_items_per_dimension: positiveInt(),
+  pool_multiplier: positiveNumber(),
+  max_pool_size: positiveInt(),
+});
+
+/**
+ * PRD FR-LANG-2. Each flag appears at most once, and no flag is both a defect
+ * and an attribute.
+ */
+const languageReviewSchema = z
+  .strictObject({
+    defect_flags: nameList(),
+    attribute_flags: nameList(),
+  })
+  .superRefine((value, ctx) => {
+    const seen = new Map<string, "defect_flags" | "attribute_flags">();
+    const lists = ["defect_flags", "attribute_flags"] as const;
+    for (const list of lists) {
+      value[list].forEach((flag, index) => {
+        const first = seen.get(flag);
+        if (first === undefined) {
+          seen.set(flag, list);
+          return;
+        }
+        ctx.addIssue({
+          code: "custom",
+          path: [list, index],
+          message:
+            first === list
+              ? `flag '${flag}' is listed more than once`
+              : `flag '${flag}' is listed in both defect_flags and attribute_flags`,
+        });
+      });
+    }
+  });
+
+const contentPanelSchema = z.strictObject({
+  i_cvi_threshold: unitInterval(),
+  s_cvi_ave_threshold: unitInterval(),
+  kappa_star_threshold: unitInterval(),
+  // Any number until the owner verifies the Colquitt et al. (2019) formulas (Requirement 8.11).
+  definitional_correspondence_threshold: unboundedNumber(),
+  distinctiveness_threshold: unboundedNumber(),
+  max_revision_rounds: positiveInt(),
+  min_items_per_dimension: positiveInt(),
+  relevance_options: optionList(),
+  distinctiveness_options: optionList(),
+});
+
+/**
+ * Exactly the `/ega` config fields. `satisfies` makes a missing or extra
+ * contract field a type error.
+ */
+const structuralScreeningShape = {
+  wto_threshold: unitInterval(),
+  stability_threshold: unitInterval(),
+  boot_iterations: positiveInt(),
+  network_method: methodName(),
+  community_algorithm: methodName(),
+  random_seed: seed(),
+  uva_method: methodName(),
+  bootstrap_type: methodName(),
+} satisfies Record<EgaContractField, z.ZodType>;
+
+const structuralScreeningSchema = z.strictObject(structuralScreeningShape);
+
+const simulationSchema = z.strictObject({
+  persona_multiplier: positiveNumber(),
+  latent_trait_distribution: methodName(),
+  latent_trait_mean: unboundedNumber(),
+  latent_trait_sd: positiveNumber(),
+  latent_factor_correlation: correlation(),
+  sampling_seed: seed(),
+  uncertain_handling: enumOf(["disabled", "missing"] as const),
+});
+
+const feedbackTiersSchema = z.strictObject({
+  tier2_min: positiveInt(),
+  tier3_min: positiveInt(),
+});
+
+const rewriteSchema = z.strictObject({
+  max_rounds_business: positiveInt(),
+  max_rounds_scientist: positiveInt(),
+});
+
+const interviewSchema = z.strictObject({
+  max_iterations: positiveInt(),
+  checklist_items: nameList(),
+});
+
+const literatureSchema = z.strictObject({
+  max_iterations: positiveInt(),
+  min_citations_per_decision: positiveInt(),
+});
+
+export const procedureSchema = z.strictObject({
+  item_generation: itemGenerationSchema,
+  language_review: languageReviewSchema,
+  content_panel: contentPanelSchema,
+  structural_screening: structuralScreeningSchema,
+  simulation: simulationSchema,
+  feedback_tiers: feedbackTiersSchema,
+  rewrite: rewriteSchema,
+  interview: interviewSchema,
+  literature: literatureSchema,
+});
+
+export type ProcedureConfig = z.infer<typeof procedureSchema>;
+export type ItemGeneration = ProcedureConfig["item_generation"];
+export type LanguageReview = ProcedureConfig["language_review"];
+export type ContentPanel = ProcedureConfig["content_panel"];
+export type StructuralScreening = ProcedureConfig["structural_screening"];
+export type Simulation = ProcedureConfig["simulation"];
+export type FeedbackTiers = ProcedureConfig["feedback_tiers"];
+export type Rewrite = ProcedureConfig["rewrite"];
+export type Interview = ProcedureConfig["interview"];
+export type Literature = ProcedureConfig["literature"];

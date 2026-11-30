@@ -1,0 +1,107 @@
+/**
+ * zod schema for `app-config/model-config.yaml` (design "Data Models",
+ * Requirements 6.1 to 6.10, 8.1, 8.2, 8.4).
+ *
+ * Every section is a strict object, so an unknown key is rejected. Vendor,
+ * model and generation fields accept a Null_Value (null, absent or "") until
+ * the owner decides them; reading such a value through get() or getJudges()
+ * throws ConfigError. Prompt versions are not psychometric values and are
+ * required non-empty strings.
+ *
+ * The FR-PANEL-3 rule (at least two distinct judge vendors) is not checked
+ * here: it applies only when the judges are read (models.ts, Requirement 6.12),
+ * so a file with undecided judges still parses.
+ */
+import { z } from "zod";
+
+import type { PromptStage } from "../prompt-stages";
+import {
+  methodName,
+  nonNegativeNumber,
+  positiveInt,
+  positiveNumber,
+} from "./fields";
+
+const nonEmptyString = (): z.ZodString =>
+  z.string().min(1, { error: "must be a non-empty string" });
+
+/** Generation settings of one agent stage (design D12). */
+const stageSchema = z.strictObject({
+  vendor: methodName(),
+  model: methodName(),
+  temperature: nonNegativeNumber(),
+  max_tokens: positiveInt(),
+  timeout_seconds: positiveNumber(),
+});
+
+/** One content panel judge. `id` is required; the rest may be undecided. */
+const judgeSchema = z.strictObject({
+  id: nonEmptyString(),
+  vendor: methodName(),
+  model: methodName(),
+  temperature: nonNegativeNumber(),
+});
+
+/** Judge list: at least one entry, ids unique. */
+const judgesSchema = z
+  .array(judgeSchema)
+  .min(1, { error: "must be a list with at least one judge" })
+  .superRefine((judges, ctx) => {
+    const seen = new Set<string>();
+    judges.forEach((judge, index) => {
+      if (seen.has(judge.id)) {
+        ctx.addIssue({
+          code: "custom",
+          path: [index, "id"],
+          message: `judge id '${judge.id}' is used more than once; ids must be unique`,
+        });
+      }
+      seen.add(judge.id);
+    });
+  });
+
+const contentPanelSchema = z.strictObject({
+  judges: judgesSchema,
+});
+
+const stagesSchema = z.strictObject({
+  interviewer: stageSchema,
+  literature: stageSchema,
+  item_writer: stageSchema,
+  language_reviewer: stageSchema,
+  content_panel: contentPanelSchema,
+  persona_simulator: stageSchema,
+  reporter: stageSchema,
+});
+
+const embeddingSchema = z.strictObject({
+  provider: methodName(),
+  model: methodName(),
+  dimensions: positiveInt(),
+});
+
+// `satisfies` rejects a missing or extra stage, so the keys equal PROMPT_STAGES.
+const promptVersionsShape = {
+  interviewer: nonEmptyString(),
+  literature: nonEmptyString(),
+  item_writer: nonEmptyString(),
+  language_reviewer: nonEmptyString(),
+  content_panel_relevance: nonEmptyString(),
+  content_panel_distinctiveness: nonEmptyString(),
+  persona_simulator: nonEmptyString(),
+  reporter: nonEmptyString(),
+} satisfies Record<PromptStage, z.ZodString>;
+
+const promptVersionsSchema = z.strictObject(promptVersionsShape);
+
+export const modelSchema = z.strictObject({
+  stages: stagesSchema,
+  embedding: embeddingSchema,
+  prompt_versions: promptVersionsSchema,
+});
+
+export type ModelConfig = z.infer<typeof modelSchema>;
+export type StageModelConfig = z.infer<typeof stageSchema>;
+export type RawJudge = z.infer<typeof judgeSchema>;
+export type EmbeddingConfig = z.infer<typeof embeddingSchema>;
+export type PromptVersions = z.infer<typeof promptVersionsSchema>;
