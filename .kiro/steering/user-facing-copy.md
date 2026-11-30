@@ -16,7 +16,7 @@ Rules for any text a creator or respondent sees: UI, reports, error messages, pr
 
 ```tsx
 // Pattern
-<Badge>{copy("validity_ladder.tier_3")}</Badge>
+<Badge>{copy("validity_ladder.technical_rehearsal")}</Badge>
 
 // Anti-pattern
 <Badge>Validated by simulation</Badge>
