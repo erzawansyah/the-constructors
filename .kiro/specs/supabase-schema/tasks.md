@@ -10,14 +10,14 @@ The implementation follows the approved requirements.md and design.md, which cor
 
 ## Tasks
 
-- [ ] 1. Create Supabase project structure
+- [x] 1. Create Supabase project structure
   - Prerequisites the owner checks before this task: Supabase CLI installed, Docker Desktop running
   - Run `supabase init` at the repository root; it creates `supabase/config.toml` and `supabase/.gitignore`
   - If the command waits for input, stop and ask the owner to run it
   - _Requirements: 1.1, 1.2_
 
-- [ ] 2. Create initial migration: enumerated domains and core schema
-  - [ ] 2.1 Create migration file for enumerated types and scales table
+- [x] 2. Create initial migration: enumerated domains and core schema
+  - [x] 2.1 Create migration file for enumerated types and scales table
     - Create migration `supabase/migrations/YYYYMMDDHHMMSS_create_core_schema.sql`
     - Define enumerated types: `source_type`, `scale_status`, `creator_role`, `data_policy`, `license_status`, `share_link_purpose`, `pipeline_status`
     - Create `scales` table with all columns per design (id, timestamps, name, construct_name, source_type, status, items JSONB, dimensions JSONB, response_format JSONB, construct_framework JSONB, creator_id FK to auth.users, creator_role, data_policy, hide_results, validity_tier, response_count, citation fields, license_status, pipeline_run_id as a plain uuid column with no foreign key yet (task 2.4 adds it), search_vector generated column)
@@ -26,10 +26,10 @@ The implementation follows the approved requirements.md and design.md, which cor
     - Create index on `creator_id`
     - Create index on `status`, `data_policy` for catalog queries
     - _Requirements: 2.1–2.18, 3.2_
-  - [ ] 2.2 Create migration for user profiles
+  - [x] 2.2 Create migration for user profiles
     - Create `user_profiles` table (id PK FK to auth.users ON DELETE CASCADE, role with CHECK constraint {scientist, business, null only}, organization, preferred_language, email_notifications, timestamps)
      - _Requirements: 4.1, 4.2_
-  - [ ] 2.3 Create migration for human responses and share links
+  - [x] 2.3 Create migration for human responses and share links
     - Create `human_responses` table (id, created_at, scale_id FK to scales ON DELETE RESTRICT, answers JSONB, dimension_scores JSONB, data_policy NOT NULL, completion_time, user_agent)
     - Create index on `scale_id`
     - Create index on `data_policy` for aggregate queries
@@ -39,7 +39,7 @@ The implementation follows the approved requirements.md and design.md, which cor
     - Create index on `scale_id`
     - Add CHECK constraint for Catalog_Link shape (purpose 'catalog' implies null expires_at, null max_uses, active true)
     - _Requirements: 6.1, 6.1a–6.1f, 7.10, 7.11, 2.11j, 2.11k, 6.11_
-  - [ ] 2.4 Create migration for pipeline traceability tables
+  - [x] 2.4 Create migration for pipeline traceability tables
     - Create `pipeline_runs` table (id, creator_id, scale_id FK to scales ON DELETE SET NULL, status, current_stage, creator_role, created_at, started_at, finished_at, resume_state JSONB, config_snapshot JSONB)
     - Create `stage_results` table (id, run_id FK to pipeline_runs ON DELETE CASCADE, stage_name, status, attempt, started_at, finished_at, prompt_version, model_id, model_version, temperature, sampling_params JSONB, metrics JSONB, output_ref, error_message)
     - Create `agent_decisions` table (id, run_id FK to pipeline_runs ON DELETE CASCADE, stage, rationale, created_at)
@@ -49,14 +49,14 @@ The implementation follows the approved requirements.md and design.md, which cor
     - Create indexes on FK columns for all traceability tables
     - Add the foreign key from `scales.pipeline_run_id` to `pipeline_runs(id)` ON DELETE SET NULL with `ALTER TABLE public.scales ADD CONSTRAINT`, in this migration, after `pipeline_runs` is created
     - _Requirements: 11.1–11.14, 2.11l_
-  - [ ] 2.5 Create migration for simulated-data tables
+  - [x] 2.5 Create migration for simulated-data tables
     - Create `sim_personas` table (id, run_id FK to pipeline_runs ON DELETE CASCADE, latent_params JSONB, sampling_seed, created_at)
     - Create `sim_responses` table (id, run_id FK to pipeline_runs ON DELETE CASCADE, persona_id FK to sim_personas, answers JSONB, dimension_scores JSONB, created_at)
     - Create `sim_cfa_rehearsals` table (id, run_id FK to pipeline_runs ON DELETE CASCADE, label_text TEXT NOT NULL, config_hash, results JSONB, created_at)
     - Create indexes on FK columns for all sim tables
     - _Requirements: 10.1, 10.6, 10.7_
 
-- [ ] 3. Create migration for RLS policies and privileges
+- [x] 3. Create migration for RLS policies and privileges
   - Revoke default privileges on tables, sequences, functions from public, anon, authenticated in schema public
   - Enable RLS on all tables: scales, user_profiles, human_responses, share_links, pipeline_runs, stage_results, agent_decisions, dropped_items, interrupts, item_edits, sim_personas, sim_responses, sim_cfa_rehearsals
   - Create RLS policies for `scales`: authenticated SELECT (creator_id = auth.uid()), INSERT (creator_id = auth.uid() AND status = 'draft'), UPDATE (creator_id = auth.uid())
@@ -68,13 +68,13 @@ The implementation follows the approved requirements.md and design.md, which cor
   - Grant table privileges: scales (SELECT/INSERT/UPDATE to authenticated), user_profiles (SELECT/UPDATE to authenticated), no INSERT/UPDATE/DELETE on human_responses to authenticated/anon, share_links per RLS, pipeline/sim read-only to authenticated
   - _Requirements: 5.1a, 5.6, 6.2, 6.3, 7.1, 9.1–9.4, 10.3–10.5, 11.9–11.11, 15.1, 15.2, 15.6_
 
-- [ ] 4. Create migration for trigger functions and triggers
-  - [ ] 4.1 Create trigger function: set_updated_at (SECURITY INVOKER)
+- [x] 4. Create migration for trigger functions and triggers
+  - [x] 4.1 Create trigger function: set_updated_at (SECURITY INVOKER)
     - Function sets NEW.updated_at = now()
     - Set search_path = ''
     - Attach BEFORE UPDATE trigger to `scales` and `user_profiles`
     - _Requirements: 2.11, 4.6_
-  - [ ] 4.2 Create trigger function: enforce_scale_lifecycle (SECURITY INVOKER)
+  - [x] 4.2 Create trigger function: enforce_scale_lifecycle (SECURITY INVOKER)
     - Classify writes by current_user (authenticated = Creator, service_role = Service_Role, postgres = definer context)
     - Reject source_type changes for all roles
     - Enforce status transitions (draft→published, published→archived, draft→archived only)
@@ -86,7 +86,7 @@ The implementation follows the approved requirements.md and design.md, which cor
     - Set search_path = ''
     - Attach BEFORE UPDATE trigger to `scales`
     - _Requirements: 2.1a, 2.6f, 2.11a–2.11f, 3.4, 3.4b, 6.1i (via data_policy freeze), 9.8, D-OWN-ROLE_
-  - [ ] 4.3 Create trigger function: validate_and_normalize_scale_insert (SECURITY INVOKER)
+  - [x] 4.3 Create trigger function: validate_and_normalize_scale_insert (SECURITY INVOKER)
     - Validate item integrity: each item has unique id within scale, boolean reverse_keyed (default false if absent), dimension exists in dimensions array
     - Reject app_built scale with any reverse_keyed = true item
     - Accept external scale with license_status 'open' with reverse_keyed items
@@ -96,32 +96,32 @@ The implementation follows the approved requirements.md and design.md, which cor
     - Set search_path = ''
     - Attach BEFORE INSERT trigger to `scales`
     - _Requirements: 2.5, 2.7b, 2.7c, 2.7e, 2.12–2.15, 2.17, 2.18, 3.4a, D-OWN-ROLE_
-  - [ ] 4.4 Create trigger function: validate_share_link (SECURITY INVOKER)
+  - [x] 4.4 Create trigger function: validate_share_link (SECURITY INVOKER)
     - Reject Catalog_Link write when current_user = 'authenticated'
     - Reject purpose change for all roles
     - Validate Catalog_Link references catalog-visible, takeable scale (published, research, non-empty items, license open if external)
     - Set search_path = ''
     - Attach BEFORE INSERT/UPDATE trigger to `share_links`
     - _Requirements: 6.1g, 6.1h, 6.4a, 6.4b, 6.5, D-OWN-ROLE_
-  - [ ] 4.5 Create trigger function: create_catalog_link (SECURITY DEFINER)
+  - [x] 4.5 Create trigger function: create_catalog_link (SECURITY DEFINER)
     - Fire AFTER INSERT/UPDATE on `scales`
     - When scale becomes catalog-visible (published, research, non-empty items, license open if external) AND no Catalog_Link exists: insert one Catalog_Link (token gen_random_uuid()::text, purpose 'catalog', active true, null expires_at, null max_uses, use_count 0)
     - Set search_path = ''
     - Function owned by postgres
     - _Requirements: 6.1j, 6.1k, 6.1l, D-OWN-4_
-  - [ ] 4.6 Create trigger function: maintain_response_count (SECURITY DEFINER)
+  - [x] 4.6 Create trigger function: maintain_response_count (SECURITY DEFINER)
     - Fire AFTER INSERT on human_responses: increment scales.response_count
     - Fire AFTER DELETE on human_responses: decrement scales.response_count
     - Set search_path = ''
     - Function owned by postgres
     - _Requirements: 8.1, 8.1a, 8.2, 8.3, 8.5, D-OWN-4_
-  - [ ] 4.7 Create trigger function: track_item_edits (SECURITY DEFINER)
+  - [x] 4.7 Create trigger function: track_item_edits (SECURITY DEFINER)
     - Fire AFTER UPDATE on `scales` when items JSONB changes
     - Insert row into item_edits with scale_id, item_id, edit type, previous/new text
     - Set search_path = ''
     - Function owned by postgres
     - _Requirements: 11.12, D-OWN-4_
-  - [ ] 4.8 Create trigger function: handle_new_user (SECURITY DEFINER)
+  - [x] 4.8 Create trigger function: handle_new_user (SECURITY DEFINER)
     - Fire AFTER INSERT on auth.users
     - Insert profile row: id = new.id, role = CASE WHEN raw_user_meta_data->>'role' IN ('scientist','business') THEN that value ELSE NULL END
     - ON CONFLICT (id) DO NOTHING for idempotence
@@ -129,8 +129,8 @@ The implementation follows the approved requirements.md and design.md, which cor
     - Function owned by postgres
     - _Requirements: 4.1a–4.1c, D-OWN-4_
 
-- [ ] 5. Create migration for RPC functions
-  - [ ] 5.1 Create function: catalog_list(search_term text default null) RETURNS TABLE
+- [x] 5. Create migration for RPC functions
+  - [x] 5.1 Create function: catalog_list(search_term text default null) RETURNS TABLE
     - SECURITY DEFINER, search_path = '', owned by postgres
     - Return columns: id, name, construct_name, source_type, citation, doi, license_status, verification_note, dimensions, validity_tier, response_count, search_vector match score, catalog_link_token (LEFT JOIN to share_links WHERE purpose = 'catalog')
     - Filter: status = 'published' AND data_policy = 'research'
@@ -138,13 +138,13 @@ The implementation follows the approved requirements.md and design.md, which cor
     - Never return: pipeline log, dropped items, creator_id, construct_framework, share-purpose tokens
     - GRANT EXECUTE to anon, authenticated; REVOKE from public
     - _Requirements: 5.1, 5.1a, 5.3, 5.3a, 5.4, D-OWN-5_
-  - [ ] 5.2 Create function: catalog_scale(p_scale_id uuid) RETURNS TABLE
+  - [x] 5.2 Create function: catalog_scale(p_scale_id uuid) RETURNS TABLE
     - SECURITY DEFINER, search_path = '', owned by postgres
     - Return same columns as catalog_list for a single scale by id
     - Same filters: published, research
     - GRANT EXECUTE to anon, authenticated; REVOKE from public
     - _Requirements: 5.1, 5.3, D-OWN-5_
-  - [ ] 5.3 Create function: resolve_share_link(p_token text) RETURNS TABLE
+  - [x] 5.3 Create function: resolve_share_link(p_token text) RETURNS TABLE
     - SECURITY DEFINER, search_path = '', owned by postgres
     - Return columns: scale_id, name, construct_name, items, dimension_names (extracted from dimensions JSONB), response_format, data_policy, hide_results, validity_tier
     - Check: link active, unexpired (expires_at IS NULL OR > now()), under limit (max_uses IS NULL OR use_count < max_uses), scale published
@@ -153,7 +153,7 @@ The implementation follows the approved requirements.md and design.md, which cor
     - Same checks and columns for catalog and share purpose
     - GRANT EXECUTE to anon, authenticated; REVOKE from public
     - _Requirements: 6.6, 6.6a, 6.7, 6.8, 6.9, 6.10_
-  - [ ] 5.4 Create function: submit_response(p_token text, p_answers jsonb, p_completion_time int default null, p_user_agent text default null) RETURNS jsonb
+  - [x] 5.4 Create function: submit_response(p_token text, p_answers jsonb, p_completion_time int default null, p_user_agent text default null) RETURNS jsonb
     - SECURITY DEFINER, search_path = '', owned by postgres
     - SELECT share_link FOR UPDATE (serialize max_uses race)
     - Validate: link active/unexpired/under-limit, scale published; reject with generic error if any fails
@@ -167,7 +167,7 @@ The implementation follows the approved requirements.md and design.md, which cor
     - Enforce size bounds on p_answers, p_completion_time, p_user_agent (document in README)
     - GRANT EXECUTE to anon, authenticated; REVOKE from public
     - _Requirements: 7.2–7.15, 8.8, 8.8a, 8.8b_
-  - [ ] 5.5 Create function: response_summary(p_scale_id uuid, p_min_n int) RETURNS jsonb
+  - [x] 5.5 Create function: response_summary(p_scale_id uuid, p_min_n int) RETURNS jsonb
     - SECURITY DEFINER, search_path = '', owned by postgres
     - Check scale is catalog-visible (published, research); return no data if not
     - If p_min_n IS NULL: raise error naming missing parameter
@@ -177,48 +177,48 @@ The implementation follows the approved requirements.md and design.md, which cor
     - Read no sim table
     - GRANT EXECUTE to service_role only; REVOKE from public, anon, authenticated
     - _Requirements: 9.5, 9.5a–9.5c, 9.6, 9.7, 9.7a, 9.7b, 10.8_
-  - [ ] 5.6 Create function: ping() RETURNS text
+  - [x] 5.6 Create function: ping() RETURNS text
     - SECURITY INVOKER (default)
     - Return 'pong'
     - Touch no table, read no application data
     - GRANT EXECUTE to anon, authenticated; REVOKE from public
     - _Requirements: 13.1, 13.2, 13.3_
 
-- [ ] 6. Checkpoint: verify migrations apply cleanly
+- [x] 6. Checkpoint: verify migrations apply cleanly
   - Run `supabase start` (if not already running)
   - Run `supabase db reset` on a clean local database
   - Confirm all migrations apply without error
   - Confirm all tables, indexes, triggers, functions exist via `\d` or `pg_catalog` queries
 
-- [ ] 7. Create seed mechanism
+- [x] 7. Create seed mechanism
   - Create `supabase/seed.sql` with header comment stating this file is run after migrations by `supabase db reset`
   - File inserts NO scale row, NO item text, NO DOI, NO citation, NO license claim
   - Add comment: "External_Scale rows are added by a separate seed catalog task with verified sources"
   - _Requirements: 12.1, 12.2, 12.3_
 
-- [ ] 8. Create Supabase client factories
-  - [ ] 8.1 Create browser client factory
+- [x] 8. Create Supabase client factories
+  - [x] 8.1 Create browser client factory
     - Create `src/lib/supabase/client.ts`
     - Export `createClient` using `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
     - Throw at startup if either variable missing, naming the missing variable
     - Read both variables with literal access: `process.env.NEXT_PUBLIC_SUPABASE_URL` and `process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Next.js puts only literal access into browser code, so never use `process.env[name]`
     - Never read `SUPABASE_SECRET_KEY` and never import `admin.ts` in this file
     - _Requirements: 14.3, 14.4a, 14.6_
-  - [ ] 8.2 Create service-role client factory
+  - [x] 8.2 Create service-role client factory
     - Create `src/lib/supabase/admin.ts`
     - Export `createClient` using `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SECRET_KEY`
     - Throw at startup if any variable missing, naming the missing variable
     - Add comment: "Service_Role client — never import in browser code"
     - Install the `server-only` package with `npm install server-only` and make `import "server-only";` the first line of `admin.ts`
     - _Requirements: 14.3, 14.4b, 14.6_
-  - [ ] 8.3 Create environment validation module
+  - [x] 8.3 Create environment validation module
     - Create `src/lib/supabase/env.ts`
     - Export two functions. `checkPublicEnv()` checks `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (prefix `sb_publishable_`). `checkSecretEnv()` checks `SUPABASE_SECRET_KEY` (prefix `sb_secret_`) and is called only from `admin.ts`
     - Before writing the prefix checks, run `supabase status` and read the local key format. If the local keys do not start with `sb_publishable_` and `sb_secret_`, skip only the prefix check when `NODE_ENV` is `development`, and tell the owner
     - Throw a descriptive error naming any missing or malformed variable
     - _Requirements: 14.1a, 14.6_
 
-- [ ] 9. Update .env.example with Supabase variables
+- [x] 9. Update .env.example with Supabase variables
   - Add `NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co`
   - Add `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...`
   - Add `SUPABASE_SECRET_KEY=sb_secret_...`
@@ -226,8 +226,8 @@ The implementation follows the approved requirements.md and design.md, which cor
   - Add comment: "Legacy NEXT_PUBLIC_SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are replaced by the above"
   - _Requirements: 14.1, 14.1a, 14.1b, 14.2_
 
-- [ ] 10. Create pgTAP test suite
-  - [ ] 10.1 Create test: schema_objects.test.sql
+- [x] 10. Create pgTAP test suite
+  - [x] 10.1 Create test: schema_objects.test.sql
     - Use pgTAP `has_table`, `has_index`, `has_trigger`, `has_function`
     - Assert all tables exist with expected columns
     - Assert all indexes exist (search_vector GIN, token unique, one_catalog_link_per_scale partial, FK indexes)
@@ -235,32 +235,32 @@ The implementation follows the approved requirements.md and design.md, which cor
     - Assert all functions exist with correct parameter types
     - Assert RLS enabled on all tables: `SELECT relname FROM pg_class JOIN pg_namespace ON ... WHERE relrowsecurity = true`
     - _Requirements: 16.4_
-  - [ ] 10.2 Create test: anon_denied.test.sql
+  - [x] 10.2 Create test: anon_denied.test.sql
     - Set role anon with `SET LOCAL ROLE anon`
     - Assert direct INSERT into human_responses fails with permission error
     - Assert direct SELECT on share_links fails with permission error
     - Assert direct SELECT on scales (with any WHERE clause) fails with permission error
     - _Requirements: 16.5_
-  - [ ] 10.3 Create test: submit_bad_link.test.sql
+  - [x] 10.3 Create test: submit_bad_link.test.sql
     - Set role anon
     - Insert test scale (as postgres), create share_link with known token, then update to inactive/expired/max_uses exhausted
     - Also create draft scale
     - Call submit_response with each bad token: unknown, inactive, expired, exhausted, draft scale
     - Assert same generic error message for each case
     - _Requirements: 16.6_
-  - [ ] 10.4 Create test: submit_validation.test.sql
+  - [x] 10.4 Create test: submit_validation.test.sql
     - Set role anon
     - Create valid scale+link (as postgres)
     - Call submit_response with: missing answer for one item, null answer for one item, unknown item id, out-of-range value, empty answers object
     - Assert each rejects, stores no human_response row, leaves use_count and response_count unchanged
     - _Requirements: 16.7, 16.7a_
-  - [ ] 10.5 Create test: submit_policy_copy.test.sql
+  - [x] 10.5 Create test: submit_policy_copy.test.sql
     - Set role anon
     - Create scale with data_policy 'research' (as postgres)
     - Call submit_response with p_answers containing embedded {"data_policy": "private"}
     - Assert stored human_response has data_policy = 'research'
     - _Requirements: 16.8_
-  - [ ] 10.6 Create test: scoring.test.sql (includes Property 1 & 2)
+  - [x] 10.6 Create test: scoring.test.sql (includes Property 1 & 2)
     - Create test scale with response_format {min_option:0, max_option:10} (not starting at 1), two dimensions, unequal items per dimension, mix of reverse_keyed true/false
     - Property 1: for 100 generated answers (use `SELECT setseed(0.42)` for reproducibility), verify rev(rev(a)) = a, rev(min) = max, rev(max) = min, rev(a) in range
     - Property 2: for 100 generated complete answer sets, verify each stored dimension_score = arithmetic_mean(scored values), all scores in [min_option, max_option]
@@ -271,7 +271,7 @@ The implementation follows the approved requirements.md and design.md, which cor
     - On assertion failure: use diag() or RAISE NOTICE to print the failing generated inputs
     - Add comment at top: "Property 1: Reverse scoring involution. Property 2: Dimension score is arithmetic mean."
     - _Requirements: 16.9, 16.9a–16.9f, Property 1, Property 2_
-  - [ ] 10.7 Create test: count_and_use.test.sql
+  - [x] 10.7 Create test: count_and_use.test.sql
     - Set role anon
     - Create scale+link, note initial response_count and use_count
     - Call submit_response with valid answers
@@ -282,19 +282,19 @@ The implementation follows the approved requirements.md and design.md, which cor
     - Call submit_response
     - Assert response_count increased by exactly 1
     - _Requirements: 16.10, 8.2a_
-  - [ ] 10.8 Create test: max_uses_boundary.test.sql
+  - [x] 10.8 Create test: max_uses_boundary.test.sql
     - Create scale+link with max_uses = 2
     - Submit 3 responses sequentially
     - Assert exactly 2 succeed, 3rd rejected, use_count = 2
     - _Requirements: 16.11_
-  - [ ] 10.9 Create test: resolve_share_link.test.sql
+  - [x] 10.9 Create test: resolve_share_link.test.sql
     - Create valid share_link
     - Call resolve_share_link(token)
     - Assert returns columns: scale_id, name, construct_name, items, dimension_names, response_format, data_policy, hide_results, validity_tier
     - Create bad links (inactive, expired, at-limit, draft scale)
     - Assert each returns same empty result
     - _Requirements: 16.12_
-  - [ ] 10.10 Create test: catalog_visibility.test.sql
+  - [x] 10.10 Create test: catalog_visibility.test.sql
     - Set role anon
     - Create: published research scale, published external scale (license_status 'open', with items), published private scale, draft scale, archived scale (all as postgres; the app-built scales belong to Creator B)
     - Assert a Catalog_Link exists for the research scale and for the external scale; the trigger from task 4.5 creates them; never insert catalog links by hand
@@ -310,7 +310,7 @@ The implementation follows the approved requirements.md and design.md, which cor
     - Assert it returns both the research scale and the external scale
     - Never revoke a column privilege from authenticated: a Creator reads every column of their own scales
     - _Requirements: 16.13, 16.13a, 16.13b, 16.13c_
-  - [ ] 10.11 Create test: share_links.test.sql
+  - [x] 10.11 Create test: share_links.test.sql
     - Set role authenticated (Creator A)
     - Create owned scale (private)
     - Insert share_link without purpose value
@@ -335,7 +335,7 @@ The implementation follows the approved requirements.md and design.md, which cor
     - Create scale with Catalog_Link, attempt UPDATE to data_policy 'private'
     - Assert rejected
     - _Requirements: 16.14, 16.14a–16.14f_
-  - [ ] 10.12 Create test: catalog_link.test.sql
+  - [x] 10.12 Create test: catalog_link.test.sql
     - Set role anon
     - Create published external scale (license_status 'open', items, as postgres)
     - Assert Catalog_Link created by trigger
@@ -354,14 +354,14 @@ The implementation follows the approved requirements.md and design.md, which cor
     - Update status to 'published'
     - Assert exactly one Catalog_Link for owned scale
     - _Requirements: 16.14g, 16.14h, 16.14i, 6.1l_
-  - [ ] 10.13 Create test: hide_results.test.sql
+  - [x] 10.13 Create test: hide_results.test.sql
     - Create scale with hide_results = true, data_policy = 'private'
     - Call submit_response
     - Assert returns {status:'ok'} with no dimension_scores
     - Attempt to create scale with hide_results = true, data_policy = 'research'
     - Assert rejected
     - _Requirements: 16.15_
-  - [ ] 10.14 Create test: creator_write_protection.test.sql
+  - [x] 10.14 Create test: creator_write_protection.test.sql
     - Set role authenticated (Creator A)
     - Create owned draft scale
     - Set role authenticated (Creator B)
@@ -425,7 +425,7 @@ The implementation follows the approved requirements.md and design.md, which cor
     - INSERT scale with status 'draft'
     - Assert succeeds
     - _Requirements: 16.16, 16.16a–16.16p_
-  - [ ] 10.15 Create test: pipeline_rls.test.sql
+  - [x] 10.15 Create test: pipeline_rls.test.sql
     - Set role authenticated (Creator A)
     - Create owned pipeline_run with stage_results, dropped_items, interrupts (as postgres)
     - SELECT from each traceability table
@@ -439,7 +439,7 @@ The implementation follows the approved requirements.md and design.md, which cor
     - SELECT from Creator A's pipeline_run
     - Assert no rows
     - _Requirements: 16.17_
-  - [ ] 10.16 Create test: sim_isolation.test.sql (includes Property 4)
+  - [x] 10.16 Create test: sim_isolation.test.sql (includes Property 4)
     - Create scale+link (as postgres)
     - Note initial response_count
     - Insert 50 rows into sim_personas, sim_responses, sim_cfa_rehearsals (as postgres, FK to a pipeline_run)
@@ -448,7 +448,7 @@ The implementation follows the approved requirements.md and design.md, which cor
     - On failure: print sim row count via diag()
     - Add comment: "Property 4: Simulated rows never affect human counts or aggregates."
     - _Requirements: 16.18, Property 4_
-  - [ ] 10.17 Create test: aggregate_rpc.test.sql
+  - [x] 10.17 Create test: aggregate_rpc.test.sql
     - Set role anon
     - Call response_summary
     - Assert fails with permission error
@@ -468,7 +468,7 @@ The implementation follows the approved requirements.md and design.md, which cor
     - Call response_summary(scale_id, NULL)
     - Assert raises error naming missing parameter
     - _Requirements: 16.18a, 16.18b, 16.18c_
-  - [ ] 10.18 Create test: external_scales.test.sql
+  - [x] 10.18 Create test: external_scales.test.sql
     - Set role service_role
     - Create external scale with license_status 'closed', attempt INSERT with non-empty items
     - Assert rejected
@@ -504,7 +504,7 @@ The implementation follows the approved requirements.md and design.md, which cor
     - Attempt INSERT/UPDATE external with non-null creator_id, non-null creator_role, non-null validity_tier
     - Assert each rejected
     - _Requirements: 16.19, 16.19a–16.19i_
-  - [ ] 10.19 Create test: profile_role.test.sql
+  - [x] 10.19 Create test: profile_role.test.sql
     - Attempt direct INSERT profile with role 'respondent'
     - Assert rejected
     - Set role postgres
@@ -517,25 +517,25 @@ The implementation follows the approved requirements.md and design.md, which cor
     - INSERT into auth.users with raw_user_meta_data->>'role' = 'invalid'
     - Assert profile created with role = NULL
     - _Requirements: 16.20, 16.20a, 16.20b, 16.20c_
-  - [ ] 10.20 Create test: ping.test.sql
+  - [x] 10.20 Create test: ping.test.sql
     - Set role anon
     - Call ping()
     - Assert returns 'pong'
     - Assert no application data in result
     - _Requirements: 16.21_
-  - [ ] 10.21 Create test: security_hardening.test.sql
+  - [x] 10.21 Create test: security_hardening.test.sql
     - Query pg_class for all tables in schema public, assert relrowsecurity = true for each
     - Query pg_proc for all SECURITY DEFINER functions in schema public, assert proconfig contains 'search_path=""' for each
     - Query pg_proc for check trigger functions (enforce_scale_lifecycle, validate_and_normalize_scale_insert, validate_share_link, set_updated_at), assert prosecdef = false for each (SECURITY INVOKER)
     - Query pg_proc for privileged-write trigger functions (maintain_response_count, create_catalog_link, track_item_edits, handle_new_user), assert prosecdef = true AND 'search_path=""' in proconfig for each
     - Assert each listed function exists (has_function check)
     - _Requirements: 16.22, D-OWN-ROLE_
-  - [ ] 10.22 Create test: seed_empty.test.sql
+  - [x] 10.22 Create test: seed_empty.test.sql
     - After `supabase db reset`, query scales table
     - Assert `COUNT(*) = 0` (no scale rows inserted by seed.sql)
     - _Requirements: 16.23_
 
-- [ ] 11. Create supabase/README.md
+- [x] 11. Create supabase/README.md
   - Document local setup: `supabase start`, `supabase db reset`, `supabase test db`
   - Document where local publishable and secret keys appear: `supabase start` / `supabase status` output
   - Document cloud setup: `supabase link --project-ref <ref>`, `supabase db push`
@@ -550,7 +550,7 @@ The implementation follows the approved requirements.md and design.md, which cor
   - Document PublishingProcess refinement: Creator publishes via UPDATE status through RLS; SECURITY DEFINER trigger creates Catalog_Link
   - _Requirements: 17.1–17.5, 1.4, 12.3, 12.4, 13.4, 13.5, 14.5, 7.15_
 
-- [ ] 12. Final checkpoint: run full test suite
+- [x] 12. Final checkpoint: run full test suite
   - Run `supabase test db`
   - Confirm all pgTAP tests pass
   - Confirm property tests with setseed() are reproducible

@@ -1,0 +1,8 @@
+-- supabase/seed.sql
+--
+-- `supabase db reset` runs this file after all migrations.
+--
+-- This file inserts NO scale row, NO item text, NO DOI, NO citation and NO
+-- license claim.
+--
+-- External_Scale rows are added by a separate seed catalog task with verified sources.

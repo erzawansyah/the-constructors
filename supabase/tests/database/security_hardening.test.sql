@@ -1,0 +1,88 @@
+-- Task 10.21 / Req 16.22, D-OWN-ROLE: RLS, search_path and security mode of every function.
+begin;
+select plan(25);
+
+-- RLS on every public table
+select is(
+  (select count(*)::int from pg_catalog.pg_class c
+     join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity),
+  0, 'every table in public has RLS enabled');
+
+-- every SECURITY DEFINER function has a fixed, empty search_path
+select is(
+  (select count(*)::int from pg_catalog.pg_proc p
+     join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef
+      and not coalesce('search_path=""' = any (p.proconfig), false)),
+  0, 'every SECURITY DEFINER function in public has search_path fixed to an empty path');
+
+-- every function in public (also invoker functions) has the fixed search_path
+select is(
+  (select count(*)::int from pg_catalog.pg_proc p
+     join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and not coalesce('search_path=""' = any (p.proconfig), false)),
+  0, 'every function in public sets search_path to an empty path');
+
+-- the listed functions exist
+select has_function('public', f, 'function ' || f || ' exists')
+  from unnest(array[
+    'enforce_scale_lifecycle', 'validate_and_normalize_scale_insert', 'validate_share_link', 'set_updated_at',
+    'maintain_response_count', 'create_catalog_link', 'track_item_edits', 'handle_new_user'
+  ]) as f;
+
+-- check triggers: SECURITY INVOKER (prosecdef = false), so current_user is the real caller
+select is(
+  (select p.prosecdef from pg_catalog.pg_proc p
+    where p.pronamespace = 'public'::regnamespace and p.proname = f),
+  false, f || ' is SECURITY INVOKER')
+  from unnest(array[
+    'enforce_scale_lifecycle', 'validate_and_normalize_scale_insert', 'validate_share_link', 'set_updated_at'
+  ]) as f;
+
+-- privileged-write triggers: SECURITY DEFINER with a fixed search_path, owned by postgres
+select ok(
+  p.prosecdef and 'search_path=""' = any (p.proconfig) and pg_catalog.pg_get_userbyid(p.proowner) = 'postgres',
+  p.proname || ' is SECURITY DEFINER, owned by postgres, search_path fixed')
+  from pg_catalog.pg_proc p
+ where p.pronamespace = 'public'::regnamespace
+   and p.proname in ('maintain_response_count', 'create_catalog_link', 'track_item_edits', 'handle_new_user')
+ order by p.proname;
+
+-- the callable RPCs: definer except ping, owned by postgres
+select is(
+  (select array_agg(p.proname::text order by p.proname) from pg_catalog.pg_proc p
+    where p.pronamespace = 'public'::regnamespace and not p.prosecdef),
+  array['enforce_scale_lifecycle', 'ping', 'set_updated_at', 'validate_and_normalize_scale_insert', 'validate_share_link'],
+  'the only SECURITY INVOKER functions are the check triggers and ping');
+
+select is(
+  (select count(*)::int from pg_catalog.pg_proc p
+    where p.pronamespace = 'public'::regnamespace and p.prosecdef
+      and pg_catalog.pg_get_userbyid(p.proowner) <> 'postgres'),
+  0, 'every SECURITY DEFINER function is owned by postgres');
+
+-- EXECUTE: nothing for the public role on any function in public
+select is(
+  (select count(*)::int from pg_catalog.pg_proc p, pg_catalog.aclexplode(coalesce(p.proacl, pg_catalog.acldefault('f', p.proowner))) a
+    where p.pronamespace = 'public'::regnamespace and a.grantee = 0 and a.privilege_type = 'EXECUTE'),
+  0, 'no function in public is executable by the public role');
+
+-- anon and authenticated may execute only the documented RPCs
+select is(
+  (select array_agg(p.proname::text order by p.proname) from pg_catalog.pg_proc p
+    where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')),
+  array['catalog_list', 'catalog_scale', 'ping', 'resolve_share_link', 'submit_response'],
+  'anon can execute exactly the documented RPCs');
+select is(
+  (select array_agg(p.proname::text order by p.proname) from pg_catalog.pg_proc p
+    where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute')),
+  array['catalog_list', 'catalog_scale', 'ping', 'resolve_share_link', 'submit_response'],
+  'authenticated can execute exactly the documented RPCs');
+select is(
+  has_function_privilege('service_role', 'public.response_summary(uuid,integer)', 'execute'), true,
+  'service_role can execute response_summary');
+
+select * from finish();
+rollback;
