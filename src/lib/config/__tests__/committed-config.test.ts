@@ -1,0 +1,219 @@
+/**
+ * Structural tests of the committed config files in `app-config/`.
+ *
+ * Feature: config-structure. Validates: Requirements 14.10 (with 3.2, 3.4, 3.6,
+ * 3.8, 3.10, 3.12, 3.14, 3.19, 3.20, 4.1, 5.1, 5.4, 5.6, 6.2, 6.5, 6.8, 7.1).
+ *
+ * Only permanent structural invariants are asserted, so every test stays green
+ * after an Owner_Edit that replaces a `null` with a schema-valid value. No test
+ * here checks that a value is `null` or equals a specific number, and
+ * `getJudges` is never called on the committed file.
+ *
+ * "Key exists" means the key is present in the YAML mapping itself, checked on
+ * the raw `YAML.parse` output with `Object.hasOwn`. The schemas accept absent
+ * nullish keys, so schema validation alone would not prove presence.
+ *
+ * The committed files are only read, never written.
+ */
+import { describe, expect, it } from "vitest";
+import YAML from "yaml";
+import { EGA_CONTRACT_FIELDS } from "../ega";
+import type { ConfigFileId } from "../files";
+import { parseConfigText } from "../parse";
+import { configFilePath, COMMITTED_CONFIG_DIR, readCommittedConfigText } from "./fixtures";
+
+type Mapping = Record<string, unknown>;
+
+function isMapping(value: unknown): value is Mapping {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Raw YAML document of a committed file, before schema validation. */
+function readRaw(fileId: ConfigFileId): Mapping {
+  const raw: unknown = YAML.parse(readCommittedConfigText(fileId), { uniqueKeys: true });
+  if (!isMapping(raw)) {
+    throw new Error(`Committed ${fileId} config is not a YAML mapping`);
+  }
+  return raw;
+}
+
+/** True when every segment of the dotted path is an own key of a mapping in the document. */
+function hasKeyPath(doc: Mapping, keyPath: string): boolean {
+  let node: unknown = doc;
+  for (const segment of keyPath.split(".")) {
+    if (!isMapping(node) || !Object.hasOwn(node, segment)) {
+      return false;
+    }
+    node = node[segment];
+  }
+  return true;
+}
+
+function getMapping(doc: Mapping, keyPath: string): Mapping {
+  let node: unknown = doc;
+  for (const segment of keyPath.split(".")) {
+    if (!isMapping(node)) {
+      throw new Error(`'${keyPath}' does not resolve to a mapping`);
+    }
+    node = node[segment];
+  }
+  if (!isMapping(node)) {
+    throw new Error(`'${keyPath}' is not a mapping`);
+  }
+  return node;
+}
+
+function missingKeys(doc: Mapping, keyPaths: readonly string[]): string[] {
+  return keyPaths.filter((keyPath) => !hasKeyPath(doc, keyPath));
+}
+
+// FR-LANG-2 split, copied from the procedure YAML sketch in design.md (D14).
+const EXPECTED_DEFECT_FLAGS = [
+  "double_barreled",
+  "negation_multiple",
+  "ambiguous_reference",
+  "jargon",
+  "identity_bias",
+  "format_mismatch",
+] as const;
+
+const EXPECTED_ATTRIBUTE_FLAGS = [
+  "negation_single",
+  "direction",
+  "absolute_term",
+  "endorsement_extreme",
+  "colloquial_or_dated",
+  "wordy",
+  "reading_load",
+  "time_frame",
+  "negative_affect_term",
+  "evaluative_loading",
+  "affect_without_object",
+  "hypothetical",
+  "indicator_fit",
+  "surface_redundancy",
+  "direction_mixed",
+  "published_item_similarity",
+] as const;
+
+const PROCEDURE_REQUIRED_KEYS = [
+  // 3.2, 3.4, 3.6
+  "item_generation.target_items_per_dimension",
+  "feedback_tiers.tier3_min",
+  "feedback_tiers.tier2_min",
+  "item_generation.pool_multiplier",
+  "item_generation.max_pool_size",
+  "simulation.persona_multiplier",
+  // 3.8, 3.10
+  "content_panel.min_items_per_dimension",
+  "content_panel.i_cvi_threshold",
+  "content_panel.s_cvi_ave_threshold",
+  "content_panel.kappa_star_threshold",
+  "content_panel.definitional_correspondence_threshold",
+  "content_panel.distinctiveness_threshold",
+  // 3.12, 3.14
+  "content_panel.max_revision_rounds",
+  "rewrite.max_rounds_business",
+  "rewrite.max_rounds_scientist",
+  "interview.max_iterations",
+  "literature.max_iterations",
+  "literature.min_citations_per_decision",
+  // 3.20
+  "content_panel.relevance_options",
+  "content_panel.distinctiveness_options",
+  // 5.1, 5.4, 5.6
+  "simulation.latent_trait_distribution",
+  "simulation.latent_trait_mean",
+  "simulation.latent_trait_sd",
+  "simulation.latent_factor_correlation",
+  "simulation.sampling_seed",
+  "simulation.uncertain_handling",
+] as const;
+
+const GENERATION_STAGES = [
+  "interviewer",
+  "literature",
+  "item_writer",
+  "language_reviewer",
+  "persona_simulator",
+  "reporter",
+] as const;
+const GENERATION_KEYS = ["vendor", "model", "temperature", "max_tokens", "timeout_seconds"] as const;
+const EMBEDDING_KEYS = ["provider", "model", "dimensions"] as const;
+const JUDGE_KEYS = ["id", "vendor", "model", "temperature"] as const;
+
+const COPY_REQUIRED_KEYS = [
+  "informed_consent.body",
+  "clinical_warning.scientist.body",
+  "clinical_warning.business.redirect_message",
+] as const;
+
+describe("committed config files: parse and schema validation (14.10)", () => {
+  it.each<ConfigFileId>(["procedure", "model", "copy"])("%s file parses and validates", (fileId) => {
+    const text = readCommittedConfigText(fileId);
+    const sourcePath = configFilePath(COMMITTED_CONFIG_DIR, fileId);
+    expect(() => parseConfigText(fileId, text, sourcePath)).not.toThrow();
+  });
+});
+
+describe("committed psychometric-procedure.yaml structure", () => {
+  it("structural_screening keys in the file equal EGA_CONTRACT_FIELDS (4.1)", () => {
+    const section = getMapping(readRaw("procedure"), "structural_screening");
+    expect(Object.keys(section).sort()).toEqual([...EGA_CONTRACT_FIELDS].sort());
+  });
+
+  it("contains every required key (3.2-3.14, 3.20, 5.1, 5.4, 5.6)", () => {
+    expect(missingKeys(readRaw("procedure"), PROCEDURE_REQUIRED_KEYS)).toEqual([]);
+  });
+
+  it("language_review flag lists match the FR-LANG-2 split (3.19)", () => {
+    const review = getMapping(readRaw("procedure"), "language_review");
+    expect(review.defect_flags).toEqual([...EXPECTED_DEFECT_FLAGS]);
+    expect(review.attribute_flags).toEqual([...EXPECTED_ATTRIBUTE_FLAGS]);
+    expect(review.defect_flags).toContain("negation_multiple");
+    expect(review.attribute_flags).toContain("negation_single");
+  });
+
+  it("defect and attribute flag lists are disjoint and duplicate-free", () => {
+    const review = getMapping(readRaw("procedure"), "language_review");
+    const defects = review.defect_flags;
+    const attributes = review.attribute_flags;
+    if (!Array.isArray(defects) || !Array.isArray(attributes)) {
+      throw new Error("language_review flag lists must be YAML sequences");
+    }
+    expect(defects.filter((flag) => attributes.includes(flag))).toEqual([]);
+    expect(new Set(defects).size).toBe(defects.length);
+    expect(new Set(attributes).size).toBe(attributes.length);
+  });
+});
+
+describe("committed model-config.yaml structure", () => {
+  it.each(GENERATION_STAGES)("stages.%s has the generation keys (6.2)", (stage) => {
+    const doc = readRaw("model");
+    expect(missingKeys(doc, GENERATION_KEYS.map((key) => `stages.${stage}.${key}`))).toEqual([]);
+  });
+
+  it("embedding has provider, model and dimensions (6.5)", () => {
+    expect(missingKeys(readRaw("model"), EMBEDDING_KEYS.map((key) => `embedding.${key}`))).toEqual([]);
+  });
+
+  it("every judge entry has id, vendor, model and temperature keys (6.8)", () => {
+    const judges = getMapping(readRaw("model"), "stages.content_panel").judges;
+    if (!Array.isArray(judges)) {
+      throw new Error("stages.content_panel.judges must be a YAML sequence");
+    }
+    expect(judges.length).toBeGreaterThan(0);
+    judges.forEach((judge: unknown, index) => {
+      if (!isMapping(judge)) {
+        throw new Error(`stages.content_panel.judges.${index} must be a mapping`);
+      }
+      expect(JUDGE_KEYS.filter((key) => !Object.hasOwn(judge, key))).toEqual([]);
+    });
+  });
+});
+
+describe("committed copy-text.yaml structure", () => {
+  it("has the consent and clinical warning body keys (7.1)", () => {
+    expect(missingKeys(readRaw("copy"), COPY_REQUIRED_KEYS)).toEqual([]);
+  });
+});

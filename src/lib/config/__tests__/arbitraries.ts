@@ -1,0 +1,818 @@
+// Feature: config-structure
+/**
+ * fast-check generators for the config property tests (design "Testing
+ * Strategy", "Correctness Properties"; Requirements 14.5 to 14.8).
+ *
+ * One leaf table per config file maps every dotted leaf path to its field
+ * category. The categories mirror the builders in `schemas/fields.ts` and the
+ * required (non-nullable) fields of the three schemas. Later tests pick a leaf
+ * from the table and know which valid, invalid and wrong-typed values apply.
+ *
+ * Whole-config generators build raw (pre-parse) objects that always pass the
+ * real schemas. Each nullable leaf is independently `null`, absent (key
+ * omitted), `""` or a valid value. Generated objects are YAML-serialisable:
+ * finite numbers only, no `-0`, no `undefined` anywhere (absent keys are
+ * omitted, not set to `undefined`).
+ *
+ * Pure in-memory helpers: nothing here reads or writes files.
+ *
+ * TEST ONLY: every number and string generated here is a test value, never an
+ * owner decision, and is never written to `app-config/`.
+ *
+ * fast-check API verified against the installed package (4.11.0,
+ * `node_modules/fast-check/lib/fast-check.d.ts`): `fc.double` with `noNaN`,
+ * `noDefaultInfinity`, `minExcluded`, `maxExcluded`; `fc.string` with `unit`,
+ * `minLength`, `maxLength`; `fc.uniqueArray` with `selector`; `fc.dictionary`
+ * with `minKeys`, `maxKeys`; `fc.oneof` with weighted arbitraries;
+ * `fc.DoubleConstraints` type.
+ */
+import fc from "fast-check";
+import { PROMPT_STAGES } from "../prompt-stages";
+import type { ConfigFileId } from "../files";
+
+// ---------------------------------------------------------------------------
+// Leaf categories
+// ---------------------------------------------------------------------------
+
+/** Nullable categories: the builders in `schemas/fields.ts` plus open copy text. */
+export type NullableCategory =
+  | "unitInterval"
+  | "unboundedNumber"
+  | "positiveInt"
+  | "positiveNumber"
+  | "seed"
+  | "correlation"
+  | "nonNegativeNumber"
+  | "methodName"
+  | "optionList"
+  | "enumOf"
+  | "openText";
+
+/** Required categories: never a Null_Value in a valid file. */
+export type RequiredCategory =
+  | "text" // non-empty string (labels, buttons, prompt versions, judge id)
+  | "textList" // list of non-empty strings, at least one
+  | "nameList" // list of non-empty strings, may be empty (checklist_items)
+  | "flagList" // language_review flag list (disjoint, no duplicates)
+  | "placeholderList" // list of `{lower_snake}` tokens, may be empty
+  | "template" // non-empty string containing required placeholders
+  | "judgeList"; // content panel judges (unique ids, at least one)
+
+export type LeafCategory = NullableCategory | RequiredCategory;
+
+/** JSON type of the leaf's base schema; used to build wrong-typed values. */
+export type BaseType = "number" | "string" | "stringArray" | "objectArray";
+
+export const NUMERIC_CATEGORIES = Object.freeze([
+  "unitInterval",
+  "unboundedNumber",
+  "positiveInt",
+  "positiveNumber",
+  "seed",
+  "correlation",
+  "nonNegativeNumber",
+] as const);
+export type NumericCategory = (typeof NUMERIC_CATEGORIES)[number];
+
+export interface LeafSpec {
+  readonly path: string;
+  readonly category: LeafCategory;
+  readonly nullable: boolean;
+  readonly baseType: BaseType;
+  /** Allowed literals for `enumOf`. */
+  readonly enumValues?: readonly string[];
+  /** Placeholders a `template` must contain. */
+  readonly requiredPlaceholders?: readonly string[];
+}
+
+const NULLABLE: ReadonlySet<LeafCategory> = new Set<LeafCategory>([
+  "unitInterval",
+  "unboundedNumber",
+  "positiveInt",
+  "positiveNumber",
+  "seed",
+  "correlation",
+  "nonNegativeNumber",
+  "methodName",
+  "optionList",
+  "enumOf",
+  "openText",
+]);
+
+function baseTypeOf(category: LeafCategory): BaseType {
+  switch (category) {
+    case "unitInterval":
+    case "unboundedNumber":
+    case "positiveInt":
+    case "positiveNumber":
+    case "seed":
+    case "correlation":
+    case "nonNegativeNumber":
+      return "number";
+    case "methodName":
+    case "enumOf":
+    case "openText":
+    case "text":
+    case "template":
+      return "string";
+    case "optionList":
+    case "textList":
+    case "nameList":
+    case "flagList":
+    case "placeholderList":
+      return "stringArray";
+    case "judgeList":
+      return "objectArray";
+  }
+}
+
+export function isNumericCategory(c: LeafCategory): c is NumericCategory {
+  return (NUMERIC_CATEGORIES as readonly string[]).includes(c);
+}
+
+type SpecInput =
+  | LeafCategory
+  | {
+      category: LeafCategory;
+      enumValues?: readonly string[];
+      requiredPlaceholders?: readonly string[];
+    };
+
+function table(
+  entries: ReadonlyArray<readonly [string, SpecInput]>,
+): readonly LeafSpec[] {
+  return Object.freeze(
+    entries.map(([path, input]) => {
+      const opts = typeof input === "string" ? { category: input } : input;
+      return Object.freeze({
+        path,
+        category: opts.category,
+        nullable: NULLABLE.has(opts.category),
+        baseType: baseTypeOf(opts.category),
+        ...(opts.enumValues ? { enumValues: opts.enumValues } : {}),
+        ...(opts.requiredPlaceholders
+          ? { requiredPlaceholders: opts.requiredPlaceholders }
+          : {}),
+      });
+    }),
+  );
+}
+
+const MODEL_STAGES = [
+  "interviewer",
+  "literature",
+  "item_writer",
+  "language_reviewer",
+  "persona_simulator",
+  "reporter",
+] as const;
+
+const PROCEDURE_LEAVES = table([
+  ["item_generation.target_items_per_dimension", "positiveInt"],
+  ["item_generation.pool_multiplier", "positiveNumber"],
+  ["item_generation.max_pool_size", "positiveInt"],
+  ["language_review.defect_flags", "flagList"],
+  ["language_review.attribute_flags", "flagList"],
+  ["content_panel.i_cvi_threshold", "unitInterval"],
+  ["content_panel.s_cvi_ave_threshold", "unitInterval"],
+  ["content_panel.kappa_star_threshold", "unitInterval"],
+  ["content_panel.definitional_correspondence_threshold", "unboundedNumber"],
+  ["content_panel.distinctiveness_threshold", "unboundedNumber"],
+  ["content_panel.max_revision_rounds", "positiveInt"],
+  ["content_panel.min_items_per_dimension", "positiveInt"],
+  ["content_panel.relevance_options", "optionList"],
+  ["content_panel.distinctiveness_options", "optionList"],
+  ["structural_screening.wto_threshold", "unitInterval"],
+  ["structural_screening.stability_threshold", "unitInterval"],
+  ["structural_screening.boot_iterations", "positiveInt"],
+  ["structural_screening.network_method", "methodName"],
+  ["structural_screening.community_algorithm", "methodName"],
+  ["structural_screening.random_seed", "seed"],
+  ["structural_screening.uva_method", "methodName"],
+  ["structural_screening.bootstrap_type", "methodName"],
+  ["simulation.persona_multiplier", "positiveNumber"],
+  ["simulation.latent_trait_distribution", "methodName"],
+  ["simulation.latent_trait_mean", "unboundedNumber"],
+  ["simulation.latent_trait_sd", "positiveNumber"],
+  ["simulation.latent_factor_correlation", "correlation"],
+  ["simulation.sampling_seed", "seed"],
+  [
+    "simulation.uncertain_handling",
+    { category: "enumOf", enumValues: ["disabled", "missing"] },
+  ],
+  ["feedback_tiers.tier2_min", "positiveInt"],
+  ["feedback_tiers.tier3_min", "positiveInt"],
+  ["rewrite.max_rounds_business", "positiveInt"],
+  ["rewrite.max_rounds_scientist", "positiveInt"],
+  ["interview.max_iterations", "positiveInt"],
+  ["interview.checklist_items", "nameList"],
+  ["literature.max_iterations", "positiveInt"],
+  ["literature.min_citations_per_decision", "positiveInt"],
+]);
+
+const MODEL_LEAVES = table([
+  ...MODEL_STAGES.slice(0, 4).flatMap(stageLeaves),
+  ["stages.content_panel.judges", "judgeList"],
+  ...MODEL_STAGES.slice(4).flatMap(stageLeaves),
+  ["embedding.provider", "methodName"],
+  ["embedding.model", "methodName"],
+  ["embedding.dimensions", "positiveInt"],
+  ...PROMPT_STAGES.map((s) => [`prompt_versions.${s}`, "text"] as const),
+]);
+
+function stageLeaves(stage: string): Array<readonly [string, LeafCategory]> {
+  return [
+    [`stages.${stage}.vendor`, "methodName"],
+    [`stages.${stage}.model`, "methodName"],
+    [`stages.${stage}.temperature`, "nonNegativeNumber"],
+    [`stages.${stage}.max_tokens`, "positiveInt"],
+    [`stages.${stage}.timeout_seconds`, "positiveNumber"],
+  ];
+}
+
+const COPY_LEAVES = table([
+  ["informed_consent.title", "text"],
+  ["informed_consent.body", "openText"],
+  ["informed_consent.agree_button", "text"],
+  ["informed_consent.decline_button", "text"],
+  ["informed_consent.placeholders", "placeholderList"],
+  ["clinical_warning.scientist.title", "text"],
+  ["clinical_warning.scientist.body", "openText"],
+  ["clinical_warning.scientist.proceed_button", "text"],
+  ["clinical_warning.scientist.cancel_button", "text"],
+  ["clinical_warning.scientist.placeholders", "placeholderList"],
+  ["clinical_warning.business.redirect_message", "openText"],
+  ["clinical_warning.business.accept_button", "text"],
+  ["clinical_warning.business.revise_button", "text"],
+  ["clinical_warning.business.placeholders", "placeholderList"],
+  ["validity_ladder.content_screening", "text"],
+  ["validity_ladder.structural_screening", "text"],
+  ["validity_ladder.technical_rehearsal", "text"],
+  ["validity_ladder.human_data", "text"],
+  ["validity_ladder.norms", "text"],
+  ["labels.llm_content_screening", "text"],
+  ["labels.structural_screening", "text"],
+  ["labels.simulation", "text"],
+  ["statements.llm_judges", "text"],
+  ["statements.structural_screening", "text"],
+  ["result_phrasing.allowed", "textList"],
+  ["business_disclaimer", "text"],
+  [
+    "errors.config_null",
+    { category: "template", requiredPlaceholders: ["{key}"] },
+  ],
+  [
+    "errors.config_invalid",
+    { category: "template", requiredPlaceholders: ["{key}", "{reason}"] },
+  ],
+]);
+
+/** Leaf table per config file, in schema shape order. */
+export const LEAF_TABLE: Readonly<Record<ConfigFileId, readonly LeafSpec[]>> =
+  Object.freeze({
+    procedure: PROCEDURE_LEAVES,
+    model: MODEL_LEAVES,
+    copy: COPY_LEAVES,
+  });
+
+/** Every leaf path of a config file, in schema shape order. */
+export function leafPathsOf(file: ConfigFileId): string[] {
+  return LEAF_TABLE[file].map((s) => s.path);
+}
+
+/** The leaf spec for `path` in `file`; throws for a path not in the table. */
+export function leafSpecOf(file: ConfigFileId, path: string): LeafSpec {
+  const spec = LEAF_TABLE[file].find((s) => s.path === path);
+  if (spec === undefined) {
+    throw new Error(`No leaf '${path}' in the ${file} leaf table`);
+  }
+  return spec;
+}
+
+/** The field category of `path` in `file`. */
+export function categoryOf(file: ConfigFileId, path: string): LeafCategory {
+  return leafSpecOf(file, path).category;
+}
+
+/** Leaves of `file` whose category matches `predicate`. */
+export function leavesWhere(
+  file: ConfigFileId,
+  predicate: (spec: LeafSpec) => boolean,
+): LeafSpec[] {
+  return LEAF_TABLE[file].filter(predicate);
+}
+
+// ---------------------------------------------------------------------------
+// Primitive generators
+// ---------------------------------------------------------------------------
+
+/** Maps `-0` to `0`, so generated numbers round-trip through YAML unchanged. */
+function noNegZero(n: number): number {
+  return Object.is(n, -0) ? 0 : n;
+}
+
+const finiteDouble = (constraints: fc.DoubleConstraints = {}) =>
+  fc
+    .double({ ...constraints, noNaN: true, noDefaultInfinity: true })
+    .map(noNegZero);
+
+const MAX_INT = Number.MAX_SAFE_INTEGER;
+
+/**
+ * Non-empty strings, including strings YAML would read as another type if
+ * left unquoted. `fc.string` in fast-check 4 yields ASCII graphemes.
+ */
+export const arbNonEmptyString: fc.Arbitrary<string> = fc.oneof(
+  { weight: 4, arbitrary: fc.string({ minLength: 1, maxLength: 20 }) },
+  {
+    weight: 1,
+    arbitrary: fc.constantFrom(
+      "yes",
+      "no",
+      "null",
+      "~",
+      "true",
+      "false",
+      "0",
+      "1.5",
+      ".inf",
+      " leading space",
+      "a: b",
+      "# hash",
+      "- dash",
+      "mbr",
+    ),
+  },
+);
+
+/** A placeholder token matching `^\{[a-z_]+\}$`. */
+export const arbPlaceholder: fc.Arbitrary<string> = fc
+  .string({
+    unit: fc.constantFrom(..."abcdefghijklmnopqrstuvwxyz_".split("")),
+    minLength: 1,
+    maxLength: 12,
+  })
+  .map((s) => `{${s}}`);
+
+// ---------------------------------------------------------------------------
+// Valid values per category
+// ---------------------------------------------------------------------------
+
+/** Valid finite numbers for a numeric category, with boundary values. */
+export function arbValidNumber(
+  category: NumericCategory,
+): fc.Arbitrary<number> {
+  switch (category) {
+    case "unitInterval":
+      return fc.oneof(
+        fc.constantFrom(0, 1, 0.5, Number.MIN_VALUE),
+        finiteDouble({ min: 0, max: 1 }),
+      );
+    case "unboundedNumber":
+      return fc.oneof(
+        fc.constantFrom(
+          0,
+          1,
+          -1,
+          0.5,
+          -0.5,
+          Number.MAX_VALUE,
+          -Number.MAX_VALUE,
+        ),
+        fc.integer(),
+        finiteDouble(),
+      );
+    case "positiveInt":
+      return fc.oneof(
+        fc.constantFrom(1, 2, MAX_INT),
+        fc.integer({ min: 1, max: MAX_INT }),
+      );
+    case "positiveNumber":
+      return fc.oneof(
+        fc.constantFrom(Number.MIN_VALUE, 0.5, 1),
+        finiteDouble({ min: Number.MIN_VALUE }),
+      );
+    case "seed":
+      return fc.oneof(
+        fc.constantFrom(0, 1, MAX_INT),
+        fc.integer({ min: 0, max: MAX_INT }),
+      );
+    case "correlation":
+      return fc.oneof(
+        fc.constantFrom(-1, 0, 0.5, 1),
+        finiteDouble({ min: -1, max: 1 }),
+      );
+    case "nonNegativeNumber":
+      return fc.oneof(fc.constantFrom(0, 0.5, 1), finiteDouble({ min: 0 }));
+  }
+}
+
+/** True when the schema accepts finite `n` for a numeric category (model for Property 7). */
+export function acceptsNumber(category: NumericCategory, n: number): boolean {
+  if (!Number.isFinite(n)) return false;
+  switch (category) {
+    case "unitInterval":
+      return n >= 0 && n <= 1;
+    case "unboundedNumber":
+      return true;
+    case "positiveInt":
+      return n > 0 && Number.isInteger(n);
+    case "positiveNumber":
+      return n > 0;
+    case "seed":
+      return n >= 0 && Number.isInteger(n);
+    case "correlation":
+      return n >= -1 && n <= 1;
+    case "nonNegativeNumber":
+      return n >= 0;
+  }
+}
+
+function arbJudge(mode: NullMode): fc.Arbitrary<Record<string, unknown>> {
+  return arbSection(mode, [
+    { key: "id", arb: arbNonEmptyString, nullable: false },
+    { key: "vendor", arb: arbNonEmptyString, nullable: true },
+    { key: "model", arb: arbNonEmptyString, nullable: true },
+    {
+      key: "temperature",
+      arb: arbValidNumber("nonNegativeNumber"),
+      nullable: true,
+    },
+  ]);
+}
+
+/** Judge lists with unique ids and at least one entry; judge fields may be Null_Values. */
+export function arbJudgeList(
+  options: ConfigArbOptions = {},
+): fc.Arbitrary<Record<string, unknown>[]> {
+  return fc.uniqueArray(arbJudge(options.nulls ?? "mixed"), {
+    minLength: 1,
+    maxLength: 5,
+    selector: (j) => j["id"],
+  });
+}
+
+function arbTemplate(required: readonly string[]): fc.Arbitrary<string> {
+  return fc
+    .array(fc.string({ maxLength: 12 }), {
+      minLength: required.length + 1,
+      maxLength: required.length + 1,
+    })
+    .map((parts) =>
+      parts.reduce((acc, part, i) => acc + part + (required[i] ?? ""), ""),
+    );
+}
+
+/**
+ * Valid non-null values for a leaf. `flagList` leaves are generated jointly
+ * by the whole-config generator; alone, this returns a duplicate-free list.
+ */
+export function arbValidValue(
+  spec: LeafSpec,
+  options: ConfigArbOptions = {},
+): fc.Arbitrary<unknown> {
+  const c = spec.category;
+  if (isNumericCategory(c)) return arbValidNumber(c);
+  switch (c) {
+    case "methodName":
+    case "openText":
+    case "text":
+      return arbNonEmptyString;
+    case "enumOf":
+      return fc.constantFrom(...(spec.enumValues ?? []));
+    case "optionList":
+    case "textList":
+      return fc.array(arbNonEmptyString, { minLength: 1, maxLength: 5 });
+    case "nameList":
+      return fc.oneof(
+        fc.constant<string[]>([]),
+        fc.array(arbNonEmptyString, { maxLength: 6 }),
+      );
+    case "flagList":
+      return fc.uniqueArray(arbNonEmptyString, { maxLength: 8 });
+    case "placeholderList":
+      return fc.oneof(
+        fc.constant<string[]>([]),
+        fc.array(arbPlaceholder, { maxLength: 4 }),
+      );
+    case "template":
+      return arbTemplate(spec.requiredPlaceholders ?? []);
+    case "judgeList":
+      return arbJudgeList(options);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Invalid values per category (for Properties 5 and 7)
+// ---------------------------------------------------------------------------
+
+/**
+ * Finite numbers the category rejects, with boundary values, or `undefined`
+ * when the category accepts every finite number (`unboundedNumber`).
+ */
+export function arbOutOfRange(
+  category: NumericCategory,
+): fc.Arbitrary<number> | undefined {
+  const below = (max: number) =>
+    // Filter the raw double: mapping -0 to 0 first would emit the boundary itself.
+    fc
+      .double({ max, maxExcluded: true, noNaN: true, noDefaultInfinity: true })
+      .filter((n) => !Object.is(n, -0));
+  const above = (min: number) => finiteDouble({ min, minExcluded: true });
+  const nonIntegerAbove = (min: number) =>
+    fc.oneof(
+      fc.constantFrom(min + 0.5, min + 1.5),
+      finiteDouble({ min, minExcluded: true }).filter(
+        (n) => !Number.isInteger(n),
+      ),
+    );
+  switch (category) {
+    case "unitInterval":
+      return fc.oneof(
+        fc.constantFrom(-1, 1.5, -Number.MIN_VALUE),
+        below(0),
+        above(1),
+      );
+    case "unboundedNumber":
+      return undefined;
+    case "positiveInt":
+      return fc.oneof(
+        fc.constantFrom(0, -1, 0.5, 1.5),
+        fc.integer({ max: 0 }).map(noNegZero),
+        below(0),
+        nonIntegerAbove(0),
+      );
+    case "positiveNumber":
+      return fc.oneof(fc.constantFrom(0, -1, -Number.MIN_VALUE), below(0));
+    case "seed":
+      return fc.oneof(
+        fc.constantFrom(-1, 0.5, 1.5),
+        fc.integer({ max: -1 }),
+        below(0),
+        nonIntegerAbove(0),
+      );
+    case "correlation":
+      return fc.oneof(fc.constantFrom(-1.5, 1.5, 2), below(-1), above(1));
+    case "nonNegativeNumber":
+      return fc.oneof(fc.constantFrom(-1, -0.5, -Number.MIN_VALUE), below(0));
+  }
+}
+
+/** A non-null value of each JSON type (empty string excluded: it means unset). */
+const wrongTypeCandidates: Record<
+  "number" | "string" | "boolean" | "array" | "object",
+  fc.Arbitrary<unknown>
+> = {
+  number: fc.oneof(fc.constantFrom(0, 1, -1, 0.5), fc.integer()),
+  string: arbNonEmptyString,
+  boolean: fc.constantFrom(true, false),
+  array: fc.oneof(
+    fc.constant([]),
+    fc.array(fc.oneof(fc.integer(), fc.boolean()), {
+      minLength: 1,
+      maxLength: 3,
+    }),
+  ),
+  object: fc.oneof(
+    fc.constant({}),
+    fc.dictionary(
+      fc.string({ minLength: 1, maxLength: 8 }),
+      fc.oneof(fc.integer(), fc.boolean()),
+      { minKeys: 1, maxKeys: 3 },
+    ),
+  ),
+};
+
+/**
+ * Non-null values whose JSON type differs from the leaf's base type
+ * (string for a number, number for a string, object for a list, and so on).
+ * Includes `false`, `0`, `[]` and `{}` as edge cases.
+ */
+export function arbWrongType(spec: LeafSpec): fc.Arbitrary<unknown> {
+  const own: keyof typeof wrongTypeCandidates =
+    spec.baseType === "number"
+      ? "number"
+      : spec.baseType === "string"
+        ? "string"
+        : "array";
+  const others = (
+    Object.keys(wrongTypeCandidates) as Array<keyof typeof wrongTypeCandidates>
+  )
+    .filter((k) => k !== own)
+    .map((k) => wrongTypeCandidates[k]);
+  return fc.oneof(...others);
+}
+
+// ---------------------------------------------------------------------------
+// Null values and leaf slots
+// ---------------------------------------------------------------------------
+
+/** Marks a leaf whose key is omitted from the generated object. */
+export const ABSENT: unique symbol = Symbol("absent");
+export type Absent = typeof ABSENT;
+
+/** The three Null_Value forms: `null`, absent and `""` (Requirement 10.7). */
+export const arbNullValue: fc.Arbitrary<null | "" | Absent> = fc.constantFrom(
+  null,
+  "" as const,
+  ABSENT,
+);
+
+/** How nullable leaves are generated. */
+export type NullMode =
+  | "mixed" // each nullable leaf: null, absent, "" or a valid value
+  | "none"; // every nullable leaf holds a valid value
+
+export interface ConfigArbOptions {
+  readonly nulls?: NullMode;
+}
+
+function arbSlot(
+  arb: fc.Arbitrary<unknown>,
+  nullable: boolean,
+  mode: NullMode,
+): fc.Arbitrary<unknown> {
+  if (!nullable || mode === "none") return arb;
+  return fc.oneof(
+    { weight: 1, arbitrary: arbNullValue },
+    { weight: 3, arbitrary: arb },
+  );
+}
+
+function arbSection(
+  mode: NullMode,
+  fields: ReadonlyArray<{
+    key: string;
+    arb: fc.Arbitrary<unknown>;
+    nullable: boolean;
+  }>,
+): fc.Arbitrary<Record<string, unknown>> {
+  return fc
+    .tuple(...fields.map((f) => arbSlot(f.arb, f.nullable, mode)))
+    .map((values) => {
+      const out: Record<string, unknown> = {};
+      fields.forEach((f, i) => {
+        const v = values[i];
+        if (v !== ABSENT) out[f.key] = v;
+      });
+      return out;
+    });
+}
+
+/** A single slot for a leaf: a valid value or, for nullable leaves, a Null_Value. */
+export function arbLeafSlot(
+  spec: LeafSpec,
+  options: ConfigArbOptions = {},
+): fc.Arbitrary<unknown> {
+  return arbSlot(
+    arbValidValue(spec, options),
+    spec.nullable,
+    options.nulls ?? "mixed",
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Path helpers
+// ---------------------------------------------------------------------------
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/** Value at a dotted path, or `ABSENT` when any segment is missing. */
+export function getAtPath(obj: unknown, path: string): unknown {
+  let current: unknown = obj;
+  for (const segment of path.split(".")) {
+    if (
+      !isRecord(current) ||
+      !Object.prototype.hasOwnProperty.call(current, segment)
+    ) {
+      return ABSENT;
+    }
+    current = current[segment];
+  }
+  return current;
+}
+
+/**
+ * Returns a deep copy of `obj` with `value` at `path`; `ABSENT` deletes the
+ * key. Intermediate sections are created as needed.
+ */
+export function setAtPath(
+  obj: Record<string, unknown>,
+  path: string,
+  value: unknown,
+): Record<string, unknown> {
+  const copy = structuredClone(obj);
+  const segments = path.split(".");
+  let current: Record<string, unknown> = copy;
+  segments.slice(0, -1).forEach((segment) => {
+    const next = current[segment];
+    if (!isRecord(next)) current[segment] = {};
+    current = current[segment] as Record<string, unknown>;
+  });
+  const last = segments[segments.length - 1] as string;
+  if (value === ABSENT) delete current[last];
+  else current[last] = value;
+  return copy;
+}
+
+// ---------------------------------------------------------------------------
+// Whole-config generators
+// ---------------------------------------------------------------------------
+
+/** Disjoint, duplicate-free defect and attribute flag lists (FR-LANG-2 refinement). */
+export const arbLanguageReviewFlags: fc.Arbitrary<{
+  defect_flags: string[];
+  attribute_flags: string[];
+}> = fc
+  .uniqueArray(fc.tuple(arbNonEmptyString, fc.boolean()), {
+    maxLength: 12,
+    selector: ([flag]) => flag,
+  })
+  .map((pairs) => ({
+    defect_flags: pairs.filter(([, d]) => d).map(([f]) => f),
+    attribute_flags: pairs.filter(([, d]) => !d).map(([f]) => f),
+  }));
+
+/** Leaf paths generated jointly rather than leaf by leaf. */
+const JOINT_PATHS: ReadonlySet<string> = new Set([
+  "language_review.defect_flags",
+  "language_review.attribute_flags",
+]);
+
+function arbConfigFromTable(
+  leaves: readonly LeafSpec[],
+  options: ConfigArbOptions,
+): fc.Arbitrary<Record<string, unknown>> {
+  const independent = leaves.filter((s) => !JOINT_PATHS.has(s.path));
+  const hasFlags = leaves.some((s) => JOINT_PATHS.has(s.path));
+  return fc
+    .tuple(
+      fc.tuple(...independent.map((s) => arbLeafSlot(s, options))),
+      hasFlags
+        ? arbLanguageReviewFlags.map((f) => f as typeof f | null)
+        : fc.constant(null),
+    )
+    .map(([values, flags]) => {
+      let out: Record<string, unknown> = {};
+      // Create every section first, in shape order, so sections are never absent.
+      for (const spec of leaves) {
+        const parts = spec.path.split(".");
+        for (let i = 1; i < parts.length; i++) {
+          const section = parts.slice(0, i).join(".");
+          if (getAtPath(out, section) === ABSENT)
+            out = setAtPath(out, section, {});
+        }
+        if (spec.path === "language_review.defect_flags" && flags) {
+          out = setAtPath(out, spec.path, flags.defect_flags);
+        } else if (spec.path === "language_review.attribute_flags" && flags) {
+          out = setAtPath(out, spec.path, flags.attribute_flags);
+        } else {
+          const v = values[independent.indexOf(spec)];
+          if (v !== ABSENT) out = setAtPath(out, spec.path, v);
+        }
+      }
+      return out;
+    });
+}
+
+/** Raw procedure configs that pass `procedureSchema`. */
+export function arbProcedureConfig(
+  options: ConfigArbOptions = {},
+): fc.Arbitrary<Record<string, unknown>> {
+  return arbConfigFromTable(LEAF_TABLE.procedure, options);
+}
+
+/** Raw model configs that pass `modelSchema`. */
+export function arbModelConfig(
+  options: ConfigArbOptions = {},
+): fc.Arbitrary<Record<string, unknown>> {
+  return arbConfigFromTable(LEAF_TABLE.model, options);
+}
+
+/** Raw copy configs that pass `copySchema`. */
+export function arbCopyConfig(
+  options: ConfigArbOptions = {},
+): fc.Arbitrary<Record<string, unknown>> {
+  return arbConfigFromTable(LEAF_TABLE.copy, options);
+}
+
+/** Raw config generator for `file`. */
+export function arbConfigFor(
+  file: ConfigFileId,
+  options: ConfigArbOptions = {},
+): fc.Arbitrary<Record<string, unknown>> {
+  return arbConfigFromTable(LEAF_TABLE[file], options);
+}
+
+/** A file id together with a valid raw config for it. */
+export function arbAnyConfig(
+  options: ConfigArbOptions = {},
+): fc.Arbitrary<{ file: ConfigFileId; config: Record<string, unknown> }> {
+  return fc.oneof(
+    ...(["procedure", "model", "copy"] as const).map((file) =>
+      arbConfigFor(file, options).map((config) => ({ file, config })),
+    ),
+  );
+}
