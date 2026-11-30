@@ -36,10 +36,14 @@ stages:
         vendor: null
         model: null
         temperature: null # number >= 0
+        max_tokens: null # positive integer
+        timeout_seconds: null # positive number
       - id: judge_2
         vendor: null
         model: null
         temperature: null # number >= 0
+        max_tokens: null # positive integer
+        timeout_seconds: null # positive number
   persona_simulator:
     vendor: null
     model: null
@@ -52,6 +56,9 @@ stages:
     temperature: null # number >= 0
     max_tokens: null # positive integer
     timeout_seconds: null # positive number
+
+# Bound on failed structured-output attempts per Agent call.
+structured_output_attempts: null # positive integer
 
 # Embedding model for structural semantic screening (open question).
 embedding:

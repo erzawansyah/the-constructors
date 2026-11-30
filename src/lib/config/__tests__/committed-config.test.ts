@@ -20,7 +20,11 @@ import YAML from "yaml";
 import { EGA_CONTRACT_FIELDS } from "../ega";
 import type { ConfigFileId } from "../files";
 import { parseConfigText } from "../parse";
-import { configFilePath, COMMITTED_CONFIG_DIR, readCommittedConfigText } from "./fixtures";
+import {
+  configFilePath,
+  COMMITTED_CONFIG_DIR,
+  readCommittedConfigText,
+} from "./fixtures";
 
 type Mapping = Record<string, unknown>;
 
@@ -30,7 +34,9 @@ function isMapping(value: unknown): value is Mapping {
 
 /** Raw YAML document of a committed file, before schema validation. */
 function readRaw(fileId: ConfigFileId): Mapping {
-  const raw: unknown = YAML.parse(readCommittedConfigText(fileId), { uniqueKeys: true });
+  const raw: unknown = YAML.parse(readCommittedConfigText(fileId), {
+    uniqueKeys: true,
+  });
   if (!isMapping(raw)) {
     throw new Error(`Committed ${fileId} config is not a YAML mapping`);
   }
@@ -138,9 +144,22 @@ const GENERATION_STAGES = [
   "persona_simulator",
   "reporter",
 ] as const;
-const GENERATION_KEYS = ["vendor", "model", "temperature", "max_tokens", "timeout_seconds"] as const;
+const GENERATION_KEYS = [
+  "vendor",
+  "model",
+  "temperature",
+  "max_tokens",
+  "timeout_seconds",
+] as const;
 const EMBEDDING_KEYS = ["provider", "model", "dimensions"] as const;
-const JUDGE_KEYS = ["id", "vendor", "model", "temperature"] as const;
+const JUDGE_KEYS = [
+  "id",
+  "vendor",
+  "model",
+  "temperature",
+  "max_tokens",
+  "timeout_seconds",
+] as const;
 
 const COPY_REQUIRED_KEYS = [
   "informed_consent.body",
@@ -149,21 +168,28 @@ const COPY_REQUIRED_KEYS = [
 ] as const;
 
 describe("committed config files: parse and schema validation (14.10)", () => {
-  it.each<ConfigFileId>(["procedure", "model", "copy"])("%s file parses and validates", (fileId) => {
-    const text = readCommittedConfigText(fileId);
-    const sourcePath = configFilePath(COMMITTED_CONFIG_DIR, fileId);
-    expect(() => parseConfigText(fileId, text, sourcePath)).not.toThrow();
-  });
+  it.each<ConfigFileId>(["procedure", "model", "copy"])(
+    "%s file parses and validates",
+    (fileId) => {
+      const text = readCommittedConfigText(fileId);
+      const sourcePath = configFilePath(COMMITTED_CONFIG_DIR, fileId);
+      expect(() => parseConfigText(fileId, text, sourcePath)).not.toThrow();
+    },
+  );
 });
 
 describe("committed psychometric-procedure.yaml structure", () => {
   it("structural_screening keys in the file equal EGA_CONTRACT_FIELDS (4.1)", () => {
     const section = getMapping(readRaw("procedure"), "structural_screening");
-    expect(Object.keys(section).sort()).toEqual([...EGA_CONTRACT_FIELDS].sort());
+    expect(Object.keys(section).sort()).toEqual(
+      [...EGA_CONTRACT_FIELDS].sort(),
+    );
   });
 
   it("contains every required key (3.2-3.14, 3.20, 5.1, 5.4, 5.6)", () => {
-    expect(missingKeys(readRaw("procedure"), PROCEDURE_REQUIRED_KEYS)).toEqual([]);
+    expect(missingKeys(readRaw("procedure"), PROCEDURE_REQUIRED_KEYS)).toEqual(
+      [],
+    );
   });
 
   it("language_review flag lists match the FR-LANG-2 split (3.19)", () => {
@@ -188,16 +214,35 @@ describe("committed psychometric-procedure.yaml structure", () => {
 });
 
 describe("committed model-config.yaml structure", () => {
-  it.each(GENERATION_STAGES)("stages.%s has the generation keys (6.2)", (stage) => {
-    const doc = readRaw("model");
-    expect(missingKeys(doc, GENERATION_KEYS.map((key) => `stages.${stage}.${key}`))).toEqual([]);
-  });
+  it.each(GENERATION_STAGES)(
+    "stages.%s has the generation keys (6.2)",
+    (stage) => {
+      const doc = readRaw("model");
+      expect(
+        missingKeys(
+          doc,
+          GENERATION_KEYS.map((key) => `stages.${stage}.${key}`),
+        ),
+      ).toEqual([]);
+    },
+  );
 
   it("embedding has provider, model and dimensions (6.5)", () => {
-    expect(missingKeys(readRaw("model"), EMBEDDING_KEYS.map((key) => `embedding.${key}`))).toEqual([]);
+    expect(
+      missingKeys(
+        readRaw("model"),
+        EMBEDDING_KEYS.map((key) => `embedding.${key}`),
+      ),
+    ).toEqual([]);
   });
 
-  it("every judge entry has id, vendor, model and temperature keys (6.8)", () => {
+  it("has the top-level structured_output_attempts key (17.1)", () => {
+    expect(
+      missingKeys(readRaw("model"), ["structured_output_attempts"]),
+    ).toEqual([]);
+  });
+
+  it("every judge entry has id, vendor, model, temperature, max_tokens and timeout_seconds keys (6.8, 13.1)", () => {
     const judges = getMapping(readRaw("model"), "stages.content_panel").judges;
     if (!Array.isArray(judges)) {
       throw new Error("stages.content_panel.judges must be a YAML sequence");
@@ -205,9 +250,13 @@ describe("committed model-config.yaml structure", () => {
     expect(judges.length).toBeGreaterThan(0);
     judges.forEach((judge: unknown, index) => {
       if (!isMapping(judge)) {
-        throw new Error(`stages.content_panel.judges.${index} must be a mapping`);
+        throw new Error(
+          `stages.content_panel.judges.${index} must be a mapping`,
+        );
       }
-      expect(JUDGE_KEYS.filter((key) => !Object.hasOwn(judge, key))).toEqual([]);
+      expect(JUDGE_KEYS.filter((key) => !Object.hasOwn(judge, key))).toEqual(
+        [],
+      );
     });
   });
 });

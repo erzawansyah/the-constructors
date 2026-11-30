@@ -39,7 +39,13 @@ const NUM_RUNS = 200;
 /** In-memory source path used in messages; never read. */
 const FAKE_SOURCE = path.join("virtual", "model-config.yaml");
 
-const JUDGE_FIELDS = ["vendor", "model", "temperature"] as const;
+const JUDGE_FIELDS = [
+  "vendor",
+  "model",
+  "temperature",
+  "max_tokens",
+  "timeout_seconds",
+] as const;
 type JudgeField = (typeof JUDGE_FIELDS)[number];
 
 /** Obviously fake vendor names (TEST ONLY). */
@@ -73,6 +79,8 @@ interface RawSlots {
   vendor: unknown;
   model: unknown;
   temperature: unknown;
+  max_tokens: unknown;
+  timeout_seconds: unknown;
 }
 
 /** Builds a raw judge; ABSENT omits the key. */
@@ -86,7 +94,7 @@ function toJudge(slots: RawSlots): Record<string, unknown> {
 
 /**
  * Judge lists of length 1 to 6 with unique ids and at least one Null_Value
- * among vendor, model and temperature (one is forced at a chosen spot; the
+ * among the five judge fields (one is forced at a chosen spot; the
  * other slots are independently null, "", absent or valid).
  */
 const arbJudgesWithNull = fc
@@ -100,6 +108,8 @@ const arbJudgesWithNull = fc
           vendor: arbSlot(arbVendor(single)),
           model: arbSlot(arbNonEmptyString.map((s) => `TEST ONLY model ${s}`)),
           temperature: arbSlot(arbValidNumber("nonNegativeNumber")),
+          max_tokens: arbSlot(arbValidNumber("positiveInt")),
+          timeout_seconds: arbSlot(arbValidNumber("positiveNumber")),
         }),
         { minLength: 1, maxLength: 6, selector: (j) => j.id },
       ),
@@ -186,6 +196,8 @@ const arbFullySetJudges: fc.Arbitrary<Judge[]> = fc
           ),
         model: arbNonEmptyString.map((s) => `TEST ONLY model ${s}`),
         temperature: arbValidNumber("nonNegativeNumber"),
+        max_tokens: arbValidNumber("positiveInt"),
+        timeout_seconds: arbValidNumber("positiveNumber"),
       }),
       { minLength: 1, maxLength: 6, selector: (j) => j.id },
     ),

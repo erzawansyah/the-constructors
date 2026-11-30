@@ -1,14 +1,5 @@
 import "server-only";
-// Service_Role client — never import in browser code.
-// Runs as `service_role` (bypasses RLS). For server routes and the pipeline worker only.
+// Service_Role client for Next.js server code — never import in browser code.
+// The `server-only` guard lives here; the factory body is in `service-role.ts`.
 
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { checkPublicEnv, checkSecretEnv } from "./env";
-
-export function createClient() {
-  const { url } = checkPublicEnv();
-  const secretKey = checkSecretEnv();
-  return createSupabaseClient(url, secretKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-}
+export { createServiceRoleClient as createClient } from "./service-role";

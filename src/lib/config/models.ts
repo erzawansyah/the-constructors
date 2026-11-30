@@ -23,12 +23,20 @@ export interface Judge {
   vendor: string;
   model: string;
   temperature: number;
+  max_tokens: number;
+  timeout_seconds: number;
 }
 
 const JUDGES_KEY = "stages.content_panel.judges";
 
 /** Judge fields checked for a Null_Value, in this order (Requirement 6.11). */
-const JUDGE_FIELDS = ["vendor", "model", "temperature"] as const;
+const JUDGE_FIELDS = [
+  "vendor",
+  "model",
+  "temperature",
+  "max_tokens",
+  "timeout_seconds",
+] as const;
 
 function modelFilePath(options?: LoadOptions): string {
   return path.join(resolveConfigDir(options), CONFIG_FILES.model.fileName);
@@ -38,7 +46,7 @@ function modelFilePath(options?: LoadOptions): string {
  * Returns the judges with every field set.
  *
  * Checks judges in list order and, within a judge, the fields `vendor`,
- * `model`, `temperature`. The first Null_Value throws ConfigError `unset` with
+ * `model`, `temperature`, `max_tokens`, `timeout_seconds`. The first Null_Value throws ConfigError `unset` with
  * key `stages.content_panel.judges.<i>.<field>` (Requirement 6.11).
  *
  * Then counts distinct vendors (trimmed, case-insensitive). Fewer than two
@@ -58,16 +66,25 @@ export function getJudgesFrom(
         throw unsetError(`${JUDGES_KEY}.${index}.${field}`, sourcePath);
       }
     }
-    const { vendor, model, temperature } = judge;
+    const { vendor, model, temperature, max_tokens, timeout_seconds } = judge;
     // Narrowing for the type checker; the loop above already rejected these.
     if (
       typeof vendor !== "string" ||
       typeof model !== "string" ||
-      typeof temperature !== "number"
+      typeof temperature !== "number" ||
+      typeof max_tokens !== "number" ||
+      typeof timeout_seconds !== "number"
     ) {
       throw unsetError(`${JUDGES_KEY}.${index}`, sourcePath);
     }
-    result.push({ id: judge.id, vendor, model, temperature });
+    result.push({
+      id: judge.id,
+      vendor,
+      model,
+      temperature,
+      max_tokens,
+      timeout_seconds,
+    });
   });
 
   const vendors = new Set(result.map((j) => j.vendor.trim().toLowerCase()));
@@ -84,7 +101,10 @@ export function getJudgesFrom(
 /** Loads `model-config.yaml` and returns the validated judges (see `getJudgesFrom`). */
 export function getJudges(options?: LoadOptions): Judge[] {
   const data = loadConfig("model", options);
-  return getJudgesFrom(data.stages.content_panel.judges, modelFilePath(options));
+  return getJudgesFrom(
+    data.stages.content_panel.judges,
+    modelFilePath(options),
+  );
 }
 
 function isPromptStage(stage: string): stage is PromptStage {

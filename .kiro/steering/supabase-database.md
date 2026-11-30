@@ -36,7 +36,7 @@ The publishable key runs as `anon`, or as `authenticated` with a Creator session
 - `user_profiles`: one per Creator, role `scientist`, `business` or null.
 - `human_responses`: real submissions only. Raw answers, unrounded dimension scores, `data_policy` copied from the scale. No identity column.
 - `share_links`: `purpose` is `catalog` or `share` (default `share`).
-- Traceability (NFR-1): `pipeline_runs`, `stage_results`, `agent_decisions`, `dropped_items`, `interrupts`, `item_edits`. Agent specs extend these with new migrations, not by changing existing columns.
+- Traceability (NFR-1): `pipeline_runs`, `stage_results`, `agent_decisions`, `dropped_items`, `interrupts`, `item_edits`, `agent_calls` (one Trace_Record per model call; `service_role` writes; `authenticated` selects only rows of its own runs through RLS; `anon` has no access; rows cascade when their pipeline run is deleted). Agent specs extend these with new migrations, not by changing existing columns.
 - Simulated data: `sim_personas`, `sim_responses`, `sim_cfa_rehearsals`. No FK, view, union or trigger links them to `human_responses`, `response_count`, aggregates or the catalog. Simulated data is never counted, scored or shown as human data.
 
 ## Scale rules

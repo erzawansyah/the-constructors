@@ -214,6 +214,7 @@ const MODEL_LEAVES = table([
   ...MODEL_STAGES.slice(0, 4).flatMap(stageLeaves),
   ["stages.content_panel.judges", "judgeList"],
   ...MODEL_STAGES.slice(4).flatMap(stageLeaves),
+  ["structured_output_attempts", "positiveInt"],
   ["embedding.provider", "methodName"],
   ["embedding.model", "methodName"],
   ["embedding.dimensions", "positiveInt"],
@@ -436,6 +437,16 @@ function arbJudge(mode: NullMode): fc.Arbitrary<Record<string, unknown>> {
     {
       key: "temperature",
       arb: arbValidNumber("nonNegativeNumber"),
+      nullable: true,
+    },
+    {
+      key: "max_tokens",
+      arb: arbValidNumber("positiveInt"),
+      nullable: true,
+    },
+    {
+      key: "timeout_seconds",
+      arb: arbValidNumber("positiveNumber"),
       nullable: true,
     },
   ]);

@@ -328,7 +328,7 @@ interface NumericTarget {
   readonly file: ConfigFileId;
   readonly path: string;
   readonly category: NumericCategory;
-  readonly judgeField?: "temperature";
+  readonly judgeField?: "temperature" | "max_tokens" | "timeout_seconds";
 }
 
 const JUDGES_PATH = "stages.content_panel.judges";
@@ -347,6 +347,18 @@ const NUMERIC_TARGETS: readonly NumericTarget[] = [
     path: `${JUDGES_PATH}.<i>.temperature`,
     category: "nonNegativeNumber",
     judgeField: "temperature",
+  },
+  {
+    file: "model",
+    path: `${JUDGES_PATH}.<i>.max_tokens`,
+    category: "positiveInt",
+    judgeField: "max_tokens",
+  },
+  {
+    file: "model",
+    path: `${JUDGES_PATH}.<i>.timeout_seconds`,
+    category: "positiveNumber",
+    judgeField: "timeout_seconds",
   },
 ];
 
@@ -480,8 +492,11 @@ describe("Property 7: Number rules match field category", () => {
     expect(paths).toContain("stages.interviewer.temperature");
     expect(paths).toContain("stages.reporter.max_tokens");
     expect(paths).toContain("stages.reporter.timeout_seconds");
+    expect(paths).toContain("structured_output_attempts");
     expect(paths).toContain("embedding.dimensions");
     expect(paths).toContain(`${JUDGES_PATH}.<i>.temperature`);
+    expect(paths).toContain(`${JUDGES_PATH}.<i>.max_tokens`);
+    expect(paths).toContain(`${JUDGES_PATH}.<i>.timeout_seconds`);
   });
 
   it.each([...NUMERIC_CATEGORIES])(

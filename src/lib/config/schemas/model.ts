@@ -40,6 +40,8 @@ const judgeSchema = z.strictObject({
   vendor: methodName(),
   model: methodName(),
   temperature: nonNegativeNumber(),
+  max_tokens: positiveInt(),
+  timeout_seconds: positiveNumber(),
 });
 
 /** Judge list: at least one entry, ids unique. */
@@ -96,6 +98,8 @@ const promptVersionsSchema = z.strictObject(promptVersionsShape);
 
 export const modelSchema = z.strictObject({
   stages: stagesSchema,
+  // Owner's bound on failed structured-output attempts per Agent call.
+  structured_output_attempts: positiveInt(),
   embedding: embeddingSchema,
   prompt_versions: promptVersionsSchema,
 });
