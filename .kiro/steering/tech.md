@@ -39,6 +39,7 @@ Every service URL, port, key and directory comes from an environment variable. `
 | `R_SERVICE_URL`                                                    | App and worker (R client)              |
 | `R_SERVICE_HOST`, `R_SERVICE_PORT`, `R_SERVICE_CORS`               | R service                              |
 | `APP_CONFIG_DIR`                                                   | Config loader (default `./app-config`) |
+| `PROMPTS_DIR`                                                      | Prompt registry (default `./src/agents/prompts`) |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser and server                     |
 | `SUPABASE_SECRET_KEY`                                              | Server and worker only                 |
 | `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `OPENAI_API_KEY`            | Model factory (server and worker only) |

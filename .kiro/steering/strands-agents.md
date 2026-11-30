@@ -17,6 +17,9 @@ Patterns for agent stages (`src/agents/`) and the pipeline graph and worker (`sr
 
 Provider classes live in subpath exports (`@strands-agents/sdk/models/openai`, `/anthropic`, `/google`, `/vercel`, `/bedrock`). The model factory supports exactly the vendors listed in `app-config/model-config.yaml`, one provider subpath per vendor. The model factory module (one file) may import provider classes from their SDK subpaths and map a vendor key to its class; model ids are never in code, including in the factory.
 
+- `GoogleModel` ignores the common `temperature` and `maxTokens` options; the factory passes them through `params` (`temperature`, `maxOutputTokens`).
+- The model factory passes the configured temperature unchanged for every vendor and model. When a provider rejects that temperature for a model, the call fails, and `npm run smoke:models` reports the failure; the owner then chooses another temperature or model.
+
 ## Imports
 
 Verified in the 1.26.0 `.d.ts` files:
@@ -46,8 +49,11 @@ Use for interview checklist items, language flags, panel ratings and persona ans
 ```ts
 import { LLMDecisionModel, Uncertain } from "@strands-agents/sdk";
 
+// Normally ask through the Decision_Helper (src/agents/decision/decide.ts);
+// this shows the underlying SDK call.
+const built = buildModel("language_reviewer");
 const dm = new LLMDecisionModel({
-  model: buildModel("language_reviewer"),
+  model: built.model,
   systemPrompt,
 });
 
@@ -64,8 +70,8 @@ if (answer instanceof Uncertain) {
 }
 
 log({
-  modelId: result.metadata.modelId,
-  provider: result.metadata.providerName,
+  vendor: built.vendor,
+  modelId: built.modelId,
   latencyMs: result.metadata.latencyMs,
   usage: result.usage,
   answer,
@@ -76,7 +82,8 @@ log({
 - `choices` is `'boolean'` or a tuple of strings. `Uncertain` is added automatically unless `uncertainty: false`.
 - **`Uncertain` is a class.** Check it with `instanceof Uncertain`; it can carry a `reason`.
 - `LLMDecisionModel` returns no confidence or probabilities (`metadata.confidence` / `probabilities` stay empty). Do not invent a confidence.
-- The model must honor forced `toolChoice`; enable the provider's strict tool mode where it has one. Smoke-test each configured provider in the first agent spec; if a provider fails, fall back to structured output with an explicit "choose one" schema and record the fallback.
+- In SDK 1.26.0 `LLMDecisionModel` sets neither `metadata.modelId` nor `metadata.providerName`; take vendor and model id from the Built_Model.
+- The `AnthropicModel`, `OpenAIModel` and `GoogleModel` classes have no strict tool mode in SDK 1.26.0, so there is nothing to enable. The Fallback_Path applies only to a Forced_Tool_Choice_Rejection, recognised by error class and response shape (the provider completed its reply without calling the forced tool). A provider HTTP error that rejects the forced tool choice is a failed call: the Trace_Record records it and `npm run smoke:models` reports it. The owner chooses models that honor the forced tool choice.
 
 ## Structured output (Zod)
 
@@ -89,7 +96,8 @@ const result = await agent.invoke(task);
 const framework = ConstructFrameworkSchema.parse(result.structuredOutput);
 ```
 
-- Validate before passing output to the next stage. A failed attempt throws `StructuredOutputError`; let it stop the stage with a clear message.
+- Validate before passing output to the next stage. In SDK 1.26.0 `StructuredOutputError` is thrown only when the forced retry returns text that does not parse against the schema and no attempts limit is set. With `limits.structuredOutputAttempts` set, the call returns an `AgentResult` with `stopReason` `'limitStructuredOutputAttempts'` and no `structuredOutput`; treat that as a failed call.
+- Without `limits.structuredOutputAttempts`, an `Agent` structured-output call in SDK 1.26.0 retries without bound when the model keeps calling the structured-output tool with invalid input. This project passes `structured_output_attempts` from `app-config/model-config.yaml` as that limit, through the Structured_Call_Helper (`src/agents/structured/structured-call.ts`); a `null` value stops the call with `ConfigError`.
 - Pass only the parsed data forward. An open issue reports graph nodes with structured output forwarding raw tool-use blocks to the next node; until the graph spec has verified the behavior, never rely on a node's raw content as the next node's input.
 
 ## Interrupts (mid-pipeline questions)
