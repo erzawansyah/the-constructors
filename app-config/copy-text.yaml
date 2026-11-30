@@ -1,0 +1,53 @@
+# User-facing copy text — The Constructors
+# Every label, disclaimer and message a creator or respondent sees is read from
+# this file. A null text is an open owner decision; reading it throws ConfigError.
+
+informed_consent:
+  title: "Informed consent"
+  body: null # open question, PRD §14 #6
+  agree_button: "I agree"
+  decline_button: "No thanks"
+  placeholders:
+    - "{data_policy}"
+
+clinical_warning:
+  scientist:
+    title: "Clinical construct warning"
+    body: null # open question, PRD §14 #6
+    proceed_button: "Proceed"
+    cancel_button: "Revise request"
+    placeholders:
+      - "{construct_name}"
+  business:
+    redirect_message: null # open question, PRD §14 #6
+    accept_button: "Use the suggested construct"
+    revise_button: "Revise request"
+    placeholders:
+      - "{construct_name}"
+      - "{alternative_construct}"
+
+validity_ladder:
+  content_screening: "Passed LLM content screening"
+  structural_screening: "Passed structural semantic screening"
+  technical_rehearsal: "Passed technical rehearsal (smoke test)"
+  human_data: "Human data"
+  norms: "Norms"
+
+labels:
+  llm_content_screening: "LLM content screening"
+  structural_screening: "Structural semantic screening"
+  simulation: "technical rehearsal (smoke test) — not validation"
+
+statements:
+  llm_judges: "LLM judges were used for relevance and distinctiveness screening. These are not independent human experts."
+  structural_screening: "Items were screened for semantic redundancy and instability using embedding-based network analysis. This is not equivalent to factor analysis of human responses."
+
+result_phrasing:
+  allowed:
+    - "Your score on {dimension} is higher than {percentile}% of respondents so far"
+
+business_disclaimer: "This output is a draft for review by a qualified professional. It is not a selection-ready hiring test."
+
+errors:
+  config_null: "Configuration value '{key}' has not been set. Owner decision required."
+  config_invalid: "Configuration value '{key}' is invalid: {reason}"

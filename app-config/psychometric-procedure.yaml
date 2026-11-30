@@ -1,0 +1,98 @@
+# Psychometric procedure configuration — The Constructors
+# Every null is an undecided owner value. Reading it throws ConfigError.
+# Literature reference values appear in comments only and are never defaults.
+
+item_generation:
+  # Owner decision. A reference length, not a quota (PRD FR-ITEM-4).
+  target_items_per_dimension: 5
+  pool_multiplier: null # positive number; PRD FR-ITEM-4 mentions about 3x the reference
+  max_pool_size: null # positive integer
+
+language_review: # PRD FR-LANG-2
+  defect_flags: # remove or revise the item
+    - double_barreled
+    - negation_multiple
+    - ambiguous_reference
+    - jargon
+    - identity_bias
+    - format_mismatch
+  attribute_flags: # recorded only
+    - negation_single
+    - direction
+    - absolute_term
+    - endorsement_extreme
+    - colloquial_or_dated
+    - wordy
+    - reading_load
+    - time_frame
+    - negative_affect_term
+    - evaluative_loading
+    - affect_without_object
+    - hypothetical
+    - indicator_fit
+    - surface_redundancy # scale level
+    - direction_mixed # scale level
+    - published_item_similarity
+
+# LLM content screening (not content validity). An "Uncertain" rating is
+# recorded as "Uncertain" and is never coerced to another option (PRD FR-PANEL-4).
+content_panel:
+  i_cvi_threshold: null # 0..1; reference: I-CVI >= .78 (Polit & Beck 2006)
+  s_cvi_ave_threshold: null # 0..1; reference: S-CVI/Ave >= .90 (Polit & Beck 2006)
+  kappa_star_threshold: null # 0..1; reference: k* > .74 (Polit & Beck 2006)
+  definitional_correspondence_threshold: null # reference: c > .88 (Colquitt et al. 2019; formula pending owner verification)
+  distinctiveness_threshold: null # reference: d > .35 (Colquitt et al. 2019; formula pending owner verification)
+  max_revision_rounds: null # positive integer
+  # Owner decision (PRD FR-ITEM-9).
+  min_items_per_dimension: 3
+  # Reference format: the 4-point relevance scale used for I-CVI (Polit & Beck 2006).
+  relevance_options: null
+  # Reference format: the Colquitt et al. (2019) rating format for c and d, pending owner verification.
+  distinctiveness_options: null
+
+# Structural semantic screening (AI-GENIE). Keys are exactly the /ega config
+# fields in r-service/CONTRACT.md. Any extra key added here
+# is never sent to the R service.
+structural_screening:
+  wto_threshold: null # 0..1
+  stability_threshold: null # 0..1
+  boot_iterations: null # positive integer
+  network_method: null
+  community_algorithm: null
+  random_seed: null # integer >= 0
+  uva_method: null # the R service accepts only "mbr"
+  bootstrap_type: null
+
+# Technical rehearsal (smoke test) — not validation.
+# Personas are sampled by code from these latent-trait parameters (PRD FR-SIM-2).
+simulation:
+  persona_multiplier: null # positive number
+  latent_trait_distribution: null
+  latent_trait_mean: null
+  latent_trait_sd: null # > 0
+  latent_factor_correlation: null # -1..1
+  sampling_seed: null # integer >= 0
+  uncertain_handling: null # allowed: disabled | missing (PRD FR-SIM-3)
+
+feedback_tiers: # PRD FR-RESP-3
+  tier2_min: null # positive integer
+  # Owner decision: norms tier at 1000 respondents.
+  tier3_min: 1000
+
+rewrite: # PRD FR-ITEM-9
+  max_rounds_business: null
+  max_rounds_scientist: null
+
+interview:
+  max_iterations: null
+  # Provisional; to be finalized in the interviewer-agent spec.
+  checklist_items:
+    - construct_definition
+    - target_population
+    - intended_dimensions
+    - response_format
+    - context_of_use
+
+literature:
+  max_iterations: null
+  min_citations_per_decision: null

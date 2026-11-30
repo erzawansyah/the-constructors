@@ -1,0 +1,71 @@
+# Model configuration per pipeline stage — The Constructors
+# Provider choice is open (PRD §14 #1). Every null is an undecided owner value.
+# Reading a null value throws ConfigError naming the key.
+# This file holds no secrets. API keys come from environment variables only.
+
+stages:
+  interviewer:
+    vendor: null
+    model: null
+    temperature: null # number >= 0
+    max_tokens: null # positive integer
+    timeout_seconds: null # positive number
+  literature:
+    vendor: null
+    model: null
+    temperature: null # number >= 0
+    max_tokens: null # positive integer
+    timeout_seconds: null # positive number
+  item_writer:
+    vendor: null
+    model: null
+    temperature: null # number >= 0
+    max_tokens: null # positive integer
+    timeout_seconds: null # positive number
+  language_reviewer:
+    vendor: null
+    model: null
+    temperature: null # number >= 0
+    max_tokens: null # positive integer
+    timeout_seconds: null # positive number
+  content_panel:
+    # Judges must come from at least two distinct vendors (PRD FR-PANEL-3).
+    # The panel size is the owner's choice; two entries is the minimum.
+    judges:
+      - id: judge_1
+        vendor: null
+        model: null
+        temperature: null # number >= 0
+      - id: judge_2
+        vendor: null
+        model: null
+        temperature: null # number >= 0
+  persona_simulator:
+    vendor: null
+    model: null
+    temperature: null # number >= 0
+    max_tokens: null # positive integer
+    timeout_seconds: null # positive number
+  reporter:
+    vendor: null
+    model: null
+    temperature: null # number >= 0
+    max_tokens: null # positive integer
+    timeout_seconds: null # positive number
+
+# Embedding model for structural semantic screening (open question).
+embedding:
+  provider: null
+  model: null
+  dimensions: null # positive integer
+
+# Prompt template versions per stage. Not psychometric values.
+prompt_versions:
+  interviewer: "0.1.0"
+  literature: "0.1.0"
+  item_writer: "0.1.0"
+  language_reviewer: "0.1.0"
+  content_panel_relevance: "0.1.0"
+  content_panel_distinctiveness: "0.1.0"
+  persona_simulator: "0.1.0"
+  reporter: "0.1.0"
