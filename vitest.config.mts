@@ -8,7 +8,10 @@ export default defineConfig({
     },
   },
   test: {
+    // Default stays `node`. Component tests opt in to a DOM per file with
+    // a `// @vitest-environment jsdom` comment at the top of the file.
     environment: "node",
-    include: ["src/**/*.test.ts"],
+    testTimeout: 30000,
+    include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
   },
 });
