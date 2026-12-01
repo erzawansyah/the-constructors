@@ -28,7 +28,8 @@ const APPROVED_RUN_PAGE: Readonly<Record<string, string>> = {
   answer_empty: "Choose or type an answer before sending.",
   answer_sent: "Your answer was sent. The run will continue.",
   cancel_button: "Cancel run",
-  cancel_confirm_prompt: "Cancel this run? A cancelled run cannot be restarted.",
+  cancel_confirm_prompt:
+    "Cancel this run? A cancelled run cannot be restarted.",
   cancel_confirm_yes: "Yes, cancel the run",
   cancel_confirm_no: "Keep the run",
   poll_error:
@@ -72,7 +73,9 @@ type CopyDoc = {
   measure: Record<string, unknown>;
   dashboard: Record<string, unknown>;
   pipeline_run: Record<string, unknown>;
-  run_page: Record<string, unknown> & { attempt_status: Record<string, unknown> };
+  run_page: Record<string, unknown> & {
+    attempt_status: Record<string, unknown>;
+  };
   pipeline_pending?: unknown;
 };
 
@@ -151,8 +154,13 @@ describe("measure and dashboard copy keys", () => {
 });
 
 describe("Owner_Wording keys and retired section", () => {
-  it.each(OWNER_WORDING_KEYS)("pipeline_run.%s is null", (key) => {
-    expect(committed().pipeline_run[key]).toBeNull();
+  it("pipeline_run.stub_run_notice equals the owner's text", () => {
+    expect(committed().pipeline_run.stub_run_notice).toBe(
+      "This is a test run. Each step is a placeholder that uses no AI model and builds no scale.",
+    );
+  });
+  it("pipeline_run.early_end_existing_scale is null", () => {
+    expect(committed().pipeline_run.early_end_existing_scale).toBeNull();
   });
 
   it("pipeline_pending is absent from the committed file and the schema", () => {
@@ -163,8 +171,16 @@ describe("Owner_Wording keys and retired section", () => {
 
 describe("copy schema for the run-screen keys", () => {
   it.each([
-    ["run_page.early_end_stage_template", "Ended at the {stage} step.", "{stage}"],
-    ["run_page.failure_config_file_template", "Settings file: {file}", "{file}"],
+    [
+      "run_page.early_end_stage_template",
+      "Ended at the {stage} step.",
+      "{stage}",
+    ],
+    [
+      "run_page.failure_config_file_template",
+      "Settings file: {file}",
+      "{file}",
+    ],
     ["dashboard.run_created_template", "Requested {date}", "{date}"],
   ])("rejects %s without %s", (key, original, placeholder) => {
     const broken = original.replace(placeholder, "");
@@ -177,9 +193,7 @@ describe("copy schema for the run-screen keys", () => {
 
   it("rejects an unknown key in run_page", () => {
     const error = catchError(() =>
-      parseCopy(
-        mutate("run_page:\n", 'run_page:\n  extra_key: "TEST ONLY"\n'),
-      ),
+      parseCopy(mutate("run_page:\n", 'run_page:\n  extra_key: "TEST ONLY"\n')),
     );
     expect(error.reason).toBe("unknown_key");
   });

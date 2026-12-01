@@ -166,7 +166,7 @@ pipeline_run:
   status_cancelled: "Cancelled"
   stub_question: "This is a placeholder question from a test stage. Continue the run?"
   stub_question_option_continue: "Continue"
-  stub_run_notice: null
+  stub_run_notice: "This is a test run. Each step is a placeholder that uses no AI model and builds no scale."
   early_end_existing_scale: null
 
 # Run page chrome (run-screen). Approved by the owner.

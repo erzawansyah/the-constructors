@@ -36,6 +36,12 @@ const ALL_KEYS = [
   "ui.poll_interval_seconds",
 ] as const;
 
+const INTEGER_KEYS: ReadonlySet<string> = new Set([
+  "stages.max_attempts",
+  "runs.max_active_per_creator",
+  "runs.max_request_chars",
+]);
+
 function parse(text: string) {
   return parseConfigText("runtime", text, RUNTIME_PATH);
 }
@@ -75,14 +81,19 @@ function doc(overrides: Record<string, string> = {}): string {
 }
 
 describe("committed pipeline-runtime.yaml", () => {
-  it("parses with every key null", () => {
+  it("parses with every key a positive number of the right kind", () => {
     const parsed = parse(readCommittedConfigText("runtime")) as Record<
       string,
       Record<string, unknown>
     >;
     for (const key of ALL_KEYS) {
       const [section, name] = key.split(".") as [string, string];
-      expect(parsed[section]?.[name], key).toBeNull();
+      const value = parsed[section]?.[name];
+      expect(typeof value, key).toBe("number");
+      expect(value as number, key).toBeGreaterThan(0);
+      if (INTEGER_KEYS.has(key)) {
+        expect(Number.isInteger(value), key).toBe(true);
+      }
     }
   });
 
@@ -152,15 +163,17 @@ describe("runtime schema", () => {
 describe("ui section (run-screen Requirements 6.5, 6.6, 15.3, 15.6)", () => {
   const temp = useTempDirs();
 
-  it("committed file parses with ui.poll_interval_seconds null", () => {
+  it("committed file parses with ui.poll_interval_seconds a positive number", () => {
     const parsed = parse(readCommittedConfigText("runtime")) as {
       ui: Record<string, unknown>;
     };
-    expect(parsed.ui.poll_interval_seconds).toBeNull();
+    expect(typeof parsed.ui.poll_interval_seconds).toBe("number");
+    expect(parsed.ui.poll_interval_seconds as number).toBeGreaterThan(0);
   });
 
   it("get throws unset naming the key and the file", () => {
-    const dir = temp.copyCommittedConfig(["runtime"]);
+    const dir = temp.makeTempDir();
+    writeConfigText(dir, "runtime", doc()); // TEST ONLY all-null runtime file
     const error = catchError(() =>
       get("runtime", "ui.poll_interval_seconds", { configDir: dir }),
     );
@@ -200,7 +213,8 @@ describe("get on the runtime file", () => {
   it.each(ALL_KEYS)(
     "throws unset for null key %s, naming key and file",
     (key) => {
-      const dir = temp.copyCommittedConfig(["runtime"]);
+      const dir = temp.makeTempDir();
+      writeConfigText(dir, "runtime", doc()); // TEST ONLY all-null runtime file
       const error = catchError(() => get("runtime", key, { configDir: dir }));
       expect(error.reason).toBe("unset");
       expect(error.key).toBe(key);

@@ -8,6 +8,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
 }));
 
+import { STAGE_ORDER } from "@/pipeline/registry";
 import { RunScreen, type RunScreenProps } from "../RunScreen";
 import {
   ATTEMPT_STATUS_VALUES,
@@ -19,16 +20,7 @@ import {
 const POLL_SECONDS = 5; // TEST ONLY poll interval
 const POLL_MS = POLL_SECONDS * 1000;
 
-const STAGE_NAMES = [
-  "interviewer",
-  "literature",
-  "item_generation",
-  "language_screening",
-  "content_screening",
-  "structural_screening",
-  "simulation",
-  "report",
-] as const;
+const STAGE_NAMES = STAGE_ORDER;
 
 function labels(): RunScreenLabels {
   const runStatus = Object.fromEntries(

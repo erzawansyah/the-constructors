@@ -11,9 +11,9 @@ export type RunStateChipProps = {
 
 const TONE_CLASSES: Record<Tone, string> = {
   waiting: "border-waiting/40 bg-waiting/15 text-foreground",
-  kept: "border-kept/40 bg-kept/15 text-kept",
-  dropped: "border-dropped/40 bg-dropped/15 text-dropped",
-  active: "border-accent/40 bg-accent/15 text-accent",
+  kept: "border-kept/40 bg-kept/15 text-foreground",
+  dropped: "border-dropped/40 bg-dropped/15 text-foreground",
+  active: "border-accent/40 bg-accent/15 text-foreground",
   neutral: "border-border bg-muted text-muted-foreground",
 };
 

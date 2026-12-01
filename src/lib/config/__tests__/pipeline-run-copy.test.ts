@@ -110,8 +110,13 @@ describe("pipeline_run copy keys", () => {
     },
   );
 
-  it.each(OWNER_WORDING_KEYS)("%s is null (Owner_Wording)", (key) => {
-    expect(committed().pipeline_run[key]).toBeNull();
+  it("stub_run_notice equals the owner's text", () => {
+    expect(committed().pipeline_run.stub_run_notice).toBe(
+      "This is a test run. Each step is a placeholder that uses no AI model and builds no scale.",
+    );
+  });
+  it("early_end_existing_scale is null (Owner_Wording)", () => {
+    expect(committed().pipeline_run.early_end_existing_scale).toBeNull();
   });
 
   it("holds exactly the drafted keys and the two Owner_Wording keys", () => {
