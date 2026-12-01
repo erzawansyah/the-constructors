@@ -44,7 +44,7 @@ Rules for every task:
 
   - [ ] 1.2 Write unit tests for the runtime `ui` section
     - Extend `src/lib/config/__tests__/runtime.test.ts` with temporary `TEST ONLY` config directories: the committed file parses with `ui.poll_interval_seconds` `null`; `get` on it throws `ConfigError` reason `unset` naming `ui.poll_interval_seconds` and `pipeline-runtime.yaml`; a `TEST ONLY` positive value is accepted; zero, a negative number and an unknown key under `ui` are rejected.
-    - Run `npx vitest run src/lib/config`.
+    - Run `npx vitest run src/lib/config/__tests__/runtime.test.ts`.
     - _Requirements: 6.5, 6.6, 15.3, 15.6_
 
   - [ ] 1.3 Retire `/generate` and the `pipeline_pending` section
@@ -300,7 +300,25 @@ Rules for every task:
 
 - [ ] 15. Manual checks recorded in the task report
   - Ask the owner to start `npm run dev` in a terminal (do not start it from the agent). Use a temporary `APP_CONFIG_DIR` copy outside the repository with `TEST ONLY` values for the keys the page reads, so no committed file in `app-config/` changes.
-  - `router.refresh()` check: on a Run_Page whose next poll returns `reload` (for example the temporary copy with `pipeline_run.stub_run_notice` set to `null` after the page loaded), confirm the refresh re-renders the server page and `src/app/runs/[id]/error.tsx` shows the ConfigError message. If the error view does not appear, stop and report to the owner.
+  - `router.refresh()` check: the config loader caches each config directory per process, so a change to the config copy after the dev server started is never seen. The check therefore uses `pipeline_run.early_end_existing_scale`, which stays `null` in the copy.
+    - With the dev server running on the temporary `APP_CONFIG_DIR` copy (`TEST ONLY` values, `pipeline_run.stub_run_notice` set in the copy so the page renders, `pipeline_run.early_end_existing_scale` left `null`), the owner starts a `TEST ONLY` run and opens its Run_Page while the run is `queued` or `running` and no worker runs.
+    - In the local Supabase Studio SQL editor (role `postgres`), the owner runs the SQL below with `<run-id>` replaced by that run's id. The status-transition trigger `enforce_pipeline_run_transition` allows `queued -> running` and `running -> succeeded` by a plain UPDATE for a role other than `authenticated` or `anon`, and needs no other column. The first statement changes nothing if the run is already `running`.
+
+      ```sql
+      -- TEST ONLY: manual router.refresh() check, one run only.
+      update public.pipeline_runs
+        set status = 'running', started_at = coalesce(started_at, now())
+        where id = '<run-id>' and status = 'queued';
+
+      -- TEST ONLY
+      update public.pipeline_runs
+        set status = 'succeeded',
+            finished_at = now(),
+            early_end_outcome = '{"code": "existing_scale", "stage": "literature", "basis": {}}'::jsonb
+        where id = '<run-id>' and status = 'running';
+      ```
+
+    - The next poll projects the early end, reads the `null` key, the Route Handler returns `{ kind: "reload" }`, and `router.refresh()` must re-render the server page so that `src/app/runs/[id]/error.tsx` shows the ConfigError naming `pipeline_run.early_end_existing_scale`. If the error view does not appear, stop and report to the owner.
   - 360 px check: at a viewport width of 360 CSS pixels, the Run_Page (with a long Request_Text, the Question_Panel and the cancel confirmation open), the Dashboard Run_List and the Landing_Page show no horizontal scrolling, in the gallery and on the pages.
   - Record each step, the config copy used (labelled `TEST ONLY`) and the result in the task report.
   - _Requirements: 6.6, 9.5, 11.8, 13.4_
