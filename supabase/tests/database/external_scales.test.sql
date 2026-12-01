@@ -96,7 +96,7 @@ insert into public.scales
 values
   ('e0000000-0000-0000-0000-000000000003', 'Synthetic ext open', 'synthetic construct', 'external', 'published', 'open',
    '[{"id":"i1","text":"synthetic item 1","dimension":"d1"}]', '[{"name":"d1"}]',
-   '{"min_option":1,"max_option":5,"options":[{"value":1},{"value":2},{"value":3},{"value":4},{"value":5}]}');
+   '{"min_option":1,"max_option":5,"options":[{"value":1,"label":"TEST ONLY 1"},{"value":2,"label":"TEST ONLY 2"},{"value":3,"label":"TEST ONLY 3"},{"value":4,"label":"TEST ONLY 4"},{"value":5,"label":"TEST ONLY 5"}]}');
 reset role;
 
 select set_config('t.tok', (select token from public.share_links

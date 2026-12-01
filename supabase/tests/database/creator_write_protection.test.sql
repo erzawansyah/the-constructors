@@ -14,7 +14,7 @@ insert into public.scales
 values
   ('a0000000-0000-0000-0000-000000000001', 'Synthetic A published', 'synthetic construct', 'app_built', 'published',
    '[{"id":"i1","text":"synthetic item 1","dimension":"d1"}]', '[{"name":"d1"}]',
-   '{"min_option":1,"max_option":5,"options":[{"value":1},{"value":2},{"value":3},{"value":4},{"value":5}]}',
+   '{"min_option":1,"max_option":5,"options":[{"value":1,"label":"TEST ONLY 1"},{"value":2,"label":"TEST ONLY 2"},{"value":3,"label":"TEST ONLY 3"},{"value":4,"label":"TEST ONLY 4"},{"value":5,"label":"TEST ONLY 5"}]}',
    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'scientist', 'research');
 insert into public.share_links (scale_id, token) values ('a0000000-0000-0000-0000-000000000001', 'tok-a');
 select public.submit_response('tok-a', '{"i1":3}');
@@ -48,7 +48,7 @@ select lives_ok(
                                creator_id, creator_role, data_policy)
     values ('a0000000-0000-0000-0000-0000000000d1', 'Synthetic A draft 1', 'synthetic construct', 'app_built', 'draft',
             '[{"id":"i1","text":"synthetic item 1","dimension":"d1"}]', '[{"name":"d1"}]',
-            '{"min_option":1,"max_option":5,"options":[{"value":1},{"value":2},{"value":3},{"value":4},{"value":5}]}',
+            '{"min_option":1,"max_option":5,"options":[{"value":1,"label":"TEST ONLY 1"},{"value":2,"label":"TEST ONLY 2"},{"value":3,"label":"TEST ONLY 3"},{"value":4,"label":"TEST ONLY 4"},{"value":5,"label":"TEST ONLY 5"}]}',
             'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'scientist', 'research')$$,
   'Creator A inserts an owned draft with the defaults');
 select is((select validity_tier from public.scales where id = 'a0000000-0000-0000-0000-0000000000d1'), 0,
@@ -96,7 +96,7 @@ select lives_ok(
                                creator_id, creator_role, data_policy)
     values ('a0000000-0000-0000-0000-0000000000b1', 'Synthetic A private', 'synthetic construct', 'app_built', 'draft',
             '[{"id":"i1","text":"synthetic item 1","dimension":"d1"}]', '[{"name":"d1"}]',
-            '{"min_option":1,"max_option":5,"options":[{"value":1},{"value":2},{"value":3},{"value":4},{"value":5}]}',
+            '{"min_option":1,"max_option":5,"options":[{"value":1,"label":"TEST ONLY 1"},{"value":2,"label":"TEST ONLY 2"},{"value":3,"label":"TEST ONLY 3"},{"value":4,"label":"TEST ONLY 4"},{"value":5,"label":"TEST ONLY 5"}]}',
             'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'business', 'private')$$,
   'Creator A inserts a private draft');
 select lives_ok(
@@ -114,7 +114,7 @@ select throws_ok(
   '23514', 'items, dimensions, response_format and hide_results cannot be changed on a published or archived scale',
   'published: dimensions are frozen');
 select throws_ok(
-  $$update public.scales set response_format = '{"min_option":1,"max_option":7,"options":[{"value":1},{"value":7}]}'
+  $$update public.scales set response_format = '{"min_option":1,"max_option":7,"options":[{"value":1,"label":"TEST ONLY 1"},{"value":7,"label":"TEST ONLY 7"}]}'
      where id = 'a0000000-0000-0000-0000-0000000000b1'$$,
   '23514', 'items, dimensions, response_format and hide_results cannot be changed on a published or archived scale',
   'published: response_format is frozen');
@@ -240,7 +240,7 @@ insert into public.scales (id, name, construct_name, source_type, status, items,
                            creator_id, creator_role, data_policy)
 values ('a0000000-0000-0000-0000-0000000000e1', 'Synthetic deletable', 'synthetic construct', 'app_built', 'published',
         '[{"id":"i1","text":"synthetic item 1","dimension":"d1"}]', '[{"name":"d1"}]',
-        '{"min_option":1,"max_option":5,"options":[{"value":1},{"value":2},{"value":3},{"value":4},{"value":5}]}',
+        '{"min_option":1,"max_option":5,"options":[{"value":1,"label":"TEST ONLY 1"},{"value":2,"label":"TEST ONLY 2"},{"value":3,"label":"TEST ONLY 3"},{"value":4,"label":"TEST ONLY 4"},{"value":5,"label":"TEST ONLY 5"}]}',
         'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'scientist', 'research');
 insert into public.pipeline_runs (id, creator_id, scale_id, creator_role)
 values ('e1000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',

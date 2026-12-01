@@ -156,3 +156,21 @@ Limits for database size, bandwidth and projects are listed in the [Supabase pri
 ## Tests
 
 `supabase/tests/database/*.test.sql`, pgTAP, run by `npx supabase test db`. Each file switches roles with `set local role` after setting `request.jwt.claims`, so `current_user` is the real role. Property tests call `setseed(0.42)` and print failing inputs with `diag()`.
+
+## Local demo data
+`supabase/dev-fixtures/demo-data.sql` loads TEST ONLY demo rows (one app-built scale with items, one external scale, one share link) into the local database so the UI renders with data.
+Prerequisites: `npx supabase start`, and a local Creator account created through `/sign-up`.
+```bash
+bash supabase/dev-fixtures/load-demo-data.sh you@example.com
+```
+- The email must match that local account. Otherwise the load aborts with the email named and nothing is inserted (one transaction).
+- The script runs `psql` inside the container `supabase_db_the-constructors` through `docker exec`; the host needs no `psql`. If the container is stopped, the script stops with a message naming it. Run it with `bash` (Git Bash); the `<` redirect does not work in PowerShell.
+- Running it again adds no duplicate rows.
+- The run ends by printing `demo_share_token`. To read it later:
+  ```bash
+  docker exec -i supabase_db_the-constructors psql -U postgres -d postgres \
+    -c "select token from public.share_links where scale_id = 'd0d0d0d0-0000-4000-8000-000000000001' and purpose = 'share'"
+  ```
+  The respondent page is `/s/<token>`.
+- The fixture is never a migration, is not seeded by `supabase db reset`, and is never pushed to Supabase Cloud. It holds no password or key.
+- The Result_Page stops with a `ConfigError` naming `feedback_tiers.tier2_min` until the owner sets that value in `app-config/psychometric-procedure.yaml`.

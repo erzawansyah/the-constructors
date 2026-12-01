@@ -14,7 +14,7 @@ insert into public.scales
 select v.id::uuid, v.name, 'synthetic construct', 'app_built', v.status::public.scale_status,
        '[{"id":"i1","text":"synthetic item 1","dimension":"d1"}]',
        '[{"name":"d1"}]',
-       '{"min_option":1,"max_option":5,"options":[{"value":1},{"value":2},{"value":3},{"value":4},{"value":5}]}',
+       '{"min_option":1,"max_option":5,"options":[{"value":1,"label":"TEST ONLY 1"},{"value":2,"label":"TEST ONLY 2"},{"value":3,"label":"TEST ONLY 3"},{"value":4,"label":"TEST ONLY 4"},{"value":5,"label":"TEST ONLY 5"}]}',
        'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', v.role::public.creator_role, v.policy::public.data_policy
   from (values
     ('10000000-0000-0000-0000-000000000001', 'Synthetic research zorblax', 'published', 'scientist', 'research'),
@@ -29,7 +29,7 @@ values
   ('10000000-0000-0000-0000-000000000005', 'Synthetic external', 'synthetic construct', 'external', 'published', 'open',
    '[{"id":"i1","text":"synthetic item 1","dimension":"d1"}]',
    '[{"name":"d1"}]',
-   '{"min_option":1,"max_option":5,"options":[{"value":1},{"value":2},{"value":3},{"value":4},{"value":5}]}');
+   '{"min_option":1,"max_option":5,"options":[{"value":1,"label":"TEST ONLY 1"},{"value":2,"label":"TEST ONLY 2"},{"value":3,"label":"TEST ONLY 3"},{"value":4,"label":"TEST ONLY 4"},{"value":5,"label":"TEST ONLY 5"}]}');
 
 -- Creator share link on the private scale
 insert into public.share_links (scale_id, token)

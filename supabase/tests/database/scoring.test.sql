@@ -19,7 +19,7 @@ values
    '[{"id":"r1","text":"synthetic reverse item","dimension":"only","reverse_keyed":true}]',
    '[{"name":"only"}]',
    jsonb_build_object('min_option', 0, 'max_option', 10,
-     'options', (select jsonb_agg(jsonb_build_object('value', g)) from generate_series(0, 10) g)));
+     'options', (select jsonb_agg(jsonb_build_object('value', g, 'label', 'TEST ONLY ' || g)) from generate_series(0, 10) g)));
 
 -- Property 2 scale: two dimensions, unequal items per dimension (3 and 2), mixed keying.
 insert into public.scales
@@ -33,7 +33,7 @@ values
      {"id":"b2","text":"synthetic b2","dimension":"d2","reverse_keyed":false}]',
    '[{"name":"d1"},{"name":"d2"}]',
    jsonb_build_object('min_option', 0, 'max_option', 10,
-     'options', (select jsonb_agg(jsonb_build_object('value', g)) from generate_series(0, 10) g)));
+     'options', (select jsonb_agg(jsonb_build_object('value', g, 'label', 'TEST ONLY ' || g)) from generate_series(0, 10) g)));
 
 select set_config('t.tok1', (select token from public.share_links
   where scale_id = '00000001-0000-0000-0000-000000000001' and purpose = 'catalog'), true);

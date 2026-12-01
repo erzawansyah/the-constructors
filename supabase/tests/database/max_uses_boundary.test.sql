@@ -14,7 +14,7 @@ values
   ('11111111-1111-1111-1111-111111111111', 'Synthetic one', 'synthetic construct', 'app_built', 'published',
    '[{"id":"i1","text":"synthetic item 1","dimension":"d1"}]',
    '[{"name":"d1"}]',
-   '{"min_option":1,"max_option":5,"options":[{"value":1},{"value":2},{"value":3},{"value":4},{"value":5}]}',
+   '{"min_option":1,"max_option":5,"options":[{"value":1,"label":"TEST ONLY 1"},{"value":2,"label":"TEST ONLY 2"},{"value":3,"label":"TEST ONLY 3"},{"value":4,"label":"TEST ONLY 4"},{"value":5,"label":"TEST ONLY 5"}]}',
    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'scientist', 'research');
 
 insert into public.share_links (scale_id, token, max_uses) values

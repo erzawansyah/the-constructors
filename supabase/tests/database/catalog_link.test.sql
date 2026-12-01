@@ -13,7 +13,7 @@ values
   ('11111111-1111-1111-1111-111111111111', 'Synthetic external', 'synthetic construct', 'external', 'published', 'open',
    '[{"id":"i1","text":"synthetic item 1","dimension":"d1"},{"id":"i2","text":"synthetic item 2","dimension":"d1"}]',
    '[{"name":"d1"}]',
-   '{"min_option":1,"max_option":5,"options":[{"value":1},{"value":2},{"value":3},{"value":4},{"value":5}]}');
+   '{"min_option":1,"max_option":5,"options":[{"value":1,"label":"TEST ONLY 1"},{"value":2,"label":"TEST ONLY 2"},{"value":3,"label":"TEST ONLY 3"},{"value":4,"label":"TEST ONLY 4"},{"value":5,"label":"TEST ONLY 5"}]}');
 
 -- published app_built research scale
 insert into public.scales
@@ -23,7 +23,7 @@ values
   ('22222222-2222-2222-2222-222222222222', 'Synthetic app built', 'synthetic construct', 'app_built', 'published',
    '[{"id":"i1","text":"synthetic item 1","dimension":"d1"},{"id":"i2","text":"synthetic item 2","dimension":"d1"}]',
    '[{"name":"d1"}]',
-   '{"min_option":1,"max_option":5,"options":[{"value":1},{"value":2},{"value":3},{"value":4},{"value":5}]}',
+   '{"min_option":1,"max_option":5,"options":[{"value":1,"label":"TEST ONLY 1"},{"value":2,"label":"TEST ONLY 2"},{"value":3,"label":"TEST ONLY 3"},{"value":4,"label":"TEST ONLY 4"},{"value":5,"label":"TEST ONLY 5"}]}',
    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'scientist', 'research');
 
 select is((select count(*)::int from public.share_links
@@ -80,7 +80,7 @@ select lives_ok(
                                creator_id, creator_role, data_policy)
     values ('33333333-3333-3333-3333-333333333333', 'Synthetic owned draft', 'synthetic construct', 'app_built', 'draft',
             '[{"id":"i1","text":"synthetic item 1","dimension":"d1"}]', '[{"name":"d1"}]',
-            '{"min_option":1,"max_option":5,"options":[{"value":1},{"value":2},{"value":3},{"value":4},{"value":5}]}',
+            '{"min_option":1,"max_option":5,"options":[{"value":1,"label":"TEST ONLY 1"},{"value":2,"label":"TEST ONLY 2"},{"value":3,"label":"TEST ONLY 3"},{"value":4,"label":"TEST ONLY 4"},{"value":5,"label":"TEST ONLY 5"}]}',
             'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'scientist', 'research')$$,
   'Creator A inserts an owned research draft');
 select is((select count(*)::int from public.share_links where scale_id = '33333333-3333-3333-3333-333333333333'), 0,
