@@ -356,6 +356,13 @@ describe("ScaleDetail (Requirements 10.4–10.7)", () => {
       rungLabels: { 0: "L0", 1: "L1", 2: "L2", 3: "L3", 4: "L4", 5: "L5" } as const,
       humanGate: "GATE",
     },
+    labels: {
+      dimensionsHeading: "DIM-H",
+      itemsHeading: "ITEMS-H",
+      responseCountLabel: "RESP-L",
+      dataPolicy: "POLICY-L",
+      results: "RESULTS-L",
+    },
     disclaimer: "SCREEN-DISC",
   };
 
@@ -366,6 +373,9 @@ describe("ScaleDetail (Requirements 10.4–10.7)", () => {
     expect(container.textContent).toContain("Item one");
     expect(container.textContent).toContain("Item two");
     expect(container.textContent).toContain("HIGH");
+    for (const text of ["DIM-H", "ITEMS-H", "RESP-L", "POLICY-L", "RESULTS-L"]) {
+      expect(container.textContent).toContain(text);
+    }
     expect(container.querySelector('[data-slot="validity-ladder-full"]')).not.toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
     expect(container.querySelector("form, input, a")).toBeNull();

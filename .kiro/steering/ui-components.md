@@ -41,9 +41,14 @@ A client component cannot call `copy()`, so every text it shows arrives by props
 
 ## Error boundaries
 
-`src/lib/config/surface-config-error.ts` turns a `ConfigError` into a plain `Error` carrying the loader's own message, so the key name is visible in development and the digest matches the server log in production. Sample props live in `samples.ts` and interactive samples in `GalleryInteractive.tsx`, both beside the page. Server pages wrap their config and copy reads with it.
+`src/lib/config/surface-config-error.ts` turns a `ConfigError` into a plain `Error` carrying the loader's own message, so the key name is visible in development and the digest matches the server log in production. Server pages wrap their config and copy reads with it.
 
 Each route segment has its own `error.tsx` (`src/app/error.tsx`, `dashboard`, `generate`, `s/[token]`). Every one must carry `"use client"` itself, because Next.js requires the directive on the file; importing a client view is not enough. Each file only passes `{ error, reset }` to `PageErrorView` in `src/components/templates/`, which shows the error message built in code, never copy text.
+
+Approved exceptions:
+
+- The share URL origin in the dashboard share-link code comes from the `x-forwarded-host` / `host` and `x-forwarded-proto` request headers.
+- `PageErrorView` keeps the hard-coded `aria-label="Retry"`, because `error.tsx` must be a client component and cannot read copy.
 
 ## Scale-controlled keys
 
@@ -63,7 +68,7 @@ Every user-visible string comes from a copy key through the server-side `copy()`
 
 ## Component gallery
 
-`/dev/components` renders the atoms, molecules and organisms with TEST ONLY sample props in development and returns the not-found response in production.
+`/dev/components` renders the atoms, molecules and organisms with TEST ONLY sample props in development and returns the not-found response in production. Sample props live in `samples.ts` and interactive samples in `GalleryInteractive.tsx`, both beside the page.
 
 ## Mobile-friendly
 

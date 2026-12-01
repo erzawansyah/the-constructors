@@ -246,6 +246,13 @@ describe("render checks: every metric number is inside MonoNumber", () => {
           creatorRole: "scientist",
         }}
         ladderLabels={{ rungLabels: { 0: "a", 1: "b", 2: "c", 3: "d", 4: "e", 5: "f" }, humanGate: "GATE" }}
+        labels={{
+          dimensionsHeading: "TEST ONLY dimensions",
+          itemsHeading: "TEST ONLY items",
+          responseCountLabel: "TEST ONLY responses",
+          dataPolicy: "TEST ONLY policy",
+          results: "TEST ONLY results",
+        }}
         disclaimer="DISC"
       />,
     );

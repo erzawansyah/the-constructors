@@ -38,7 +38,8 @@ export const rungLabels: Readonly<Record<ValidityTier, string>> = {
 export const badgeTemplate = "TEST ONLY rung {rung} · {label}";
 export const countTemplate = "TEST ONLY {count} of {target}";
 export const progressTemplate = "TEST ONLY item {current} of {total}";
-export const percentileTemplate = "TEST ONLY {dimension} percentile {percentile}";
+export const percentileTemplate =
+  "TEST ONLY {dimension} percentile {percentile}";
 export const tierTemplate = "TEST ONLY compared with {count} people";
 
 export const atomSamples = {
@@ -219,9 +220,24 @@ export const resultViews: ResultViewProps[] = [
 
 export const dashboardList: DashboardListProps = {
   scales: [
-    { id: "TEST ONLY scale 1", name: "TEST ONLY draft scale", status: "draft", validityTier: 0 },
-    { id: "TEST ONLY scale 2", name: "TEST ONLY published scale", status: "published", validityTier: 3 },
-    { id: "TEST ONLY scale 3", name: "TEST ONLY archived scale", status: "archived", validityTier: null },
+    {
+      id: "TEST ONLY scale 1",
+      name: "TEST ONLY draft scale",
+      status: "draft",
+      validityTier: 0,
+    },
+    {
+      id: "TEST ONLY scale 2",
+      name: "TEST ONLY published scale",
+      status: "published",
+      validityTier: 3,
+    },
+    {
+      id: "TEST ONLY scale 3",
+      name: "TEST ONLY archived scale",
+      status: "archived",
+      validityTier: null,
+    },
   ],
   statusLabels: atomSamples.status,
   emptyText: "TEST ONLY empty dashboard",
@@ -242,8 +258,16 @@ export const scaleDetail: ScaleDetailProps = {
     constructName: "TEST ONLY construct",
     dimensions: ["TEST ONLY dimension A", "TEST ONLY dimension B"],
     items: [
-      { id: "TEST ONLY item 1", text: "TEST ONLY item text one", dimension: "TEST ONLY dimension A" },
-      { id: "TEST ONLY item 2", text: "TEST ONLY item text two", dimension: "TEST ONLY dimension B" },
+      {
+        id: "TEST ONLY item 1",
+        text: "TEST ONLY item text one",
+        dimension: "TEST ONLY dimension A",
+      },
+      {
+        id: "TEST ONLY item 2",
+        text: "TEST ONLY item text two",
+        dimension: "TEST ONLY dimension B",
+      },
     ],
     responseFormat: { options: likertOptions.map((option) => ({ ...option })) },
     status: "published",
@@ -255,6 +279,13 @@ export const scaleDetail: ScaleDetailProps = {
     creatorRole: "business",
   },
   ladderLabels: { rungLabels, humanGate: validity.humanGate },
+  labels: {
+    dimensionsHeading: "TEST ONLY dimensions heading",
+    itemsHeading: "TEST ONLY items heading",
+    responseCountLabel: "TEST ONLY responses",
+    dataPolicy: "TEST ONLY data policy label",
+    results: "TEST ONLY results label",
+  },
   disclaimer: validity.disclaimer,
   businessDisclaimer: "TEST ONLY business disclaimer",
 };

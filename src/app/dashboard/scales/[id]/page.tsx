@@ -75,6 +75,13 @@ export default async function ScaleDetailPage({
     if (row.data_policy === null) {
       throw new Error("The scale has no data_policy.");
     }
+    const dataPolicyLabels: Record<string, string> = Object.fromEntries([
+      ["research", copy("scale.data_policy_research")],
+      ["private", copy("scale.data_policy_private")],
+    ]);
+    if (!Object.hasOwn(dataPolicyLabels, row.data_policy)) {
+      throw new Error(`Unknown data_policy ${JSON.stringify(row.data_policy)}.`);
+    }
 
     const dimensions = (Array.isArray(row.dimensions) ? row.dimensions : []).map((d) => {
       if (!isRecord(d)) throw new Error("A scale dimension is not an object.");
@@ -91,11 +98,11 @@ export default async function ScaleDetailPage({
     const options =
       isRecord(row.response_format) && Array.isArray(row.response_format.options)
         ? row.response_format.options.map((o: unknown) => {
-            if (!isRecord(o) || typeof o.value !== "number") {
-              throw new Error("A response option has no numeric value.");
-            }
-            return { value: o.value, label: str(o.label, "option label") };
-          })
+          if (!isRecord(o) || typeof o.value !== "number") {
+            throw new Error("A response option has no numeric value.");
+          }
+          return { value: o.value, label: str(o.label, "option label") };
+        })
         : [];
 
     // Share links of this scale, `share` purpose only, through RLS.
@@ -138,6 +145,13 @@ export default async function ScaleDetailPage({
               humanGate: copy("validity_ladder.human_gate"),
             }}
             disclaimer={copy("screening_draft_disclaimer")}
+            labels={{
+              dimensionsHeading: copy("scale.dimensions_heading"),
+              itemsHeading: copy("scale.items_heading"),
+              responseCountLabel: copy("scale.response_count_label"),
+              dataPolicy: dataPolicyLabels[row.data_policy as string],
+              results: row.hide_results ? copy("scale.results_hidden") : copy("scale.results_shown"),
+            }}
             businessDisclaimer={
               row.creator_role === "business" ? copy("business_disclaimer") : undefined
             }

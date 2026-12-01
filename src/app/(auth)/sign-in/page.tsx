@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { signIn } from "@/app/actions/auth";
 import { AuthForm } from "@/components/organisms/AuthForm";
 import { CenteredCard } from "@/components/templates/CenteredCard";
 import { PageShell } from "@/components/templates/PageShell";
+import { signUpHref } from "@/lib/auth/auth-links";
 import { resolveReturnPath } from "@/lib/auth/return-path";
 import { copy } from "@/lib/copy/copy";
 import { RETURN_PATH_PARAM } from "@/lib/supabase/proxy";
@@ -24,6 +26,11 @@ export default async function SignInPage({ searchParams }: { searchParams: Searc
           }}
           action={signIn.bind(null, next)}
         />
+        <p className="mt-4 text-sm">
+          <Link href={signUpHref(rawNext, params.role)} className="underline">
+            {copy("auth.to_sign_up_link")}
+          </Link>
+        </p>
       </CenteredCard>
     </PageShell>
   );

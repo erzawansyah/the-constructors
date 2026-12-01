@@ -177,6 +177,15 @@ Every new key is added to `app-config/copy-text.yaml` **and** to `src/lib/config
 | `auth.sign_out_button` | `"Sign out"` | Req 6.4 |
 | `auth.error_generic` | `"Sign-in failed. Check your email and password and try again."` | Req 6.5 (sign-in failure only) |
 | `auth.sign_up_error` | `"Account creation failed. Check your email and password and try again."` | Req 6.10 (sign-up failure) |
+| `auth.to_sign_up_link` | `"No account yet? Sign up"` | Auth cross link on sign-in |
+| `auth.to_sign_in_link` | `"Already have an account? Sign in"` | Auth cross link on sign-up |
+| `scale.dimensions_heading` | `"Dimensions"` | Req 10 (Scale_Detail) |
+| `scale.items_heading` | `"Items"` | Req 10 (Scale_Detail) |
+| `scale.response_count_label` | `"Responses"` | Req 10 (Scale_Detail) |
+| `scale.data_policy_research` | `"Research dataset"` | Req 10 (Scale_Detail) |
+| `scale.data_policy_private` | `"Private"` | Req 10 (Scale_Detail) |
+| `scale.results_hidden` | `"Results hidden from respondents"` | Req 10 (Scale_Detail) |
+| `scale.results_shown` | `"Results shown to respondents"` | Req 10 (Scale_Detail) |
 | `catalog.empty` | `"No published scales yet."` | Req 5.8 |
 | `catalog.error` | `"The catalog could not be loaded. Try again shortly."` | Req 5.9 |
 | `catalog.response_count_template` | `"{count} of {target} responses"` — `template("{count}", "{target}")` | Req 5.5 |

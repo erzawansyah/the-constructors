@@ -122,6 +122,8 @@ export const copySchema = z.strictObject({
     sign_out_button: text(),
     error_generic: text(),
     sign_up_error: text(),
+    to_sign_up_link: text(),
+    to_sign_in_link: text(),
   }),
   catalog: z.strictObject({
     external_label: text(),
@@ -165,6 +167,15 @@ export const copySchema = z.strictObject({
     label_expires: text(),
     label_max_uses: text(),
     label_not_set: text(),
+  }),
+  scale: z.strictObject({
+    dimensions_heading: text(),
+    items_heading: text(),
+    response_count_label: text(),
+    data_policy_research: text(),
+    data_policy_private: text(),
+    results_hidden: text(),
+    results_shown: text(),
   }),
   errors: z.strictObject({
     config_null: template("{key}"),

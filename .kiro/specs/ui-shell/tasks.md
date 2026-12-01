@@ -221,7 +221,7 @@ Rules for every task:
     - _Requirements: 1.12_
 
   - [x] 11.2 Implement the Landing_Page and the Pipeline_Pending_Page
-    - `src/app/page.tsx`: reads Measure_Box and catalog copy through `copy()`, reads `feedback_tiers.tier3_min` through `get()` before the cards (ConfigError stops the page), calls `catalog_list` through the Session_Client in a try/catch that renders `catalog.error` while the Measure_Box stays usable. Generate: signed-in → `/generate`; signed-out → `/sign-in` with the return path (`next=/generate`, may reuse `SIGN_IN_PATH`, `RETURN_PATH_PARAM` and `signInRedirectUrl` from `src/lib/supabase/proxy.ts`) and the chosen role carried to sign-up. Catalog cards use the final `CatalogCard` props from the design.
+    - `src/app/page.tsx`: reads Measure_Box and catalog copy through `copy()`, reads `feedback_tiers.tier3_min` through `get()` before the cards (ConfigError stops the page), calls `catalog_list` through the Session_Client in a try/catch that renders `catalog.error` while the Measure_Box stays usable. Generate: signed-in → `/generate`; signed-out → `/sign-up?role=<role>&next=/generate` (the return path `next=/generate` uses `RETURN_PATH_PARAM` from `src/lib/supabase/proxy.ts`; the chosen role is carried as `role`). Catalog cards use the final `CatalogCard` props from the design.
     - `src/app/generate/page.tsx` showing `pipeline_pending.body`; guarded by the proxy.
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 5.1, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10, 1.6_
 

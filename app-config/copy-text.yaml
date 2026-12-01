@@ -80,6 +80,8 @@ auth:
   sign_out_button: "Sign out"
   error_generic: "Sign-in failed. Check your email and password and try again."
   sign_up_error: "Account creation failed. Check your email and password and try again."
+  to_sign_up_link: "No account yet? Sign up"
+  to_sign_in_link: "Already have an account? Sign in"
 
 catalog:
   external_label: "Published scale"
@@ -125,6 +127,15 @@ share:
   label_expires: "Expires"
   label_max_uses: "Max uses"
   label_not_set: "Not set"
+
+scale:
+  dimensions_heading: "Dimensions"
+  items_heading: "Items"
+  response_count_label: "Responses"
+  data_policy_research: "Research dataset"
+  data_policy_private: "Private"
+  results_hidden: "Results hidden from respondents"
+  results_shown: "Results shown to respondents"
 
 errors:
   config_null: "Configuration value '{key}' has not been set. Owner decision required."

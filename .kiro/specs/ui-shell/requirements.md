@@ -138,7 +138,7 @@ Visual direction (owner-specified): clean SaaS with no Halloween styling; neutra
 
 1. THE Landing_Page SHALL show the Measure_Box with the New_Copy_Key heading "What do you want to measure?", a text input, a Scientist or Business role choice and a Generate button.
 2. THE Measure_Box SHALL take the role option labels and the Generate button label from Drafted_Chrome_Keys.
-3. WHEN a signed-out visitor activates Generate, THE Web_App SHALL send the visitor to the sign-in page and, after a successful sign-in, to the Pipeline_Pending_Page.
+3. WHEN a signed-out visitor activates Generate, THE Web_App SHALL send the visitor to the sign-up page (`/sign-up?role=<role>&next=/generate`) and, after a successful sign-up or sign-in, to the Pipeline_Pending_Page.
 4. WHEN a signed-in Creator activates Generate, THE Web_App SHALL send the Creator to the Pipeline_Pending_Page.
 5. THE Pipeline_Pending_Page SHALL state that the pipeline is not connected yet, using the Owner_Wording_Key `pipeline_pending.body`.
 6. IF Generate is activated with an empty text input or no role chosen, THEN THE Measure_Box SHALL show a validation message from a Drafted_Chrome_Key and stay on the Landing_Page.

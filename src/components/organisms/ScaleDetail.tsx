@@ -26,6 +26,16 @@ export type ScaleDetailProps = {
     rungLabels: Readonly<Record<ValidityTier, string>>;
     humanGate: string;
   };
+  /** Resolved `scale.*` texts; the page resolves `dataPolicy` and `results` from the scale's values. */
+  labels: {
+    dimensionsHeading: string;
+    itemsHeading: string;
+    responseCountLabel: string;
+    /** Label for the scale's data_policy value. */
+    dataPolicy: string;
+    /** Label for the scale's hide_results value. */
+    results: string;
+  };
   /** Screening_Draft_Disclaimer. */
   disclaimer: string;
   /** `business_disclaimer`; required to be passed for business scales. */
@@ -36,6 +46,7 @@ export type ScaleDetailProps = {
 export function ScaleDetail({
   scale,
   ladderLabels,
+  labels,
   disclaimer,
   businessDisclaimer,
 }: ScaleDetailProps) {
@@ -49,9 +60,12 @@ export function ScaleDetail({
         <p className="break-words text-muted-foreground">{scale.constructName}</p>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <StatusLabel status={scale.status} label={scale.statusLabel} />
-          <code className="font-mono text-xs">{scale.dataPolicy}</code>
-          <code className="font-mono text-xs">hide_results: {String(scale.hideResults)}</code>
-          <MonoNumber value={scale.responseCount} />
+          <span>{labels.dataPolicy}</span>
+          <span>{labels.results}</span>
+          <span className="flex gap-1">
+            <span>{labels.responseCountLabel}</span>
+            <MonoNumber value={scale.responseCount} />
+          </span>
         </div>
       </header>
       <ValidityLadderFull
@@ -61,21 +75,27 @@ export function ScaleDetail({
         disclaimer={disclaimer}
       />
       {scale.creatorRole === "business" ? <DisclaimerText text={businessDisclaimer as string} /> : null}
-      <ul className="flex flex-wrap gap-2">
-        {scale.dimensions.map((dimension, index) => (
-          <li key={`${index}:${dimension}`} className="rounded-md border px-2 py-1 text-sm">
-            {dimension}
-          </li>
-        ))}
-      </ul>
-      <ol className="flex flex-col gap-2">
-        {scale.items.map((item, index) => (
-          <li key={`${index}:${item.id}`} className="min-w-0 rounded-lg border p-3 text-sm">
-            <p className="break-words">{item.text}</p>
-            <p className="break-words text-muted-foreground">{item.dimension}</p>
-          </li>
-        ))}
-      </ol>
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold">{labels.dimensionsHeading}</h2>
+        <ul className="flex flex-wrap gap-2">
+          {scale.dimensions.map((dimension, index) => (
+            <li key={`${index}:${dimension}`} className="rounded-md border px-2 py-1 text-sm">
+              {dimension}
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold">{labels.itemsHeading}</h2>
+        <ol className="flex flex-col gap-2">
+          {scale.items.map((item, index) => (
+            <li key={`${index}:${item.id}`} className="min-w-0 rounded-lg border p-3 text-sm">
+              <p className="break-words">{item.text}</p>
+              <p className="break-words text-muted-foreground">{item.dimension}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
       <ul className="flex flex-wrap gap-2">
         {scale.responseFormat.options.map((option, index) => (
           <li key={`${index}:${option.value}`} className="flex gap-1 rounded-md border px-2 py-1 text-sm">
