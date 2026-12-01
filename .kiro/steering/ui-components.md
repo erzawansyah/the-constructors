@@ -15,7 +15,7 @@ Every component lives in exactly one layer:
 - **atoms** — `src/components/atoms/`.
 - **molecules** — `src/components/molecules/`.
 - **organisms** — `src/components/organisms/`.
-- **templates** — `src/components/templates/`.
+- **templates** — `src/components/templates/` (`PageShell`, `CenteredCard`, and `PageErrorView`, the shared client view for segment error pages).
 - **pages** — the routes in `src/app/`.
 
 shadcn/ui components stay in `src/components/ui/` exactly as the CLI generates them; atoms wrap them rather than editing them.
@@ -24,9 +24,34 @@ shadcn/ui components stay in `src/components/ui/` exactly as the CLI generates t
 
 Atoms and molecules receive every displayed text and value through props. They never call the copy helper, the config loader or Supabase, and they do no data fetching. Pages and server organisms read copy and data, then pass plain props down.
 
+Final prop shapes for the validity badge:
+
+- `TierBadge` (atom): `{ tier, before, after }`. It renders `before`, the rung number through `MonoNumber`, then `after`. It does not validate the tier or split templates.
+- `ValidityBadge` (molecule): `{ tier, label, template }`. `template` is the raw, unfilled `badge.rung_template`; `label` is the resolved rung label. The molecule validates the tier (an integer 0 to 5, otherwise it throws naming the value), splits the template around `{rung}` and renders `TierBadge`.
+
+## Raw templates, not filled text
+
+A molecule that shows a number inside a sentence takes the raw copy template (placeholders unfilled) plus the numbers, and renders the numbers through `MonoNumber`. Examples: `ValidityBadge`, `ProgressBar` (`template`, `templateName`, `placeholders`), `CatalogCard` (count and badge templates), `DimensionFeedback`. `TemplateText` is the shared renderer with props `{ templateName, template, values }`: one node per placeholder, and it throws naming a placeholder that has no value. Do not pre-fill a template that holds a metric number on the server; the number would then render outside `MonoNumber`.
+
 ## Server by default, client only for interaction
 
-Mark a component `"use client"` only when it uses state, event handlers or browser APIs (role toggle, Likert option selection, item navigation, the share-link copy button, auth form). A client component must not import the copy helper, anything under `src/agents/`, or the service-role client (`src/lib/supabase/admin.ts` / `service-role.ts`). An import-graph test enforces this over every client module.
+Mark a component `"use client"` only when it uses state, event handlers or browser APIs (role toggle, Likert option selection, item navigation, the share-link copy button, auth form, the respondent flow wrapper). A client component must not import the copy helper, anything under `src/agents/`, or the service-role client (`src/lib/supabase/admin.ts` / `service-role.ts`). An import-graph test enforces this over every client module.
+
+A client component cannot call `copy()`, so every text it shows arrives by props from a server page or server organism.
+
+## Error boundaries
+
+`src/lib/config/surface-config-error.ts` turns a `ConfigError` into a plain `Error` carrying the loader's own message, so the key name is visible in development and the digest matches the server log in production. Sample props live in `samples.ts` and interactive samples in `GalleryInteractive.tsx`, both beside the page. Server pages wrap their config and copy reads with it.
+
+Each route segment has its own `error.tsx` (`src/app/error.tsx`, `dashboard`, `generate`, `s/[token]`). Every one must carry `"use client"` itself, because Next.js requires the directive on the file; importing a client view is not enough. Each file only passes `{ error, reset }` to `PageErrorView` in `src/components/templates/`, which shows the error message built in code, never copy text.
+
+## Scale-controlled keys
+
+Item ids, dimension names, option values, `dimension_scores`, percentiles and selections come from scale data and can be `"__proto__"`. Build any map from them with `Object.fromEntries` or `Map`, and look up with `Object.hasOwn`. Never use plain assignment, `in` or bare property access on such a map.
+
+## Session refresh proxy
+
+`src/proxy.ts` is the Next.js 16 proxy (the former middleware). It sits in `src/`, next to `src/app`, because Next.js reads it only beside the `app` folder. It delegates to `updateSession` in `src/lib/supabase/proxy.ts`, which refreshes the session cookies and redirects signed-out requests for `/dashboard/**` and `/generate` to `/sign-in?next=<path and query>`. Do not add a second `proxy.ts` or a `middleware.ts`.
 
 ## Every metric number through MonoNumber
 
@@ -34,7 +59,7 @@ Rung numbers, response counts, the norms target, progress counts, scores and per
 
 ## Copy comes from copy-text.yaml, on the server
 
-Every user-visible string comes from a copy key through the server-side `copy()` helper, except data read from the database (scale, construct, item and option text, citations) and the TEST ONLY sample props of the component gallery. Honesty-bearing wording stays `null` until the owner writes it; see `user-facing-copy.md`.
+Every user-visible string comes from a copy key through the server-side `copy()` helper, except data read from the database (scale, construct, item and option text, citations) and the TEST ONLY sample props of the component gallery. Templates that hold numbers are read raw with `get("copy", key)` and passed down (see the raw-template section). Honesty-bearing wording stays `null` until the owner writes it; see `user-facing-copy.md`.
 
 ## Component gallery
 

@@ -15,7 +15,7 @@ Checked with Context7 and against the installed packages before relying on them.
 - **Next.js 16.4.6** (installed; `package.json` pins `next@^16.4.6`, `react@^19.3.1`).
   - `params` and `searchParams` are async: a page receives `props.params` as a `Promise` and must `await` it. The globally generated `PageProps<'/route'>` helper (from `next dev`/`next build`/`next typegen`) types them. Source: Next.js v16 upgrade guide.
   - `cookies()` from `next/headers` is async and must be awaited.
-  - The old `middleware.ts` convention is renamed to **`proxy.ts`** in v16 (named export `proxy`, or a default export; `export const config = { matcher }`). `middleware.ts` still works but is deprecated. This design uses `proxy.ts`.
+  - The old `middleware.ts` convention is renamed to **`proxy.ts`** in v16 (named export `proxy`, or a default export; `export const config = { matcher }`). `middleware.ts` still works but is deprecated. This design uses `proxy.ts`. The file lives at `src/proxy.ts` (not a root `proxy.ts`): Next.js reads it only next to the `app` folder, which is `src/app` in this project.
   - `notFound()` from `next/navigation` renders the nearest `not-found.tsx`; `redirect()` from `next/navigation` is used from server actions and server components.
   - `error.tsx` must be a Client Component; its props are `{ error: Error & { digest?: string }; reset: () => void }` — the installed build exposes both `reset` and `retry` (`node_modules/next/dist/client/components/error-boundary.d.ts`). This design uses `reset`. Errors thrown in a Server Component reach the client boundary with the message **stripped** in production and only a `digest`; the full message is available in development. This affects how the ConfigError view (Requirement 1.12) surfaces the key — see Error Handling.
   - Server Actions via `useActionState(action, initialState)` return `[state, formAction, pending]`; the form sets `disabled={pending}`.
@@ -90,7 +90,7 @@ flowchart TD
 | `src/lib/copy/` | the `copy()` helper (server-only) |
 | `src/lib/respondent/` | pure helpers: tier selection, answers builder, submit-argument builder, result-text builder |
 | `src/lib/supabase/server.ts` | `@supabase/ssr` Session_Client factory |
-| `src/lib/supabase/proxy.ts` helper + root `proxy.ts` | session refresh and route guard |
+| `src/lib/supabase/proxy.ts` helper + `src/proxy.ts` | session refresh and route guard |
 | `src/lib/utils.ts` | shadcn `cn()` util |
 | `supabase/migrations/<new>_respondent_feedback_and_option_labels.sql` | Feedback_Migration |
 | `supabase/tests/database/respondent_feedback.test.sql`, `option_labels.test.sql` | new pgTAP |
@@ -197,6 +197,12 @@ Every new key is added to `app-config/copy-text.yaml` **and** to `src/lib/config
 | `share.needs_published` | `"Share links need a published scale."` | Req 11.3 |
 | `share.create_button` | `"Create share link"` | Req 11.1 |
 | `share.create_error` | `"The share link could not be created. Try again."` | Req 11.7 |
+| `share.label_active` | `"Active"` | Req 11.4 |
+| `share.label_inactive` | `"Inactive"` | Req 11.4 |
+| `share.label_use_count` | `"Uses"` | Req 11.4 |
+| `share.label_expires` | `"Expires"` | Req 11.4 |
+| `share.label_max_uses` | `"Max uses"` | Req 11.4 |
+| `share.label_not_set` | `"Not set"` | Req 11.4 |
 | `errors.page_config` | `"This page is not ready: a required setting ({key}) has not been decided yet."` — `template("{key}")` | Req 1.12 |
 
 `dashboard.empty` is "No scales yet." because the earlier draft "You have no scales yet." fails the `you have` diagnostic-term check. `errors.page_config` names the config key the ConfigError reported (placeholder `{key}`).
@@ -233,7 +239,7 @@ Every component names its layer, props, server/client nature and the requirement
 | Component | Props | Server/Client | Serves |
 | --- | --- | --- | --- |
 | `MonoNumber` | `{ value: number \| string; className? }` | Server (presentational) | 2.2, 3.8, 5.5, 8.3, 9.14, 13.5 — renders one metric number in Geist Mono |
-| `TierBadge` | `{ label: string; tier: number }` | Server | 3.1–3.2 — wraps `ui/badge`; label already filled by caller; renders rung number via `MonoNumber` |
+| `TierBadge` | `{ tier: number; before: string; after: string }` | Server | 3.1–3.2 — wraps `ui/badge`; renders before-text, `MonoNumber(tier)`, after-text |
 | `StatusLabel` | `{ label: string; status: "draft"\|"published"\|"archived" }` | Server | 10.2 — colored chip from `ui/badge` |
 | `DisclaimerText` | `{ text: string }` | Server | 3.7, 9.22, 10.6 — renders a passed disclaimer string |
 | `IconLabel` | `{ icon: LucideIcon; label: string }` | Server | 2.3 — lucide icon + text |
@@ -246,16 +252,19 @@ Every component names its layer, props, server/client nature and the requirement
 
 | Component | Props | Server/Client | Serves |
 | --- | --- | --- | --- |
-| `ValidityBadge` | `{ tier: number; label: string }` | Server | 3.1–3.2, 3.9 — Badge-size ladder; throws if `tier` not an integer 0–5 (3.10) |
-| `ValidityLadderFull` | `{ tier: number; rungLabels: Record<0..5,string>; humanGate: string; disclaimer: string }` | Server | 3.1, 3.5–3.8 — Full-size ladder |
-| `RoleToggle` | `{ value: "scientist"\|"business"\|null; onChange; labels: {scientist,business} }` | Client | 4.1–4.2, 4.7 — wraps `ui/radio-group` |
-| `LikertScale` | `{ options: {value:number,label:string}[]; selected: number\|null; onSelect }` | Client | 8.1–8.2, 8.6 — one choice per option, label shown, numeric value submitted |
-| `ProgressBar` | `{ current: number; total: number; label: string }` | Server | 5.5, 8.3, 9.15 — numbers via `MonoNumber`; `label` is already filled by the caller |
-| `CatalogCard` | `{ name; externalLabel?; tier?; sourceType; responseCount; normsTarget; countTemplate; href? }` | Server | 5.2–5.7, 3.11 — shows name, badge or external label, count template |
-| `ShareLinkRow` | `{ url; active; useCount; expiresAt; maxUses }` | Server | 11.4 — one share-link row |
-| `DimensionFeedback` | `{ dimensionName; tier: 1\|2\|3; ownMean?; percentileText?; tierText }` | Server | 9.1, 9.8–9.13 — one dimension section; `tierText` is already filled (`{count}` = Comparison_Count) |
+| `ValidityBadge` | `{ tier: number; label: string; template: string }` | Server | 3.1–3.2, 3.9 — Badge-size ladder. `label` = resolved rung label; `template` = raw `badge.rung_template` ("Rung {rung} of 5 · {label}"). Visible text equals the filled template; the rung number is rendered once, through `MonoNumber`. Throws naming the value for a `tier` outside integers 0–5 (3.10). Helpers in `validity-tier.ts`: `assertValidityTier`, `splitBadgeTemplate` |
+| `ValidityLadderFull` | `{ tier: number; rungLabels: Record<0..5,string>; humanGate: string; disclaimer: string }` | Server | 3.1, 3.5–3.8 — Full-size ladder: rungs 5→1, `aria-current="step"` on the current rung, `humanGate` between rung 4 and rung 3; at tier 0 no listed rung is marked |
+| `TemplateText` | `{ templateName: string; template: string; values: Record<string, ReactNode> }` | Server | 1.4, 13.5 — fills a raw template with React nodes (for example `MonoNumber`); pure `splitTemplate(templateName, template, allowed)` in `template-segments.ts` splits the template into text and placeholder segments and throws naming the template and the placeholder for an unknown or missing one |
+| `RoleToggle` | `{ value: "scientist"\|"business"\|null; onChange(role); labels: {scientist, business}; name?; labelledBy? }` | Client | 4.1–4.2, 4.7 — wraps `ui/radio-group` |
+| `LikertScale` | `{ options: {value:number,label:string}[]; selected: number\|null; onSelect(value:number); labelledBy?; disabled? }` | Client | 8.1–8.2, 8.6 — one choice per option, label shown, numeric value submitted |
+| `ProgressBar` | `{ current: number; total: number; template: string; templateName: string; placeholders: { current: string; total: string } }` | Server | 5.5, 8.3, 9.15 — raw template; item progress uses placeholders `{current:"current", total:"total"}`, the norms bar uses `{current:"count", total:"target"}`; both numbers render through `MonoNumber`; throws if `total <= 0` or `current < 0`; the bar stops at 100% |
+| `CatalogCard` | base `{ name; responseCount; normsTarget; countTemplate; linkToken?: string\|null }` plus either `{ sourceType: "app_built"; tier; tierLabel; badgeTemplate }` or `{ sourceType: "external"; externalLabel }` | Server | 5.2–5.7, 3.11 — name, badge or external label, count template with both numbers via `MonoNumber`; links to `/s/{token}` (URI-encoded) when a token is given |
+| `ShareLinkRow` | `{ url; active; useCount; expiresAt: string\|null; maxUses: number\|null; labels: { active; inactive; useCount; expiresAt; maxUses; notSet } }` | Server | 11.4 — one share-link row; labels come from `share.label_active`, `share.label_inactive`, `share.label_use_count`, `share.label_expires`, `share.label_max_uses`, `share.label_not_set`. `expiresAt` shows as a medium date in UTC, `new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" })`, inside `<time dateTime>` that keeps the stored ISO string; `null` shows `share.label_not_set` |
+| `DimensionFeedback` | either `{ dimensionName; tier: 1; ownMean; tierText }` or `{ dimensionName; tier: 2\|3; percentile; percentileTemplate; comparisonCount; tierTemplate }` | Server | 9.1, 9.8–9.13 — one dimension section. Tier 1 takes the filled `feedback.tier1` text. Tiers 2/3 take raw templates plus numbers; `percentile` and `comparisonCount` render through `MonoNumber` |
 
-`ValidityBadge`/`ValidityLadderFull` receive already-resolved label strings (the page calls `copy()` and builds the rung-label map). `tier` validation (Requirement 3.10) lives here because it is pure and presentational: a value outside integers 0–5 throws an `Error` naming the received value.
+`ValidityBadge`/`ValidityLadderFull` receive resolved rung labels (the page calls `copy()` and builds the rung-label map); `ValidityBadge` additionally receives the raw `badge.rung_template` so the rung number goes through `MonoNumber`. `tier` validation (Requirement 3.10) lives here because it is pure and presentational: a value outside integers 0–5 throws an `Error` naming the received value.
+
+**Molecules take raw copy templates plus numbers** so every metric renders through `MonoNumber`. A caller never passes a filled string that contains a metric number.
 
 #### Organisms (`src/components/organisms/`)
 
@@ -278,10 +287,10 @@ type ResultViewProps = {
   disclaimer: string;                       // copy("respondent.result_disclaimer")
   body:
     | { kind: "scores"; sections: DimensionFeedbackProps[];
-        normsProgress: { count: number; target: number; label: string };
+        normsProgress: { count: number; target: number; template: string };  // raw respondent.norms_progress_template
         share: { url: string; label: string; confirmText: string } | null }
     | { kind: "hidden"; thankYou: string;   // hide_results = true
-        normsProgress: { count: number; target: number; label: string };
+        normsProgress: { count: number; target: number; template: string };
         share: { url: string; label: string; confirmText: string } | null }
     | { kind: "feedback_error"; savedError: string };  // Requirement 9.21: no score, count, bar or share
 };
@@ -354,10 +363,10 @@ export async function createClient() {
 - Uses only `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` through the existing `checkPublicEnv()` (Requirement 6.8). Never imports `admin.ts`.
 - Runs as `anon` with no session and as `authenticated` with a Creator session (Requirement 6.1).
 
-Root `proxy.ts` (v16 name) calls a helper in `src/lib/supabase/proxy.ts` that creates a request-scoped `createServerClient`, calls `supabase.auth.getClaims()` to refresh the token and write cookies on the response, and redirects a signed-out request for `/dashboard/**` or `/generate` to `/sign-in` (Requirement 6.6). `matcher` excludes `_next/static`, `_next/image`, `favicon.ico` and static image files. The proxy does not grant access by itself — RLS is the real gate; it only refreshes the session and short-circuits obvious unauthenticated navigation.
+`src/proxy.ts` (v16 name; next to `src/app`, not at the repository root) calls a helper in `src/lib/supabase/proxy.ts` that creates a request-scoped `createServerClient`, calls `supabase.auth.getClaims()` to refresh the token and write cookies on the response, and redirects a signed-out request for `/dashboard/**` or `/generate` to `/sign-in?next=<path and query>` (Requirement 6.6). In `@supabase/ssr` 0.12.7 the `setAll` callback receives a second `headers` argument; the proxy copies those headers onto its response. `src/lib/supabase/proxy.ts` exports `isProtectedPath`, `signInRedirectUrl`, `SIGN_IN_PATH` and `RETURN_PATH_PARAM` (`"next"`); the Landing_Page (task 11.2) may reuse them. `matcher` excludes `_next/static`, `_next/image`, `favicon.ico` and static image files. The proxy does not grant access by itself — RLS is the real gate; it only refreshes the session and short-circuits obvious unauthenticated navigation.
 
 Sign-up/sign-in/sign-out are **server actions** in `src/app/actions/auth.ts`:
-- `signUp`: `auth.signUp({ email, password, options: { data: { role } } })` — `role` is `scientist` or `business`, stored in user metadata so `handle_new_user` writes `user_profiles.role` (Requirement 6.2). Local `enable_confirmations: false` gives a session immediately; the action then `redirect`s to `/generate` or the dashboard. On failure it returns `{ message: copy("auth.sign_up_error") }` through `useActionState` and stays on `/sign-up` (Requirement 6.10).
+- `signUp`: `auth.signUp({ email, password, options: { data: { role } } })` — `role` is `scientist` or `business`, stored in user metadata so `handle_new_user` writes `user_profiles.role` (Requirement 6.2). Local `enable_confirmations: false` gives a session immediately; the action then `redirect`s to the `next` return path or `/dashboard`. **Return parameter `next`:** the sign-in and sign-up actions accept `next` only if it is a same-site relative path (starts with `/` but not `//`); otherwise they redirect to `/dashboard`. The proxy sends signed-out protected requests to `/sign-in?next=<path and query>`. On failure it returns `{ message: copy("auth.sign_up_error") }` through `useActionState` and stays on `/sign-up` (Requirement 6.10).
 - `signIn`: `auth.signInWithPassword`; on failure returns `{ message: copy("auth.error_generic") }` and stays on `/sign-in` (Requirement 6.5).
 - `signOut`: `auth.signOut`, then `redirect("/")` (Requirement 6.4).
 
@@ -423,7 +432,13 @@ Given `comparisonCount = feedback.comparison_count`, `tier2Min = get("procedure"
 
 Exactly one tier applies for all values (total order on the integer line). The percentile integer comes straight from the Feedback_Function, filled into `result_phrasing.allowed[0]` ("… higher than {percentile}% of respondents so far"); the UI does no rounding or rescaling (Requirement 9.12). The Norms_Progress_Bar label uses `respondent.norms_progress_template` with `{count}` = `total_response_count` (N) and `{target}` = `tier3Min`. At N = `tier3Min` the bar reads full while feedback is still tier 2, because only N − 1 others exist (owner decision).
 
-`buildResultTexts(feedback, tier2Min, tier3Min, templates)` in `src/lib/respondent/` returns `{ tier, tierText, normsLabel }`, taking the raw template strings as input so it stays pure; the page passes the `copy()`-resolved templates in.
+`buildResultTexts(feedback, tier2Min, tier3Min, templates)` in `src/lib/respondent/` keeps returning `{ tier, tierText, normsLabel }`, taking the raw template strings as input so it stays pure.
+
+**How the page uses it with the molecules.** The page reads the raw `feedback.tier2`, `feedback.tier3`, `respondent.norms_progress_template` and the percentile phrasing `result_phrasing.allowed[0]` with `get("copy", …)`, not `copy()`: `CopyKeyPath` covers string-valued keys only, and `copy()` throws on a template that has placeholders but no values. The page uses only `tier` from `buildResultTexts()` to choose the `DimensionFeedback` variant. `tierText` is passed on for tier 1 only (`feedback.tier1`, unfilled). For tiers 2 and 3 the page passes the raw `feedback.tier2` or `feedback.tier3` as `tierTemplate`, `comparison_count` as `comparisonCount`, the raw percentile phrasing as `percentileTemplate` and the integer from `respondent_feedback.percentiles` as `percentile`. `ResultViewProps.normsProgress` carries `count` = Total_Response_Count, `target` = `tier3Min` and the raw `respondent.norms_progress_template`; `ProgressBar` renders it with placeholders `{current:"count", total:"target"}`. `normsLabel` stays in the return value for the pure-function tests (Property 10) and is not rendered by the page.
+
+### Scale-controlled keys
+
+Any map built from scale-controlled keys (item ids, dimension names, option values, `dimension_scores`, `p_scores`, selections, percentiles) is built with `Object.fromEntries` or a `Map` and looked up with `Object.hasOwn`, never with plain object assignment, `in` or bare property access. A scale item id of `"__proto__"` broke `buildAnswers`; that is fixed, and every helper, organism and page that handles these maps follows the same rule.
 
 ## Correctness Properties
 
@@ -646,15 +661,16 @@ With the fixture loaded, the Landing_Page, catalog and respondent flow up to sub
 - **Demo loader (Requirements 12.9, 12.10, 12.13–12.15).** Integration checks run by hand against the local stack and recorded in the task report: a run with an unknown email exits non-zero, names the email, and leaves `scales` and `share_links` row counts unchanged; a run with a valid email inserts the TEST ONLY rows and prints the share token; a second run inserts no duplicate; a run with the container stopped exits non-zero with the message naming `supabase_db_the-constructors`. These are not property tests: they exercise Docker and the database, and behavior does not vary with input beyond these cases.
 - **Gallery (Requirements 13.6, 13.7).** `/dev/components` renders every atom, molecule and organism with sample props labeled "TEST ONLY" in development; in production the route returns `notFound()`. A test asserts the production branch returns not-found and that sample props carry the TEST ONLY marker.
 - **copy-text tests.** The amended `copy-text.test.ts` (Requirement 16) plus the existing `committed-config.test.ts` continue to pass with every owner text and drafted chrome string in place.
+- **Test timeout.** vitest `testTimeout` is 30000 ms because parallel runs starved the property tests.
 - **No watch mode.** `vitest run` and `npx supabase test db` only.
 
 PBT is deliberately **not** used for: the Tailwind theme, shadcn rendering, page layout at 360px (gallery + manual check), the Next.js proxy wiring (example/integration), Supabase auth round-trips (example tests against the local stack), owner-text literals (example), or the demo loader (integration). These have no meaningful "for all inputs" statement.
 
 ## Design decisions and rationale
 
-- **Atoms/molecules receive resolved strings, not keys.** Keeping `copy()` on the server (pages and server organisms) lets atoms stay pure and client-safe, and makes the import-graph boundary enforceable. Alternative (atoms call `copy()`) would pull the server-only helper into client bundles.
+- **Atoms/molecules receive resolved strings or raw templates plus numbers, never keys.** Raw templates with numbers let every metric render through `MonoNumber`. Keeping `copy()` on the server (pages and server organisms) lets atoms stay pure and client-safe, and makes the import-graph boundary enforceable. Alternative (atoms call `copy()`) would pull the server-only helper into client bundles.
 - **Pure helpers for counts and submit arguments.** `buildResultTexts` and `buildSubmitArgs` keep the N versus N − 1 split and the null user agent in one testable place each.
-- **`proxy.ts` not `middleware.ts`.** v16 renames the convention; using the new name avoids a deprecation path and matches the codemod direction.
+- **`src/proxy.ts` not `middleware.ts`.** v16 renames the convention; using the new name avoids a deprecation path and matches the codemod direction. The file sits in `src/` because Next.js reads it only next to the `app` folder.
 - **Feedback via Service_Role_Client, server-only, once.** The function is `service_role`-only by grant; calling it anywhere else is impossible for `anon`/`authenticated`. The single call site keeps the privileged import narrow and testable.
 - **ConfigError surfacing in production.** Because Next strips Server Component error messages, the error view relies on the loader's in-code ConfigError message (which names the key) rather than a copy-text string, so the key is visible even when a copy key is the thing that is unset.
 - **Demo loader through `docker exec` with a bash preflight.** Uses the container's `psql`, needs no host client or credentials, and names the container when it is unreachable (see Local demo data).
