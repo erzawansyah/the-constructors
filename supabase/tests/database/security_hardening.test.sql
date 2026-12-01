@@ -54,7 +54,7 @@ select ok(
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_catalog.pg_proc p
     where p.pronamespace = 'public'::regnamespace and not p.prosecdef),
-  array['enforce_scale_lifecycle', 'ping', 'set_updated_at', 'validate_and_normalize_scale_insert', 'validate_share_link'],
+  array['enforce_pipeline_run_transition', 'enforce_scale_lifecycle', 'ping', 'set_updated_at', 'validate_and_normalize_scale_insert', 'validate_share_link'],
   'the only SECURITY INVOKER functions are the check triggers and ping');
 
 select is(
@@ -78,7 +78,7 @@ select is(
 select is(
   (select array_agg(p.proname::text order by p.proname) from pg_catalog.pg_proc p
     where p.pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute')),
-  array['catalog_list', 'catalog_scale', 'ping', 'resolve_share_link', 'submit_response'],
+  array['answer_interrupt', 'catalog_list', 'catalog_scale', 'ping', 'resolve_share_link', 'submit_response'],
   'authenticated can execute exactly the documented RPCs');
 select is(
   has_function_privilege('service_role', 'public.response_summary(uuid,integer)', 'execute'), true,

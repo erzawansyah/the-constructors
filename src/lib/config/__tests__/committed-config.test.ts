@@ -168,7 +168,7 @@ const COPY_REQUIRED_KEYS = [
 ] as const;
 
 describe("committed config files: parse and schema validation (14.10)", () => {
-  it.each<ConfigFileId>(["procedure", "model", "copy"])(
+  it.each<ConfigFileId>(["procedure", "model", "copy", "runtime"])(
     "%s file parses and validates",
     (fileId) => {
       const text = readCommittedConfigText(fileId);

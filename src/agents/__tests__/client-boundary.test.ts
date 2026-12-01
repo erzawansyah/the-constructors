@@ -26,6 +26,11 @@ const CLIENT_FORBIDDEN: ReadonlySet<string> = new Set([
   "src/lib/supabase/service-role.ts",
   // ui-shell Requirement 13.4: copy() reads the config loader, server only.
   "src/lib/copy/copy.ts",
+  // pipeline-skeleton task 10.1: the worker side runs in plain Node and is
+  // never reachable from a client module.
+  "src/pipeline/traceability.ts",
+  "src/pipeline/claim.ts",
+  "src/pipeline/worker.ts",
 ]);
 
 /** Nodes no module in `src/agents/` may reach (Requirement 15.1). */
@@ -100,7 +105,9 @@ describe("ui-shell client boundary over the whole src tree (13.4, 6.9)", () => {
     expect(violations.map(formatViolation)).toEqual([]);
   });
 
-  it("admin.ts is imported only by the Result_Page server code (the submit action)", () => {
+  // pipeline-skeleton design, "Start_Path and Cancel_Path": Start and Cancel
+  // are server actions that use the Service_Role_Client through admin.ts.
+  it("admin.ts is imported only by server actions under src/app/actions (submit, pipeline-run)", () => {
     const adminPath = "src/lib/supabase/admin.ts";
     expect(files.has(adminPath)).toBe(true);
     const importers = [...files.entries()]
@@ -113,7 +120,10 @@ describe("ui-shell client boundary over the whole src tree (13.4, 6.9)", () => {
       )
       .map(([path]) => path)
       .sort();
-    expect(importers).toEqual(["src/app/actions/submit.ts"]);
+    expect(importers).toEqual([
+      "src/app/actions/pipeline-run.ts",
+      "src/app/actions/submit.ts",
+    ]);
   });
 });
 

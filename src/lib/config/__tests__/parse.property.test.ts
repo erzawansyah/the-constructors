@@ -42,7 +42,12 @@ import {
 
 const SEED = 20260101; // TEST ONLY
 const NUM_RUNS = 100;
-const FILES: readonly ConfigFileId[] = ["procedure", "model", "copy"];
+const FILES: readonly ConfigFileId[] = [
+  "procedure",
+  "model",
+  "copy",
+  "runtime",
+];
 /** In-memory source path used in messages; never read. */
 const FAKE_SOURCE = path.join("virtual", "config.yaml");
 
@@ -208,6 +213,7 @@ const SECTION_TARGETS: Readonly<
   procedure: sectionTargets(CONFIG_FILES.procedure.schema),
   model: sectionTargets(CONFIG_FILES.model.schema),
   copy: sectionTargets(CONFIG_FILES.copy.schema),
+  runtime: sectionTargets(CONFIG_FILES.runtime.schema),
 };
 
 /**

@@ -55,7 +55,7 @@ export function getConfigHash(
   return hashConfigText(text);
 }
 
-/** Hashes of all three config files, keyed by file id. */
+/** Hashes of all config files, keyed by file id. */
 export function getConfigHashes(
   options?: LoadOptions,
 ): Record<ConfigFileId, string> {
@@ -63,5 +63,6 @@ export function getConfigHashes(
     procedure: getConfigHash("procedure", options),
     model: getConfigHash("model", options),
     copy: getConfigHash("copy", options),
+    runtime: getConfigHash("runtime", options),
   };
 }

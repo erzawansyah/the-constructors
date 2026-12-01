@@ -237,7 +237,7 @@ export interface StageImplementation {
   readonly name: StageName;
   readonly inputSchema: z.ZodType;
   readonly outputSchema: z.ZodType;
-  readonly modelKey: StageModelKey | null;   // persona_simulator for simulation, null for structural_screening, else = name
+  readonly modelKey: StageModelKey | null;   // persona_simulator for simulation, null for structural_screening and content_panel, else the Stage_Name
   run(ctx: StageContext): Promise<StageOutcome>;
 }
 ```
@@ -605,7 +605,7 @@ This property checks the model of the protocol, not the database. The real concu
 
 ### Property 9: Config value entries are recorded once and appended only on change
 
-*For all* sequences of config reads for one run (each a key, a file and a value) and any starting list of recorded value entries, `planValueEntries` returns, for each key and file, an entry for the first read when none is recorded, and a further entry for a later read only when its value differs from the latest recorded or planned value for that key and file; applying the planned entries to the recorded list never changes or removes an earlier entry, and re-planning the same reads against the result returns no entries (idempotence).
+*For all* sequences of config reads for one run (each a key, a file and a value) and any starting list of recorded value entries, `planValueEntries` returns, for each key and file, an entry for the first read when none is recorded, and a further entry for a later read only when its value differs from the latest recorded or planned value for that key and file; applying the planned entries to the recorded list never changes or removes an earlier entry, and after the planned entries are applied, re-planning a read whose value equals the latest recorded value for its key and file returns no entry; in particular, re-planning the final read of every key returns no entries. A change followed by a change back stays recorded as separate entries (rule CS-1 is unchanged).
 
 **Validates: Requirements 11.2, 11.3**
 

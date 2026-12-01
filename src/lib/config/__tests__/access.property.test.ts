@@ -39,7 +39,12 @@ import { configFilePath, removeDir, writeConfigDir } from "./fixtures";
 
 const SEED = 20260101; // TEST ONLY
 const NUM_RUNS = 100;
-const FILES: readonly ConfigFileId[] = ["procedure", "model", "copy"];
+const FILES: readonly ConfigFileId[] = [
+  "procedure",
+  "model",
+  "copy",
+  "runtime",
+];
 
 /** In-memory source path used in messages; never read. */
 const FAKE_SOURCE = path.join("virtual", "config.yaml");
@@ -196,28 +201,36 @@ function edgeValuesFor(spec: LeafSpec): unknown[] {
  * are independently null or set, so each run mixes set and unset leaves.
  * Setting one flag list to `[]` keeps the two lists disjoint.
  */
-const arbConfigWithEdgeLeaf = fc.constantFrom(...FILES).chain((file) => {
-  const edgeLeaves = LEAF_TABLE[file].filter(
-    (s) => edgeValuesFor(s).length > 0,
-  );
-  return fc
-    .tuple(
-      arbConfigFor(file),
-      fc
-        .constantFrom(...edgeLeaves)
-        .chain((spec) =>
-          fc
-            .constantFrom(...edgeValuesFor(spec))
-            .map((value) => ({ spec, value })),
-        ),
-    )
-    .map(([config, { spec, value }]) => ({
-      file,
-      config: setAtPath(config, spec.path, value),
-      edgePath: spec.path,
-      edgeValue: value,
-    }));
-});
+// Only files with at least one edge-value leaf take part; the runtime file has
+// positive-only leaves (no 0, [] or free-string leaf), so it is skipped here.
+const FILES_WITH_EDGE_LEAVES = FILES.filter((file) =>
+  LEAF_TABLE[file].some((s) => edgeValuesFor(s).length > 0),
+);
+
+const arbConfigWithEdgeLeaf = fc
+  .constantFrom(...FILES_WITH_EDGE_LEAVES)
+  .chain((file) => {
+    const edgeLeaves = LEAF_TABLE[file].filter(
+      (s) => edgeValuesFor(s).length > 0,
+    );
+    return fc
+      .tuple(
+        arbConfigFor(file),
+        fc
+          .constantFrom(...edgeLeaves)
+          .chain((spec) =>
+            fc
+              .constantFrom(...edgeValuesFor(spec))
+              .map((value) => ({ spec, value })),
+          ),
+      )
+      .map(([config, { spec, value }]) => ({
+        file,
+        config: setAtPath(config, spec.path, value),
+        edgePath: spec.path,
+        edgeValue: value,
+      }));
+  });
 
 /**
  * Checks every leaf of one config against Property 2, given the validated

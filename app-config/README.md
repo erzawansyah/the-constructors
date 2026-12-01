@@ -9,10 +9,26 @@ Runtime configuration for The Constructors. The app reads these files through th
 | `psychometric-procedure.yaml` | The psychometric procedure: item pool size, language-review flag lists, content panel thresholds and rating options, structural screening (`/ega`) fields, simulation parameters, feedback tiers, loop bounds. |
 | `model-config.yaml`           | Model settings per pipeline stage (vendor, model, temperature, token and time limits), the content panel judges, the embedding model, and prompt version strings.                                       |
 | `copy-text.yaml`              | All user-facing text: consent, clinical-construct warnings, validity ladder labels, honesty statements, allowed result phrasing, the business disclaimer, and error message templates for the UI.       |
+| `pipeline-runtime.yaml`       | Pipeline runtime settings: worker timing, stage attempt limits and per-creator run limits. Every value is an owner decision and `null` until set. |
 
 ## `null` means undecided
 
 A value that is `null`, absent or `""` has not been decided by the owner. The files parse and validate with `null` values. Reading a `null` value throws `ConfigError` with `reason: "unset"`, and the message names the full dotted key and says "Owner decision required". The pipeline stops at that point and reports the key. The loader never supplies a default.
+
+## `pipeline-runtime.yaml` keys
+
+All values are owner decisions and `null` until the owner sets them. Reading a `null` key throws `ConfigError` and stops the run. Durations are in seconds. The `graph.*` keys are omitted because the pipeline does not use the Strands Graph.
+
+| Key                                 | Allowed range type                                                       |
+| ----------------------------------- | ------------------------------------------------------------------------ |
+| `worker.poll_interval_seconds`      | positive number                                                          |
+| `worker.heartbeat_interval_seconds` | positive number; must be smaller than `worker.heartbeat_timeout_seconds` |
+| `worker.heartbeat_timeout_seconds`  | positive number                                                          |
+| `worker.shutdown_grace_seconds`     | positive number                                                          |
+| `stages.max_attempts`               | positive integer                                                         |
+| `stages.attempt_timeout_seconds`    | positive number                                                          |
+| `runs.max_active_per_creator`       | positive integer                                                         |
+| `runs.max_request_chars`            | positive integer                                                         |
 
 ## How the owner decides a value
 

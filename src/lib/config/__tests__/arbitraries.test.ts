@@ -29,12 +29,18 @@ import {
 
 const SEED = 20260101; // TEST ONLY
 const NUM_RUNS = 100;
-const FILES: readonly ConfigFileId[] = ["procedure", "model", "copy"];
+const FILES: readonly ConfigFileId[] = [
+  "procedure",
+  "model",
+  "copy",
+  "runtime",
+];
 
 function assertSerialisable(value: unknown, path = "$"): void {
   if (value === undefined) throw new Error(`undefined at ${path}`);
   if (typeof value === "number") {
-    if (!Number.isFinite(value)) throw new Error(`non-finite number at ${path}`);
+    if (!Number.isFinite(value))
+      throw new Error(`non-finite number at ${path}`);
     if (Object.is(value, -0)) throw new Error(`-0 at ${path}`);
     return;
   }
@@ -43,7 +49,8 @@ function assertSerialisable(value: unknown, path = "$"): void {
     return;
   }
   if (typeof value === "object" && value !== null) {
-    for (const [k, v] of Object.entries(value)) assertSerialisable(v, `${path}.${k}`);
+    for (const [k, v] of Object.entries(value))
+      assertSerialisable(v, `${path}.${k}`);
   }
 }
 
@@ -54,19 +61,22 @@ describe("leaf table", () => {
 });
 
 describe("whole-config generators", () => {
-  it.each(FILES)("%s: 100 samples pass the real schema and are serialisable", (file) => {
-    const schema = CONFIG_FILES[file].schema;
-    fc.assert(
-      fc.property(arbConfigFor(file), (config) => {
-        assertSerialisable(config);
-        const result = schema.safeParse(config);
-        if (!result.success) {
-          throw new Error(JSON.stringify(result.error.issues));
-        }
-      }),
-      { numRuns: NUM_RUNS, seed: SEED },
-    );
-  });
+  it.each(FILES)(
+    "%s: 100 samples pass the real schema and are serialisable",
+    (file) => {
+      const schema = CONFIG_FILES[file].schema;
+      fc.assert(
+        fc.property(arbConfigFor(file), (config) => {
+          assertSerialisable(config);
+          const result = schema.safeParse(config);
+          if (!result.success) {
+            throw new Error(JSON.stringify(result.error.issues));
+          }
+        }),
+        { numRuns: NUM_RUNS, seed: SEED },
+      );
+    },
+  );
 
   it.each(FILES)("%s: nulls 'none' sets every nullable leaf", (file) => {
     const schema = CONFIG_FILES[file].schema;
@@ -84,7 +94,10 @@ describe("whole-config generators", () => {
 
   it("mixed mode produces null, absent, empty string and set leaves", () => {
     const seen = { null: false, absent: false, empty: false, set: false };
-    const samples = fc.sample(arbConfigFor("procedure"), { numRuns: NUM_RUNS, seed: SEED });
+    const samples = fc.sample(arbConfigFor("procedure"), {
+      numRuns: NUM_RUNS,
+      seed: SEED,
+    });
     const nullable = LEAF_TABLE.procedure.filter((s) => s.nullable);
     for (const config of samples) {
       for (const spec of nullable) {
@@ -100,30 +113,44 @@ describe("whole-config generators", () => {
 });
 
 describe("value generators match the category rules", () => {
-  it.each(NUMERIC_CATEGORIES)("%s: valid numbers accepted, out-of-range rejected", (category) => {
-    fc.assert(
-      fc.property(arbValidNumber(category), (n) => acceptsNumber(category, n)),
-      { numRuns: NUM_RUNS, seed: SEED },
-    );
-    const invalid = arbOutOfRange(category);
-    if (invalid === undefined) {
-      expect(category).toBe("unboundedNumber");
-      return;
-    }
-    fc.assert(
-      fc.property(invalid, (n) => Number.isFinite(n) && !acceptsNumber(category, n)),
-      { numRuns: NUM_RUNS, seed: SEED },
-    );
-  });
+  it.each(NUMERIC_CATEGORIES)(
+    "%s: valid numbers accepted, out-of-range rejected",
+    (category) => {
+      fc.assert(
+        fc.property(arbValidNumber(category), (n) =>
+          acceptsNumber(category, n),
+        ),
+        { numRuns: NUM_RUNS, seed: SEED },
+      );
+      const invalid = arbOutOfRange(category);
+      if (invalid === undefined) {
+        expect(category).toBe("unboundedNumber");
+        return;
+      }
+      fc.assert(
+        fc.property(
+          invalid,
+          (n) => Number.isFinite(n) && !acceptsNumber(category, n),
+        ),
+        { numRuns: NUM_RUNS, seed: SEED },
+      );
+    },
+  );
 
   it("wrong-type values are non-null and differ from the base type", () => {
     for (const file of FILES) {
       for (const spec of LEAF_TABLE[file]) {
-        for (const v of fc.sample(arbWrongType(spec), { numRuns: 20, seed: SEED })) {
+        for (const v of fc.sample(arbWrongType(spec), {
+          numRuns: 20,
+          seed: SEED,
+        })) {
           expect(v === null || v === "" || v === undefined).toBe(false);
           if (spec.baseType === "number") expect(typeof v).not.toBe("number");
           if (spec.baseType === "string") expect(typeof v).not.toBe("string");
-          if (spec.baseType === "stringArray" || spec.baseType === "objectArray") {
+          if (
+            spec.baseType === "stringArray" ||
+            spec.baseType === "objectArray"
+          ) {
             expect(Array.isArray(v)).toBe(false);
           }
         }

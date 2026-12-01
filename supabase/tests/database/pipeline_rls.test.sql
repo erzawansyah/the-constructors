@@ -34,18 +34,18 @@ select throws_ok(
 select throws_ok(
   $$update public.interrupts set answer = '{"choice":"x"}' where id = '22222222-2222-2222-2222-222222222222'$$,
   '42501', null, 'an answer without answered_at is rejected');
-select lives_ok(
+select throws_ok(
   $$update public.interrupts set answer = '{"choice":"x"}', answered_at = now()
      where id = '22222222-2222-2222-2222-222222222222'$$,
-  'Creator A answers the unanswered interrupt');
+  '42501', null, 'Creator A cannot answer by direct UPDATE (Req 6.15; use answer_interrupt)');
 select is((select answer from public.interrupts where id = '22222222-2222-2222-2222-222222222222'),
-  '{"choice":"x"}'::jsonb, 'the answer is stored');
-select is_empty(
-  $$with u as (update public.interrupts set answer = '{"choice":"y"}', answered_at = now()
-                where id = '22222222-2222-2222-2222-222222222222' returning 1) select * from u$$,
-  'a second answer to an answered interrupt changes no row');
+  null::jsonb, 'the direct UPDATE stored no answer');
+select throws_ok(
+  $$update public.interrupts set answer = '{"choice":"y"}', answered_at = now()
+     where id = '22222222-2222-2222-2222-222222222222'$$,
+  '42501', null, 'a second direct UPDATE of the answer is also denied');
 select is((select answer from public.interrupts where id = '22222222-2222-2222-2222-222222222222'),
-  '{"choice":"x"}'::jsonb, 'the first answer is unchanged');
+  null::jsonb, 'the answer is still unset');
 select throws_ok(
   $$insert into public.dropped_items (run_id, item_ref, stage, reason)
     values ('11111111-1111-1111-1111-111111111111', 'item-2', 'synthetic_stage', 'x')$$,
@@ -60,9 +60,9 @@ select is((select count(*)::int from public.pipeline_runs) + (select count(*)::i
         + (select count(*)::int from public.agent_decisions) + (select count(*)::int from public.dropped_items)
         + (select count(*)::int from public.interrupts), 0,
   'Creator B reads no row of Creator A''s run');
-select is_empty(
-  $$with u as (update public.interrupts set answer = '{"choice":"z"}', answered_at = now() returning 1) select * from u$$,
-  'Creator B cannot answer an interrupt of Creator A');
+select throws_ok(
+  $$update public.interrupts set answer = '{"choice":"z"}', answered_at = now()$$,
+  '42501', null, 'Creator B cannot answer an interrupt of Creator A by direct UPDATE');
 reset role;
 
 select * from finish();

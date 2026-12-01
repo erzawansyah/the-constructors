@@ -1,0 +1,735 @@
+/**
+ * Unit tests for the orchestrator branches (pipeline-skeleton, task 6.7).
+ *
+ * Stages are replaced by fakes with `z.unknown()` schemas, so no copy text is
+ * read. Every config value is TEST ONLY and lives in a temporary copy of the
+ * committed config directory; no committed file is modified.
+ */
+import fs from "node:fs";
+
+import YAML from "yaml";
+import { z } from "zod";
+import { afterAll, afterEach, describe, expect, it } from "vitest";
+
+import { ConfigError } from "@/lib/config/errors";
+import { clearConfigCache } from "@/lib/config/loader";
+import {
+  configFilePath,
+  copyCommittedConfig,
+  removeDir,
+} from "@/lib/config/__tests__/fixtures";
+
+import {
+  runClaimedRun,
+  type AppendConfigSnapshotParams,
+  type ClaimedRun,
+  type EndAttemptParams,
+  type FinishRunParams,
+  type OpenInterruptParams,
+  type StageRunners,
+  type StartAttemptParams,
+  type WriteResult,
+} from "../orchestrator";
+import type {
+  EarlyEndOutcome,
+  StageContext,
+  StageImplementation,
+  StageOutcome,
+} from "../outcomes";
+import { STAGE_ORDER, STAGE_REGISTRY, type StageName } from "../registry";
+import { initialResumeState, type ResumeState } from "../resume-state";
+import { endEarlyVariant } from "../stages/test-variants";
+
+const originals = { ...STAGE_REGISTRY };
+const registry = STAGE_REGISTRY as unknown as Record<
+  StageName,
+  StageImplementation
+>;
+
+const dirs: string[] = [];
+
+afterEach(() => {
+  Object.assign(registry, originals);
+  clearConfigCache();
+  for (const d of dirs.splice(0)) removeDir(d);
+});
+afterAll(() => {
+  Object.assign(registry, originals);
+});
+
+interface ConfigValues {
+  maxAttempts?: number | null;
+  timeoutSeconds?: number | null;
+  panel?: number | null;
+  scientist?: number | null;
+  business?: number | null;
+}
+
+/** Temp config dir with TEST ONLY values (all defaults are TEST ONLY). */
+function makeConfigDir(v: ConfigValues = {}): string {
+  const pick = <T>(x: T | undefined, d: T): T => (x === undefined ? d : x);
+  const dir = copyCommittedConfig();
+  dirs.push(dir);
+  const edit = (
+    file: "procedure" | "runtime",
+    sets: Array<[string[], number | null]>,
+  ) => {
+    const p = configFilePath(dir, file);
+    const doc = YAML.parseDocument(fs.readFileSync(p, "utf8"));
+    for (const [keyPath, value] of sets) doc.setIn(keyPath, value);
+    fs.writeFileSync(p, String(doc), "utf8");
+  };
+  edit("procedure", [
+    [["content_panel", "max_revision_rounds"], pick(v.panel, 2)],
+    [["rewrite", "max_rounds_scientist"], pick(v.scientist, 2)],
+    [["rewrite", "max_rounds_business"], pick(v.business, 2)],
+  ]);
+  edit("runtime", [
+    [["stages", "max_attempts"], pick(v.maxAttempts, 3)],
+    [["stages", "attempt_timeout_seconds"], pick(v.timeoutSeconds, 60)],
+  ]);
+  return dir;
+}
+
+type Behaviour = (ctx: StageContext, call: number) => Promise<StageOutcome>;
+
+/** Installs fake stages; `overrides` replaces the behaviour of single slots. */
+function installFakes(
+  overrides: Partial<Record<StageName, Behaviour>> = {},
+): Record<StageName, number> {
+  const calls = {} as Record<StageName, number>;
+  for (const name of STAGE_ORDER) {
+    calls[name] = 0;
+    registry[name] = {
+      name,
+      inputSchema: z.unknown(),
+      outputSchema: z.unknown(),
+      modelKey: null,
+      async run(ctx) {
+        calls[name] += 1;
+        const fn = overrides[name];
+        return fn ? fn(ctx, calls[name]) : { kind: "completed", output: {} };
+      },
+    };
+  }
+  return calls;
+}
+
+interface Rec {
+  log: string[];
+  starts: StartAttemptParams[];
+  ends: EndAttemptParams[];
+  finishes: FinishRunParams[];
+  interrupts: OpenInterruptParams[];
+  snapshots: AppendConfigSnapshotParams[];
+  deps: StageRunners;
+}
+
+function recorder(
+  opts: {
+    lost?: string;
+    cancel?: (callIndex: number) => boolean;
+  } = {},
+): Rec {
+  const r = {
+    log: [] as string[],
+    starts: [] as StartAttemptParams[],
+    ends: [] as EndAttemptParams[],
+    finishes: [] as FinishRunParams[],
+    interrupts: [] as OpenInterruptParams[],
+    snapshots: [] as AppendConfigSnapshotParams[],
+  } as Rec;
+  let n = 0;
+  let cancelCalls = 0;
+  const write = (name: string): WriteResult => {
+    r.log.push(name);
+    return opts.lost === name ? "lost_run" : "applied";
+  };
+  r.deps = {
+    async startAttempt(p) {
+      r.starts.push(p);
+      if (write("startAttempt") === "lost_run") return { result: "lost_run" };
+      return { result: "applied", attemptId: `attempt-${n++}` };
+    },
+    async endAttempt(p) {
+      r.ends.push(p);
+      return write("endAttempt");
+    },
+    async openInterrupt(p) {
+      r.interrupts.push(p);
+      return write("openInterrupt");
+    },
+    async abandonRun() {
+      return write("abandonRun");
+    },
+    async finishRun(p) {
+      r.finishes.push(p);
+      return write("finishRun");
+    },
+    async appendConfigSnapshot(p) {
+      r.snapshots.push(p);
+      return write("appendConfigSnapshot");
+    },
+    async heartbeat() {
+      return "applied";
+    },
+    async readCancelRequested() {
+      r.log.push("readCancelRequested");
+      return opts.cancel ? opts.cancel(cancelCalls++) : false;
+    },
+  };
+  return r;
+}
+
+function makeRun(
+  dir: string,
+  patch: Partial<ClaimedRun> = {},
+  role: "scientist" | "business" = "scientist",
+): ClaimedRun {
+  return {
+    runId: "TEST ONLY run",
+    creatorRole: role,
+    resumeState: initialResumeState("TEST ONLY request", role),
+    pendingInterrupt: null,
+    attemptHistory: [],
+    recordedValues: [],
+    claimHashes: null,
+    configOptions: { configDir: dir },
+    ...patch,
+  };
+}
+
+function resumeAt(stage: StageName, patch: Partial<ResumeState> = {}) {
+  return {
+    ...initialResumeState("TEST ONLY request", "scientist"),
+    nextStage: stage,
+    stageInput: {},
+    ...patch,
+  } as ResumeState;
+}
+
+async function go(
+  run: ClaimedRun,
+  rec: Rec,
+  signal: AbortSignal = new AbortController().signal,
+) {
+  clearConfigCache();
+  await runClaimedRun(run, rec.deps, signal);
+}
+
+const SECRET_MESSAGE = "TEST ONLY raw message 7f3a";
+
+function expectNoLeak(reason: unknown) {
+  const text = JSON.stringify(reason);
+  expect(text).not.toContain(SECRET_MESSAGE);
+  expect(text).not.toMatch(/\bat\s+\S+\s+\(|\.ts:\d+|\.js:\d+|node_modules/);
+  expect(text).not.toContain("Error:");
+}
+
+describe("config errors", () => {
+  it("a ConfigError from a stage fails the run without retry", async () => {
+    const calls = installFakes({
+      literature: async () => {
+        throw new ConfigError(
+          "content_panel.i_cvi_threshold",
+          "unset",
+          `${SECRET_MESSAGE} unset`,
+          "C:\\some\\dir\\psychometric-procedure.yaml",
+        );
+      },
+    });
+    const rec = recorder();
+    const run = makeRun(makeConfigDir(), {
+      resumeState: resumeAt("literature"),
+    });
+    await go(run, rec);
+
+    expect(calls.literature).toBe(1);
+    expect(rec.starts).toHaveLength(1);
+    expect(rec.ends).toHaveLength(0);
+    expect(rec.finishes).toHaveLength(1);
+    const f = rec.finishes[0];
+    expect(f.status).toBe("failed");
+    expect(f.attemptStatus).toBe("failed");
+    expect(f.failureReason).toEqual({
+      code: "config_error",
+      copy_key: "pipeline_run.failed_config",
+      stage: "literature",
+      config_file: "psychometric-procedure.yaml",
+      config_key: "content_panel.i_cvi_threshold",
+    });
+    expectNoLeak(f.failureReason);
+  });
+
+  it("a null stages.max_attempts fails with ConfigError naming the key and bare file", async () => {
+    installFakes();
+    const rec = recorder();
+    const run = makeRun(makeConfigDir({ maxAttempts: null }));
+    await go(run, rec);
+
+    expect(rec.starts).toHaveLength(0);
+    expect(rec.finishes).toHaveLength(1);
+    expect(rec.finishes[0].status).toBe("failed");
+    expect(rec.finishes[0].failureReason).toEqual({
+      code: "config_error",
+      copy_key: "pipeline_run.failed_config",
+      stage: "interviewer",
+      config_file: "pipeline-runtime.yaml",
+      config_key: "stages.max_attempts",
+    });
+  });
+
+  const boundCases: Array<
+    [
+      string,
+      ConfigValues,
+      StageName,
+      "panel_revision" | "too_few_items",
+      "scientist" | "business",
+      string,
+    ]
+  > = [
+    [
+      "panel",
+      { panel: null },
+      "content_panel",
+      "panel_revision",
+      "scientist",
+      "content_panel.max_revision_rounds",
+    ],
+    [
+      "scientist rewrite",
+      { scientist: null },
+      "structural_screening",
+      "too_few_items",
+      "scientist",
+      "rewrite.max_rounds_scientist",
+    ],
+    [
+      "business rewrite",
+      { business: null },
+      "simulation",
+      "too_few_items",
+      "business",
+      "rewrite.max_rounds_business",
+    ],
+  ];
+
+  it.each(boundCases)(
+    "a null Loop_Bound (%s) fails with ConfigError",
+    async (_label, values, stage, reason, role, key) => {
+      installFakes({ [stage]: async () => ({ kind: "loop_back", reason }) });
+      const rec = recorder();
+      const run = makeRun(
+        makeConfigDir(values),
+        { resumeState: resumeAt(stage) },
+        role,
+      );
+      await go(run, rec);
+
+      expect(rec.finishes).toHaveLength(1);
+      expect(rec.finishes[0].status).toBe("failed");
+      expect(rec.finishes[0].failureReason).toEqual({
+        code: "config_error",
+        copy_key: "pipeline_run.failed_config",
+        stage,
+        config_file: "psychometric-procedure.yaml",
+        config_key: key,
+      });
+      expect(rec.ends.filter((e) => e.status === "looped_back")).toHaveLength(
+        0,
+      );
+    },
+  );
+});
+
+describe("retries and timeout", () => {
+  it("retries a Retryable_Error up to max_attempts, then attempts_exhausted", async () => {
+    const calls = installFakes({
+      literature: async () => {
+        throw new Error(SECRET_MESSAGE);
+      },
+    });
+    const rec = recorder();
+    const run = makeRun(makeConfigDir({ maxAttempts: 3 }), {
+      resumeState: resumeAt("literature"),
+    });
+    await go(run, rec);
+
+    expect(calls.literature).toBe(3);
+    expect(rec.starts.map((s) => s.attempt)).toEqual([1, 2, 3]);
+    expect(rec.ends.filter((e) => e.status === "failed")).toHaveLength(3);
+    expect(rec.finishes).toHaveLength(1);
+    expect(rec.finishes[0].status).toBe("failed");
+    expect(rec.finishes[0].failureReason).toEqual({
+      code: "attempts_exhausted",
+      copy_key: "pipeline_run.failed_attempts",
+      stage: "literature",
+    });
+    expectNoLeak(rec.finishes[0].failureReason);
+  });
+
+  it("a stage over the timeout fails as retryable naming the stage and key", async () => {
+    installFakes({
+      literature: () => new Promise<StageOutcome>(() => {}),
+    });
+    const rec = recorder();
+    const run = makeRun(
+      makeConfigDir({ maxAttempts: 1, timeoutSeconds: 0.01 }),
+      {
+        resumeState: resumeAt("literature"),
+      },
+    );
+    await go(run, rec);
+
+    expect(rec.ends).toHaveLength(1);
+    expect(rec.ends[0].status).toBe("failed");
+    expect(rec.ends[0].errorMessage).toContain("literature");
+    expect(rec.ends[0].errorMessage).toContain(
+      "stages.attempt_timeout_seconds",
+    );
+    expect(rec.finishes[0].failureReason?.code).toBe("attempts_exhausted");
+    expect(rec.finishes[0].failureReason?.stage).toBe("literature");
+  });
+});
+
+describe("early end", () => {
+  it("end_early finishes succeeded with the outcome and starts no later slot", async () => {
+    installFakes();
+    const outcome: EarlyEndOutcome = {
+      code: "TEST ONLY code",
+      stage: "language_reviewer",
+      basis: { note: "TEST ONLY" },
+    };
+    registry.language_reviewer = endEarlyVariant(
+      registry.language_reviewer,
+      outcome,
+    );
+    const rec = recorder();
+    await go(makeRun(makeConfigDir()), rec);
+
+    expect(rec.starts.map((s) => s.stage)).toEqual([
+      "interviewer",
+      "literature",
+      "item_writer",
+      "language_reviewer",
+    ]);
+    expect(rec.finishes).toHaveLength(1);
+    expect(rec.finishes[0].status).toBe("succeeded");
+    expect(rec.finishes[0].attemptStatus).toBe("ended_early");
+    expect(rec.finishes[0].earlyEndOutcome).toEqual(outcome);
+    expect(rec.finishes[0].failureReason).toBeNull();
+  });
+});
+
+describe("invalid loop_back", () => {
+  const bad: Array<[string, StageName, unknown]> = [
+    [
+      "from interviewer",
+      "interviewer",
+      { kind: "loop_back", reason: "too_few_items" },
+    ],
+    [
+      "from item_writer",
+      "item_writer",
+      { kind: "loop_back", reason: "too_few_items" },
+    ],
+    ["with no reason", "structural_screening", { kind: "loop_back" }],
+    [
+      "with an unknown reason",
+      "structural_screening",
+      { kind: "loop_back", reason: "TEST ONLY unknown" },
+    ],
+    [
+      "panel_revision from structural_screening",
+      "structural_screening",
+      { kind: "loop_back", reason: "panel_revision" },
+    ],
+    [
+      "panel_revision from simulation",
+      "simulation",
+      { kind: "loop_back", reason: "panel_revision" },
+    ],
+  ];
+
+  it.each(bad)("%s fails with unexpected_error", async (_l, stage, outcome) => {
+    installFakes({ [stage]: async () => outcome as StageOutcome });
+    const rec = recorder();
+    const run = makeRun(makeConfigDir(), { resumeState: resumeAt(stage) });
+    await go(run, rec);
+
+    expect(rec.ends.filter((e) => e.status === "looped_back")).toHaveLength(0);
+    expect(rec.finishes).toHaveLength(1);
+    expect(rec.finishes[0].status).toBe("failed");
+    expect(rec.finishes[0].failureReason).toEqual({
+      code: "unexpected_error",
+      copy_key: "pipeline_run.failed_generic",
+      stage,
+    });
+    expectNoLeak(rec.finishes[0].failureReason);
+  });
+});
+
+describe("cancel", () => {
+  it("a Cancel_Request at the first boundary after Claim gives cancelled, no attempt", async () => {
+    installFakes();
+    const rec = recorder({ cancel: () => true });
+    await go(makeRun(makeConfigDir()), rec);
+
+    expect(rec.starts).toHaveLength(0);
+    expect(rec.finishes).toHaveLength(1);
+    expect(rec.finishes[0].status).toBe("cancelled");
+    expect(rec.finishes[0].attemptId).toBeNull();
+  });
+
+  it("a Cancel_Request at a later Stage_Boundary gives cancelled with no new attempt", async () => {
+    installFakes();
+    const rec = recorder({ cancel: (i) => i >= 2 });
+    await go(makeRun(makeConfigDir()), rec);
+
+    expect(rec.starts.map((s) => s.stage)).toEqual([
+      "interviewer",
+      "literature",
+    ]);
+    expect(rec.finishes).toHaveLength(1);
+    expect(rec.finishes[0].status).toBe("cancelled");
+    expect(rec.log.at(-1)).toBe("finishRun");
+  });
+});
+
+describe("lost_run", () => {
+  const cases: Array<
+    [
+      string,
+      (dir: string) => ClaimedRun,
+      Partial<Record<StageName, Behaviour>>,
+      boolean,
+    ]
+  > = [
+    [
+      "appendConfigSnapshot",
+      (d) => makeRun(d, { claimHashes: { a: "TEST ONLY hash" } }),
+      {},
+      false,
+    ],
+    ["startAttempt", (d) => makeRun(d), {}, false],
+    ["endAttempt", (d) => makeRun(d), {}, false],
+    [
+      "openInterrupt",
+      (d) => makeRun(d),
+      {
+        interviewer: async () => ({
+          kind: "ask",
+          question: "TEST ONLY?",
+          options: null,
+        }),
+      },
+      false,
+    ],
+    [
+      "finishRun",
+      (d) => makeRun(d, { resumeState: resumeAt("reporter") }),
+      {},
+      false,
+    ],
+    ["abandonRun", (d) => makeRun(d), {}, true],
+  ];
+
+  it.each(cases)(
+    "lost_run from %s stops with no further call",
+    async (name, mk, ov, aborted) => {
+      installFakes(ov);
+      const rec = recorder({ lost: name });
+      const ac = new AbortController();
+      if (aborted) ac.abort();
+      await go(mk(makeConfigDir()), rec, ac.signal);
+
+      expect(rec.log.at(-1)).toBe(name);
+      expect(rec.log.filter((x) => x === name)).toHaveLength(1);
+      expect(rec.finishes).toHaveLength(name === "finishRun" ? 1 : 0);
+    },
+  );
+});
+
+describe("failure_reason", () => {
+  it("never contains a stack trace or the raw error message", async () => {
+    installFakes({
+      literature: async () => {
+        const e = new Error(SECRET_MESSAGE);
+        e.stack = `Error: ${SECRET_MESSAGE}\n    at fake (C:/x/y.ts:1:1)`;
+        throw e;
+      },
+      item_writer: async () => ({ kind: "loop_back", reason: "too_few_items" }),
+    });
+    // Retry exhaustion path
+    const rec = recorder();
+    await go(
+      makeRun(makeConfigDir({ maxAttempts: 1 }), {
+        resumeState: resumeAt("literature"),
+      }),
+      rec,
+    );
+    expectNoLeak(rec.finishes[0].failureReason);
+
+    // unexpected_error path (invalid loop_back)
+    const rec2 = recorder();
+    await go(
+      makeRun(makeConfigDir(), { resumeState: resumeAt("item_writer") }),
+      rec2,
+    );
+    expect(rec2.finishes[0].failureReason?.code).toBe("unexpected_error");
+    expectNoLeak(rec2.finishes[0].failureReason);
+  });
+});
+
+describe("resume after an ask", () => {
+  it("reruns only the asking slot, with the answer", async () => {
+    const answers: unknown[] = [];
+    installFakes({
+      interviewer: async (ctx) => {
+        if (ctx.answer === undefined) {
+          return { kind: "ask", question: "TEST ONLY?", options: ["yes"] };
+        }
+        answers.push(ctx.answer);
+        return { kind: "completed", output: {} };
+      },
+    });
+    const rec = recorder();
+    const run = makeRun(makeConfigDir(), {
+      resumeState: resumeAt("interviewer", {
+        pendingInterruptId: "11111111-1111-4111-8111-111111111111",
+      }),
+      pendingInterrupt: {
+        id: "11111111-1111-4111-8111-111111111111",
+        options: ["yes"],
+        answer: "yes",
+      },
+      attemptHistory: [{ stage: "interviewer", loopRound: 0, status: "asked" }],
+    });
+    await go(run, rec);
+
+    expect(answers).toEqual(["yes"]);
+    expect(rec.starts[0]).toMatchObject({ stage: "interviewer", attempt: 2 });
+    expect(rec.starts.map((s) => s.stage)).toEqual([...STAGE_ORDER]);
+    expect(rec.finishes[0].status).toBe("succeeded");
+  });
+});
+
+describe("loop_back attempt records", () => {
+  const cases: Array<["panel_revision" | "too_few_items", StageName]> = [
+    ["panel_revision", "content_panel"],
+    ["too_few_items", "structural_screening"],
+  ];
+
+  it.each(cases)(
+    "a %s loop under the bound ends the attempt looped_back with that reason",
+    async (reason, stage) => {
+      installFakes({
+        [stage]: async (_c: StageContext, call: number) =>
+          call === 1
+            ? { kind: "loop_back", reason }
+            : { kind: "completed", output: {} },
+      });
+      const rec = recorder();
+      await go(makeRun(makeConfigDir({ panel: 1, scientist: 1 })), rec);
+
+      const looped = rec.ends.filter((e) => e.status === "looped_back");
+      expect(looped).toHaveLength(1);
+      expect(looped[0].loopReason).toBe(reason);
+      expect(looped[0].resumeState?.nextStage).toBe("item_writer");
+      for (const e of rec.ends) {
+        if (e.status !== "looped_back") expect(e.loopReason).toBeNull();
+      }
+      expect(rec.finishes[0].status).toBe("succeeded");
+      expect(rec.finishes[0].attemptStatus).toBe("succeeded");
+    },
+  );
+
+  it("failed endAttempt calls carry no Loop_Reason", async () => {
+    installFakes({
+      literature: async (_c, call) => {
+        if (call === 1) throw new Error(SECRET_MESSAGE);
+        return { kind: "completed", output: {} };
+      },
+    });
+    const rec = recorder();
+    await go(makeRun(makeConfigDir()), rec);
+    const failed = rec.ends.filter((e) => e.status === "failed");
+    expect(failed).toHaveLength(1);
+    expect(failed[0].loopReason).toBeNull();
+  });
+});
+
+describe("config snapshot (rule CS-1)", () => {
+  const HASHES = { "pipeline-runtime.yaml": "TEST ONLY hash" };
+  const keysOf = (r: Rec) =>
+    r.snapshots.flatMap((s) => s.valueEntries.map((v) => v.key));
+
+  it("appends the hash entry at the claim and each read value once", async () => {
+    installFakes();
+    const rec = recorder();
+    await go(makeRun(makeConfigDir(), { claimHashes: HASHES }), rec);
+
+    const hashEntries = rec.snapshots.flatMap((s) =>
+      s.hashEntry ? [s.hashEntry] : [],
+    );
+    expect(hashEntries).toHaveLength(1);
+    expect(hashEntries[0].hashes).toEqual(HASHES);
+    const keys = keysOf(rec);
+    expect(keys.filter((k) => k === "stages.max_attempts")).toHaveLength(1);
+    expect(
+      keys.filter((k) => k === "stages.attempt_timeout_seconds"),
+    ).toHaveLength(1);
+    expect(rec.snapshots[0].valueEntries).toHaveLength(0);
+  });
+
+  it("appends nothing when there is no hash and the values are already recorded", async () => {
+    installFakes();
+    const rec = recorder();
+    const at = "2026-01-01T00:00:00.000Z"; // TEST ONLY
+    await go(
+      makeRun(makeConfigDir({ maxAttempts: 3, timeoutSeconds: 60 }), {
+        recordedValues: [
+          {
+            at,
+            key: "stages.max_attempts",
+            file: "pipeline-runtime.yaml",
+            value: 3,
+          },
+          {
+            at,
+            key: "stages.attempt_timeout_seconds",
+            file: "pipeline-runtime.yaml",
+            value: 60,
+          },
+        ],
+      }),
+      rec,
+    );
+    expect(rec.snapshots).toHaveLength(0);
+  });
+
+  it("records a value that differs from the latest recorded one", async () => {
+    installFakes();
+    const rec = recorder();
+    await go(
+      makeRun(makeConfigDir({ maxAttempts: 3, timeoutSeconds: 60 }), {
+        claimHashes: HASHES,
+        recordedValues: [
+          {
+            at: "2026-01-01T00:00:00.000Z",
+            key: "stages.max_attempts",
+            file: "pipeline-runtime.yaml",
+            value: 99,
+          },
+        ],
+      }),
+      rec,
+    );
+    const entries = rec.snapshots.flatMap((s) => s.valueEntries);
+    const max = entries.filter((e) => e.key === "stages.max_attempts");
+    expect(max).toHaveLength(1);
+    expect(max[0].value).toBe(3);
+    expect(max[0].file).toBe("pipeline-runtime.yaml");
+  });
+});

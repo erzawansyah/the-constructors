@@ -353,6 +353,59 @@ const COPY_LEAVES = table([
     "errors.page_config",
     { category: "template", requiredPlaceholders: ["{key}"] },
   ],
+  [
+    "pipeline_run.start_refused_active_limit",
+    { category: "template", requiredPlaceholders: ["{limit}"] },
+  ],
+  [
+    "pipeline_run.start_refused_too_long",
+    { category: "template", requiredPlaceholders: ["{limit}"] },
+  ],
+  ["pipeline_run.start_error", "text"],
+  ["pipeline_run.cancel_confirmed", "text"],
+  ["pipeline_run.cancel_refused", "text"],
+  ["pipeline_run.answer_refused_invalid_option", "text"],
+  ["pipeline_run.answer_refused_not_awaiting", "text"],
+  ["pipeline_run.failed_generic", "text"],
+  ["pipeline_run.failed_stale", "text"],
+  [
+    "pipeline_run.failed_attempts",
+    { category: "template", requiredPlaceholders: ["{stage}"] },
+  ],
+  [
+    "pipeline_run.failed_config",
+    { category: "template", requiredPlaceholders: ["{key}"] },
+  ],
+  ["pipeline_run.status_queued", "text"],
+  ["pipeline_run.status_running", "text"],
+  ["pipeline_run.status_awaiting_input", "text"],
+  ["pipeline_run.status_succeeded", "text"],
+  ["pipeline_run.status_failed", "text"],
+  ["pipeline_run.status_cancelled", "text"],
+  ["pipeline_run.stub_question", "text"],
+  ["pipeline_run.stub_question_option_continue", "text"],
+  ["pipeline_run.stub_run_notice", "openText"],
+  ["pipeline_run.early_end_existing_scale", "openText"],
+  ["stage_names.interviewer", "text"],
+  ["stage_names.literature", "text"],
+  ["stage_names.item_writer", "text"],
+  ["stage_names.language_reviewer", "text"],
+  ["stage_names.content_panel", "text"],
+  ["stage_names.structural_screening", "text"],
+  ["stage_names.simulation", "text"],
+  ["stage_names.reporter", "text"],
+]);
+
+/** Leaves of `pipeline-runtime.yaml`, in schema shape order (runtimeSchema). */
+const RUNTIME_LEAVES = table([
+  ["worker.poll_interval_seconds", "positiveNumber"],
+  ["worker.heartbeat_interval_seconds", "positiveNumber"],
+  ["worker.heartbeat_timeout_seconds", "positiveNumber"],
+  ["worker.shutdown_grace_seconds", "positiveNumber"],
+  ["stages.max_attempts", "positiveInt"],
+  ["stages.attempt_timeout_seconds", "positiveNumber"],
+  ["runs.max_active_per_creator", "positiveInt"],
+  ["runs.max_request_chars", "positiveInt"],
 ]);
 
 /** Leaf table per config file, in schema shape order. */
@@ -361,6 +414,7 @@ export const LEAF_TABLE: Readonly<Record<ConfigFileId, readonly LeafSpec[]>> =
     procedure: PROCEDURE_LEAVES,
     model: MODEL_LEAVES,
     copy: COPY_LEAVES,
+    runtime: RUNTIME_LEAVES,
   });
 
 /** Every leaf path of a config file, in schema shape order. */
@@ -909,7 +963,7 @@ export function arbAnyConfig(
   options: ConfigArbOptions = {},
 ): fc.Arbitrary<{ file: ConfigFileId; config: Record<string, unknown> }> {
   return fc.oneof(
-    ...(["procedure", "model", "copy"] as const).map((file) =>
+    ...(["procedure", "model", "copy", "runtime"] as const).map((file) =>
       arbConfigFor(file, options).map((config) => ({ file, config })),
     ),
   );

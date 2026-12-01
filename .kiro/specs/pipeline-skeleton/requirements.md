@@ -76,7 +76,7 @@ No requirement in this document sets a threshold, loop bound, interval, timeout,
 - **Stage_Slot**: one position in the Stage_Order, identified by its Stage_Name.
 - **Stage_Name**: the identifier of a Stage_Slot: `interviewer`, `literature`, `item_writer`, `language_reviewer`, `content_panel`, `structural_screening`, `simulation`, `reporter`. Stage_Names follow the section names of `app-config/psychometric-procedure.yaml`; each has a display name under `stage_names.*` in `app-config/copy-text.yaml`.
 - **Stage_Name_Key**: the Copy_Key `stage_names.<Stage_Name>` that holds the display name of one Stage_Slot.
-- **Stage_Model_Key**: the key under `stages` in `app-config/model-config.yaml` that a Stage_Implementation names for its model calls. `simulation` names `persona_simulator`; `structural_screening` names no Stage_Model_Key.
+- **Stage_Model_Key**: the key under `stages` in `app-config/model-config.yaml` that a Stage_Implementation names for its model calls. `simulation` names `persona_simulator`; `structural_screening` and `content_panel` name no Stage_Model_Key; every other Stage_Slot names the key equal to its Stage_Name.
 - **Stage_Order**: the single ordered list of the eight Stage_Slots, in the order of the Stage_Name list above.
 - **Stage_Registry**: the one module that defines the Stage_Order and maps each Stage_Slot to the Stage_Implementation that runs it.
 - **Stage_Implementation**: the code run for a Stage_Slot. In this spec every Stage_Implementation is a Stub_Stage.
@@ -160,7 +160,7 @@ No requirement in this document sets a threshold, loop bound, interval, timeout,
 
 1. THE Stage_Registry SHALL define the Stage_Order as the eight Stage_Slots `interviewer`, `literature`, `item_writer`, `language_reviewer`, `content_panel`, `structural_screening`, `simulation`, `reporter`, in this order.
 2. THE Stage_Registry SHALL be the only place in code that lists the Stage_Order.
-3. THE Stage_Registry SHALL name each Stage_Slot after its section in `app-config/psychometric-procedure.yaml` and its Stage_Name_Key under `stage_names` in `app-config/copy-text.yaml`, and SHALL record for each Stage_Slot the Stage_Model_Key its Stage_Implementation uses: `persona_simulator` for `simulation`, none for `structural_screening`, and the key equal to the Stage_Name for every other Stage_Slot.
+3. THE Stage_Registry SHALL name each Stage_Slot after its section in `app-config/psychometric-procedure.yaml` and its Stage_Name_Key under `stage_names` in `app-config/copy-text.yaml`, and SHALL record for each Stage_Slot the Stage_Model_Key its Stage_Implementation uses: `persona_simulator` for `simulation`, none for `structural_screening` and `content_panel`, and the key equal to the Stage_Name for every other Stage_Slot.
 4. THE Stage_Registry SHALL map each Stage_Slot to exactly one Stage_Implementation with its Stage_Input_Schema and Stage_Output_Schema.
 5. WHEN a Stage_Attempt returns `completed`, THE Worker SHALL start the next Stage_Slot in the Stage_Order with that output as input, except as Requirements 7 and 8 define.
 6. WHEN the `reporter` Stage_Attempt returns `completed`, THE Worker SHALL set the Run_Status to `succeeded`.

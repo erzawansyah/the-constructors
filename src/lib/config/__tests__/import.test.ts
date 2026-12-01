@@ -156,7 +156,12 @@ describe("importing @/lib/config", () => {
     const api = await importFresh();
     const files = api.CONFIG_FILES as Record<string, Record<string, unknown>>;
     expect(Object.isFrozen(files)).toBe(true);
-    expect(Object.keys(files).sort()).toEqual(["copy", "model", "procedure"]);
+    expect(Object.keys(files).sort()).toEqual([
+      "copy",
+      "model",
+      "procedure",
+      "runtime",
+    ]);
     for (const [id, entry] of Object.entries(files)) {
       expect(Object.isFrozen(entry), `CONFIG_FILES.${id} is frozen`).toBe(true);
       expect(typeof entry.fileName).toBe("string");
