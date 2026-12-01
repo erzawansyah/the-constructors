@@ -1,0 +1,49 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+
+export type ConsentScreenProps = {
+  title: string;
+  /** Already filled with the `{data_policy}` text by the page. */
+  body: string;
+  agreeLabel: string;
+  declineLabel: string;
+  /** Shown after decline; nothing is submitted (Requirement 7.6). */
+  declineClosing: string;
+  /** Called on agree; the page then shows the first item (Requirement 7.7). */
+  onAgree: () => void;
+};
+
+/** Informed-consent screen (Requirements 7.3, 7.6, 7.7). */
+export function ConsentScreen({
+  title,
+  body,
+  agreeLabel,
+  declineLabel,
+  declineClosing,
+  onAgree,
+}: ConsentScreenProps) {
+  const [declined, setDeclined] = useState(false);
+  if (declined) {
+    return (
+      <p data-slot="consent-declined" role="status">
+        {declineClosing}
+      </p>
+    );
+  }
+  return (
+    <section data-slot="consent-screen" className="flex flex-col gap-4">
+      <h1 className="text-2xl font-semibold">{title}</h1>
+      <p className="leading-relaxed">{body}</p>
+      <div className="flex flex-wrap gap-3">
+        <Button type="button" onClick={onAgree}>
+          {agreeLabel}
+        </Button>
+        <Button type="button" variant="outline" onClick={() => setDeclined(true)}>
+          {declineLabel}
+        </Button>
+      </div>
+    </section>
+  );
+}

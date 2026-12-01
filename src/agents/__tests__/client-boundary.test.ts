@@ -24,6 +24,8 @@ const CLIENT_FORBIDDEN: ReadonlySet<string> = new Set([
   "src/agents/trace/supabase-sink.ts",
   "src/lib/supabase/admin.ts",
   "src/lib/supabase/service-role.ts",
+  // ui-shell Requirement 13.4: copy() reads the config loader, server only.
+  "src/lib/copy/copy.ts",
 ]);
 
 /** Nodes no module in `src/agents/` may reach (Requirement 15.1). */
@@ -40,7 +42,10 @@ function collectSources(dir: string, out: Map<string, string>): void {
       collectSources(join(dir, entry.name), out);
     } else if (/\.(ts|tsx)$/.test(entry.name)) {
       const path = join(dir, entry.name);
-      out.set(relative(ROOT, path).split("\\").join("/"), readFileSync(path, "utf8"));
+      out.set(
+        relative(ROOT, path).split("\\").join("/"),
+        readFileSync(path, "utf8"),
+      );
     }
   }
 }
@@ -57,7 +62,9 @@ describe("client boundary on the real tree", () => {
   it("scans a non-empty file list", () => {
     expect(files.size).toBeGreaterThan(0);
     const clients = findClientModules(files);
-    console.info(`client-boundary: scanned ${files.size} files, ${clients.length} client modules`);
+    console.info(
+      `client-boundary: scanned ${files.size} files, ${clients.length} client modules`,
+    );
   });
 
   it('no "use client" module reaches the server-side modules (15.4)', () => {
@@ -67,17 +74,58 @@ describe("client boundary on the real tree", () => {
   });
 
   it("no module in src/agents/ reaches server-only, admin.ts or service-role.ts (15.1)", () => {
-    const agentFiles = [...files.keys()].filter((p) => p.startsWith("src/agents/")).sort();
+    const agentFiles = [...files.keys()]
+      .filter((p) => p.startsWith("src/agents/"))
+      .sort();
     const violations = findViolations(files, agentFiles, AGENTS_FORBIDDEN);
     expect(violations.map(formatViolation)).toEqual([]);
   });
 });
 
+describe("ui-shell client boundary over the whole src tree (13.4, 6.9)", () => {
+  const files = loadSrc();
+
+  it('no "use client" module (.ts or .tsx) reaches copy(), any src/agents module, admin.ts or service-role.ts', () => {
+    const forbidden = new Set<string>([
+      "src/lib/copy/copy.ts",
+      "src/lib/supabase/admin.ts",
+      "src/lib/supabase/service-role.ts",
+      ...[...files.keys()].filter((p) => p.startsWith("src/agents/")),
+    ]);
+    const violations = findViolations(
+      files,
+      findClientModules(files),
+      forbidden,
+    );
+    expect(violations.map(formatViolation)).toEqual([]);
+  });
+
+  it("admin.ts is imported only by the Result_Page server code (the submit action)", () => {
+    const adminPath = "src/lib/supabase/admin.ts";
+    expect(files.has(adminPath)).toBe(true);
+    const importers = [...files.entries()]
+      .filter(
+        ([path, source]) =>
+          path !== adminPath &&
+          extractSpecifiers(source).some(
+            (s) => resolveSpecifier(s, path, files) === adminPath,
+          ),
+      )
+      .map(([path]) => path)
+      .sort();
+    expect(importers).toEqual(["src/app/actions/submit.ts"]);
+  });
+});
+
 describe("import graph functions", () => {
   it("detects the directive after comments and blank lines, in either quote style", () => {
-    expect(hasUseClientDirective('"use client";\nexport const a = 1;')).toBe(true);
+    expect(hasUseClientDirective('"use client";\nexport const a = 1;')).toBe(
+      true,
+    );
     expect(hasUseClientDirective("// c\n\n/* b */\n'use client'\n")).toBe(true);
-    expect(hasUseClientDirective('import x from "y";\n"use client";')).toBe(false);
+    expect(hasUseClientDirective('import x from "y";\n"use client";')).toBe(
+      false,
+    );
     expect(hasUseClientDirective("export const a = 1;")).toBe(false);
   });
 
@@ -103,23 +151,47 @@ describe("import graph functions", () => {
       ["src/a/y/index.tsx", ""],
     ]);
     expect(resolveSpecifier("./x", "src/a/main.ts", files)).toBe("src/a/x.ts");
-    expect(resolveSpecifier("./y", "src/a/main.ts", files)).toBe("src/a/y/index.tsx");
-    expect(resolveSpecifier("@/a/x", "src/app/p.tsx", files)).toBe("src/a/x.ts");
-    expect(resolveSpecifier("../a/x", "src/app/p.tsx", files)).toBe("src/a/x.ts");
-    expect(resolveSpecifier("server-only", "src/a/main.ts", files)).toBe("server-only");
+    expect(resolveSpecifier("./y", "src/a/main.ts", files)).toBe(
+      "src/a/y/index.tsx",
+    );
+    expect(resolveSpecifier("@/a/x", "src/app/p.tsx", files)).toBe(
+      "src/a/x.ts",
+    );
+    expect(resolveSpecifier("../a/x", "src/app/p.tsx", files)).toBe(
+      "src/a/x.ts",
+    );
+    expect(resolveSpecifier("server-only", "src/a/main.ts", files)).toBe(
+      "server-only",
+    );
   });
 });
 
 describe("failure path on an in-memory graph with a known violation", () => {
   const files: FileMap = new Map([
-    ["src/app/widget.tsx", '"use client";\nimport { helper } from "@/lib/helper";\n'],
-    ["src/lib/helper.ts", 'import { build } from "../agents/models/factory";\nexport const helper = build;\n'],
-    ["src/agents/models/factory.ts", 'import "server-only";\nexport const build = 1;\n'],
-    ["src/app/server-page.tsx", 'import { build } from "@/agents/models/factory";\n'],
+    [
+      "src/app/widget.tsx",
+      '"use client";\nimport { helper } from "@/lib/helper";\n',
+    ],
+    [
+      "src/lib/helper.ts",
+      'import { build } from "../agents/models/factory";\nexport const helper = build;\n',
+    ],
+    [
+      "src/agents/models/factory.ts",
+      'import "server-only";\nexport const build = 1;\n',
+    ],
+    [
+      "src/app/server-page.tsx",
+      'import { build } from "@/agents/models/factory";\n',
+    ],
   ]);
 
   it("reports the import chain from the client module to the forbidden file", () => {
-    const violations = findViolations(files, findClientModules(files), CLIENT_FORBIDDEN);
+    const violations = findViolations(
+      files,
+      findClientModules(files),
+      CLIENT_FORBIDDEN,
+    );
     expect(violations).toHaveLength(1);
     expect(violations[0].chain).toEqual([
       "src/app/widget.tsx",
@@ -129,8 +201,14 @@ describe("failure path on an in-memory graph with a known violation", () => {
   });
 
   it("reports a module in src/agents/ that reaches server-only", () => {
-    const violations = findViolations(files, ["src/agents/models/factory.ts"], AGENTS_FORBIDDEN);
-    expect(violations.map(formatViolation)).toEqual(["src/agents/models/factory.ts -> server-only"]);
+    const violations = findViolations(
+      files,
+      ["src/agents/models/factory.ts"],
+      AGENTS_FORBIDDEN,
+    );
+    expect(violations.map(formatViolation)).toEqual([
+      "src/agents/models/factory.ts -> server-only",
+    ]);
   });
 
   it("does not flag a server module that is not reachable from a client module", () => {
@@ -140,6 +218,8 @@ describe("failure path on an in-memory graph with a known violation", () => {
       ["src/app/server-page.tsx", 'import "@/agents/models/factory";\n'],
       ["src/agents/models/factory.ts", "export const build = 1;\n"],
     ]);
-    expect(findViolations(clean, findClientModules(clean), CLIENT_FORBIDDEN)).toEqual([]);
+    expect(
+      findViolations(clean, findClientModules(clean), CLIENT_FORBIDDEN),
+    ).toEqual([]);
   });
 });

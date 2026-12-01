@@ -1,0 +1,122 @@
+"use client";
+
+import { useState } from "react";
+import { SubmitButton } from "@/components/atoms/SubmitButton";
+import { LikertScale } from "@/components/molecules/LikertScale";
+import { RoleToggle, type CreatorRole } from "@/components/molecules/RoleToggle";
+import { AuthForm, type AuthFormState } from "@/components/organisms/AuthForm";
+import { ConsentScreen } from "@/components/organisms/ConsentScreen";
+import { ItemRunner, type SubmitOutcome } from "@/components/organisms/ItemRunner";
+import { MeasureBox } from "@/components/organisms/MeasureBox";
+import { RespondentFlow } from "@/components/organisms/RespondentFlow";
+import {
+  ShareLinkManager,
+  type ShareCreateState,
+} from "@/components/organisms/ShareLinkManager";
+import {
+  authLabels,
+  consent,
+  likertOptions,
+  measureBox,
+  roleLabels,
+  runner,
+  shareLinkItems,
+  shareLinkRowLabels,
+} from "./samples";
+
+async function sampleAuthAction(): Promise<AuthFormState> {
+  return { error: "TEST ONLY auth error" };
+}
+
+async function sampleShareAction(): Promise<ShareCreateState> {
+  return { status: "error" };
+}
+
+async function sampleSubmitAction(): Promise<SubmitOutcome> {
+  return { status: "ok", result: <p>TEST ONLY result page</p> };
+}
+
+const runnerProps = {
+  ...runner,
+  items: [...runner.items],
+  responseFormat: { options: likertOptions.map((option) => ({ ...option })) },
+  submitAction: sampleSubmitAction,
+};
+
+/** Gallery entries that need state or function props, so they live in a client module. */
+export function GalleryInteractive() {
+  const [role, setRole] = useState<CreatorRole | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
+
+  return (
+    <>
+      <GalleryBlock title="SubmitButton (atom)">
+        <div className="flex flex-wrap gap-2">
+          <SubmitButton label="TEST ONLY submit" pending={false} />
+          <SubmitButton label="TEST ONLY submitting" pending />
+        </div>
+      </GalleryBlock>
+      <GalleryBlock title="RoleToggle (molecule)">
+        <RoleToggle value={role} onChange={setRole} labels={roleLabels} name="role" />
+      </GalleryBlock>
+      <GalleryBlock title="LikertScale (molecule)">
+        <LikertScale options={likertOptions} selected={selected} onSelect={setSelected} />
+      </GalleryBlock>
+      <GalleryBlock title="MeasureBox (organism)">
+        <MeasureBox
+          {...measureBox}
+          roleLabels={roleLabels}
+          action={async () => {}}
+        />
+      </GalleryBlock>
+      <GalleryBlock title="AuthForm sign-in (organism)">
+        <AuthForm mode="sign-in" labels={authLabels} action={sampleAuthAction} />
+      </GalleryBlock>
+      <GalleryBlock title="AuthForm sign-up (organism)">
+        <AuthForm mode="sign-up" labels={authLabels} action={sampleAuthAction} presetRole="scientist" />
+      </GalleryBlock>
+      <GalleryBlock title="ConsentScreen (organism)">
+        <ConsentScreen {...consent} onAgree={() => {}} />
+      </GalleryBlock>
+      <GalleryBlock title="ItemRunner (organism)">
+        <ItemRunner {...runnerProps} />
+      </GalleryBlock>
+      <GalleryBlock title="RespondentFlow (organism)">
+        <RespondentFlow consent={consent} runner={runnerProps} />
+      </GalleryBlock>
+      <GalleryBlock title="ShareLinkManager published (organism)">
+        <ShareLinkManager
+          scaleId="TEST ONLY scale 2"
+          published
+          links={shareLinkItems}
+          createAction={sampleShareAction}
+          needsPublishedText="TEST ONLY needs published"
+          createLabel="TEST ONLY create link"
+          errorText="TEST ONLY create error"
+          rowLabels={shareLinkRowLabels}
+        />
+      </GalleryBlock>
+      <GalleryBlock title="ShareLinkManager draft (organism)">
+        <ShareLinkManager
+          scaleId="TEST ONLY scale 1"
+          published={false}
+          links={[]}
+          createAction={sampleShareAction}
+          needsPublishedText="TEST ONLY needs published"
+          createLabel="TEST ONLY create link"
+          errorText="TEST ONLY create error"
+          rowLabels={shareLinkRowLabels}
+        />
+      </GalleryBlock>
+    </>
+  );
+}
+
+function GalleryBlock({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex min-w-0 flex-col gap-2 rounded-lg border p-4">
+      <h2 className="font-mono text-xs text-muted-foreground">{title}</h2>
+      {children}
+    </section>
+  );
+}

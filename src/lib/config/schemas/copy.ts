@@ -1,14 +1,16 @@
 /**
  * zod schema for `app-config/copy-text.yaml` (design "app-config/copy-text.yaml").
  *
- * The three open-question texts (consent body, clinical warning body, business
- * redirect message) are owner decisions (PRD §14 #6) and accept a Null_Value
- * through `emptyToNull`. Every other text is a required non-empty string.
+ * The two open-question texts (clinical warning body, business redirect
+ * message) are owner decisions (PRD §14 #6) and accept a Null_Value through
+ * `emptyToNull`. Every other text is a required non-empty string; the consent
+ * body is owner-written (ui-shell spec) and is a required template.
  *
- * Refinements (Requirement 7.11):
+ * Refinements (Requirement 7.11; ui-shell Requirement 1.14):
  * - every `placeholders` entry matches `^\{[a-z_]+\}$`;
- * - `errors.config_null` contains `{key}`;
- * - `errors.config_invalid` contains `{key}` and `{reason}`.
+ * - `errors.config_null` and `errors.page_config` contain `{key}`;
+ * - `errors.config_invalid` contains `{key}` and `{reason}`;
+ * - each `template(...)` field contains the placeholders it lists.
  *
  * Every section is a `z.strictObject`, so unknown keys are rejected
  * (Requirement 8.4).
@@ -49,10 +51,15 @@ function template(...required: readonly string[]) {
 export const copySchema = z.strictObject({
   informed_consent: z.strictObject({
     title: text(),
-    body: openText(),
+    body: template("{data_policy}"),
     agree_button: text(),
     decline_button: text(),
     placeholders: placeholderList(),
+  }),
+  consent: z.strictObject({
+    data_policy_research: text(),
+    data_policy_private: text(),
+    decline_closing: text(),
   }),
   clinical_warning: z.strictObject({
     scientist: z.strictObject({
@@ -70,12 +77,18 @@ export const copySchema = z.strictObject({
     }),
   }),
   validity_ladder: z.strictObject({
+    draft: text(),
     content_screening: text(),
     structural_screening: text(),
     technical_rehearsal: text(),
     human_data: text(),
     norms: text(),
+    human_gate: text(),
   }),
+  badge: z.strictObject({
+    rung_template: template("{rung}", "{label}"),
+  }),
+  screening_draft_disclaimer: text(),
   labels: z.strictObject({
     llm_content_screening: text(),
     structural_screening: text(),
@@ -91,9 +104,72 @@ export const copySchema = z.strictObject({
       .min(1, { error: "must be a list with at least one phrasing" }),
   }),
   business_disclaimer: text(),
+  measure: z.strictObject({
+    heading: text(),
+    role_scientist: text(),
+    role_business: text(),
+    generate_button: text(),
+    validation_empty: text(),
+  }),
+  pipeline_pending: z.strictObject({
+    body: text(),
+  }),
+  auth: z.strictObject({
+    email_label: text(),
+    password_label: text(),
+    sign_in_button: text(),
+    sign_up_button: text(),
+    sign_out_button: text(),
+    error_generic: text(),
+    sign_up_error: text(),
+  }),
+  catalog: z.strictObject({
+    external_label: text(),
+    empty: text(),
+    error: text(),
+    response_count_template: template("{count}", "{target}"),
+  }),
+  respondent: z.strictObject({
+    unavailable: text(),
+    progress_template: template("{current}", "{total}"),
+    next_button: text(),
+    back_button: text(),
+    submit_button: text(),
+    submit_error: text(),
+    result_disclaimer: text(),
+    thank_you: text(),
+    saved_error: text(),
+    norms_progress_template: template("{count}", "{target}"),
+    share_label: text(),
+    share_confirm: text(),
+  }),
+  feedback: z.strictObject({
+    tier1: text(),
+    tier2: template("{count}"),
+    tier3: template("{count}"),
+  }),
+  dashboard: z.strictObject({
+    status_draft: text(),
+    status_published: text(),
+    status_archived: text(),
+    empty: text(),
+    not_found: text(),
+  }),
+  share: z.strictObject({
+    needs_published: text(),
+    create_button: text(),
+    create_error: text(),
+    label_active: text(),
+    label_inactive: text(),
+    label_use_count: text(),
+    label_expires: text(),
+    label_max_uses: text(),
+    label_not_set: text(),
+  }),
   errors: z.strictObject({
     config_null: template("{key}"),
     config_invalid: template("{key}", "{reason}"),
+    page_config: template("{key}"),
   }),
 });
 

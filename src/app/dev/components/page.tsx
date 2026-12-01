@@ -1,0 +1,167 @@
+import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
+import { Info } from "lucide-react";
+import { DisclaimerText } from "@/components/atoms/DisclaimerText";
+import { FieldError } from "@/components/atoms/FieldError";
+import { IconLabel } from "@/components/atoms/IconLabel";
+import { MonoNumber } from "@/components/atoms/MonoNumber";
+import { StatusLabel } from "@/components/atoms/StatusLabel";
+import { TierBadge } from "@/components/atoms/TierBadge";
+import { CatalogCard } from "@/components/molecules/CatalogCard";
+import { DimensionFeedback } from "@/components/molecules/DimensionFeedback";
+import { ProgressBar } from "@/components/molecules/ProgressBar";
+import { ShareLinkRow } from "@/components/molecules/ShareLinkRow";
+import { TemplateText } from "@/components/molecules/TemplateText";
+import { ValidityBadge } from "@/components/molecules/ValidityBadge";
+import { ValidityLadderFull } from "@/components/molecules/ValidityLadderFull";
+import { CatalogSection } from "@/components/organisms/CatalogSection";
+import { DashboardList } from "@/components/organisms/DashboardList";
+import { ResultView } from "@/components/organisms/ResultView";
+import { ScaleDetail } from "@/components/organisms/ScaleDetail";
+import { ShareButton } from "@/components/organisms/ShareButton";
+import { PageShell } from "@/components/templates/PageShell";
+import { GalleryInteractive } from "./GalleryInteractive";
+import {
+  atomSamples,
+  catalogCards,
+  catalogEmptyText,
+  catalogErrorText,
+  countTemplate,
+  dashboardList,
+  dimensionFeedbacks,
+  emptyDashboardList,
+  progressTemplate,
+  resultViews,
+  rungLabels,
+  scaleDetail,
+  shareControl,
+  shareLinkRows,
+  validity,
+} from "./samples";
+
+function Block({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex min-w-0 flex-col gap-2 rounded-lg border p-4">
+      <h2 className="font-mono text-xs text-muted-foreground">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+/**
+ * Component_Gallery (Requirements 13.6, 13.7): development only. Every sample
+ * prop is marked TEST ONLY and none comes from copy-text.yaml.
+ */
+export default function ComponentGalleryPage() {
+  if (process.env.NODE_ENV === "production") {
+    notFound();
+  }
+
+  return (
+    <PageShell>
+      <div className="flex min-w-0 flex-col gap-6">
+        <h1 className="text-xl font-medium">Component gallery (TEST ONLY sample props)</h1>
+
+        <h2 className="text-lg font-medium">Atoms</h2>
+        <Block title="DisclaimerText">
+          <DisclaimerText text={atomSamples.disclaimer} />
+        </Block>
+        <Block title="FieldError">
+          <FieldError message={atomSamples.fieldError} />
+        </Block>
+        <Block title="IconLabel">
+          <IconLabel icon={Info} label={atomSamples.iconLabel} />
+        </Block>
+        <Block title="MonoNumber">
+          <MonoNumber value={atomSamples.monoNumber} />
+        </Block>
+        <Block title="StatusLabel">
+          <div className="flex flex-wrap gap-2">
+            <StatusLabel status="draft" label={atomSamples.status.draft} />
+            <StatusLabel status="published" label={atomSamples.status.published} />
+            <StatusLabel status="archived" label={atomSamples.status.archived} />
+          </div>
+        </Block>
+        <Block title="TierBadge">
+          <TierBadge tier={3} before={atomSamples.tierBefore} after={atomSamples.tierAfter} />
+        </Block>
+
+        <h2 className="text-lg font-medium">Molecules</h2>
+        <Block title="ValidityBadge">
+          <ValidityBadge tier={validity.tier} label={validity.label} template={validity.template} />
+        </Block>
+        <Block title="ValidityLadderFull">
+          <ValidityLadderFull
+            tier={validity.tier}
+            rungLabels={rungLabels}
+            humanGate={validity.humanGate}
+            disclaimer={validity.disclaimer}
+          />
+        </Block>
+        <Block title="CatalogCard">
+          {catalogCards.map((card) => (
+            <CatalogCard key={card.name} {...card} />
+          ))}
+        </Block>
+        <Block title="DimensionFeedback">
+          {dimensionFeedbacks.map((feedback) => (
+            <DimensionFeedback key={feedback.dimensionName} {...feedback} />
+          ))}
+        </Block>
+        <Block title="ProgressBar">
+          <ProgressBar
+            current={2}
+            total={5}
+            template={progressTemplate}
+            templateName="TEST ONLY progress template"
+            placeholders={{ current: "current", total: "total" }}
+          />
+        </Block>
+        <Block title="ShareLinkRow">
+          {shareLinkRows.map((row) => (
+            <ShareLinkRow key={row.url} {...row} />
+          ))}
+        </Block>
+        <Block title="TemplateText">
+          <p>
+            <TemplateText
+              templateName="TEST ONLY template"
+              template={countTemplate}
+              values={{ count: <MonoNumber value={7} />, target: <MonoNumber value={100} /> }}
+            />
+          </p>
+        </Block>
+
+        <h2 className="text-lg font-medium">Organisms</h2>
+        <Block title="CatalogSection (cards)">
+          <CatalogSection cards={catalogCards} emptyText={catalogEmptyText} />
+        </Block>
+        <Block title="CatalogSection (empty)">
+          <CatalogSection cards={[]} emptyText={catalogEmptyText} />
+        </Block>
+        <Block title="CatalogSection (error)">
+          <CatalogSection cards={[]} emptyText={catalogEmptyText} error errorText={catalogErrorText} />
+        </Block>
+        <Block title="DashboardList">
+          <DashboardList {...dashboardList} />
+        </Block>
+        <Block title="DashboardList (empty)">
+          <DashboardList {...emptyDashboardList} />
+        </Block>
+        <Block title="ScaleDetail">
+          <ScaleDetail {...scaleDetail} />
+        </Block>
+        <Block title="ShareButton">
+          <ShareButton {...shareControl} />
+        </Block>
+        {resultViews.map((view) => (
+          <Block key={view.body.kind} title={`ResultView (${view.body.kind})`}>
+            <ResultView {...view} />
+          </Block>
+        ))}
+
+        <GalleryInteractive />
+      </div>
+    </PageShell>
+  );
+}

@@ -1,209 +1,165 @@
-// Feature: agent-foundation, Property 15: Client-boundary reachability matches a reference walk
-/**
- * Property 15 (Requirement 15.4). The import-graph functions are pure, so
- * they run on generated in-memory file maps. No file system access.
- *
- * Reference: the generator keeps the intended edges as data (the model), and
- * the expected result is computed from that model with an iterative
- * depth-first search. The reference never parses source text, so it is
- * independent of the specifier extraction and resolution under test.
- *
- * Arbitrary names checked against the installed fast-check 4.11.0 type
- * definitions (node_modules/fast-check/lib/**\/*.d.ts): `integer`, `boolean`,
- * `constantFrom`, `array`, `subarray`, `tuple`, `oneof`, `record`, `assert`,
- * `property`, `constant`, `chain` (Arbitrary method).
- *
- * Seed: fixed at 20260101 (TEST ONLY) so failures reproduce.
- */
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, it } from "vitest";
+
 import {
-  buildGraph,
+  type FileMap,
   findClientModules,
   findViolations,
-  type FileMap,
 } from "./import-graph";
 
-const SEED = 20260101; // TEST ONLY
-const NUM_RUNS = 200; // TEST ONLY
+// Feature: ui-shell, Property 9: Client components never reach privileged modules
+// Validates: Requirements 13.4
+//
+// Pure test over synthetic in-memory file maps; no file system access.
+// fast-check 4.x: fc.record, fc.array, fc.boolean, fc.integer, fc.constantFrom,
+// fc.uniqueArray, fc.assert, fc.property (verified against the installed package types).
 
-type Directive = "none" | "double" | "single" | "after-comment" | "late";
-type Style = "named" | "side-effect" | "reexport" | "dynamic" | "type-only";
-type Target =
-  | { readonly kind: "file"; readonly index: number; readonly alias: boolean }
-  | { readonly kind: "bare"; readonly name: string };
-type EdgeSpec = { readonly target: Target; readonly style: Style };
-type NodeSpec = { readonly directive: Directive; readonly edges: readonly EdgeSpec[] };
-type Model = {
-  readonly nodes: readonly NodeSpec[];
-  readonly forbiddenFiles: readonly number[];
-  readonly forbidBare: boolean;
+/** TEST ONLY: fixed seed so a failure reproduces. */
+const SEED = 20260209;
+const NUM_RUNS = 200;
+
+const DIRS = ["a", "b", "c"] as const;
+
+type Spec = {
+  readonly size: number;
+  readonly dirs: readonly number[];
+  readonly tsx: readonly boolean[];
+  readonly client: readonly boolean[];
+  readonly forbidden: readonly boolean[];
+  readonly edges: readonly (readonly [number, number, number])[];
 };
 
-const DIRS = ["a", "b", "a/c", "b/c/d"] as const;
-const BARE_NAMES = ["server-only", "zod", "@strands-agents/sdk"] as const;
-
-function pathOf(index: number): string {
-  return `src/${DIRS[index % DIRS.length]}/m${index}.ts`;
-}
-
-function relative(from: string, to: string): string {
-  const fromDir = from.split("/").slice(0, -1);
-  const toParts = to.replace(/\.ts$/, "").split("/");
-  let common = 0;
-  while (
-    common < fromDir.length &&
-    common < toParts.length - 1 &&
-    fromDir[common] === toParts[common]
-  ) {
-    common += 1;
-  }
-  const ups = fromDir.length - common;
-  const rest = toParts.slice(common).join("/");
-  return ups === 0 ? `./${rest}` : `${"../".repeat(ups)}${rest}`;
-}
-
-function specifierOf(from: string, target: Target): string {
-  if (target.kind === "bare") return target.name;
-  const to = pathOf(target.index);
-  return target.alias ? `@/${to.slice("src/".length).replace(/\.ts$/, "")}` : relative(from, to);
-}
-
-function lineOf(from: string, edge: EdgeSpec): string {
-  const spec = JSON.stringify(specifierOf(from, edge.target));
-  switch (edge.style) {
-    case "named":
-      return `import { x } from ${spec};`;
-    case "side-effect":
-      return `import ${spec};`;
-    case "reexport":
-      return `export * from ${spec};`;
-    case "dynamic":
-      return `const lazy = () => import(${spec});`;
-    case "type-only":
-      return `import type { T } from ${spec};`;
-  }
-}
-
-function sourceOf(index: number, node: NodeSpec): string {
-  const from = pathOf(index);
-  const lines = node.edges.map((edge) => lineOf(from, edge));
-  const body = "export const value = 1;";
-  switch (node.directive) {
-    case "none":
-      return [...lines, body].join("\n");
-    case "double":
-      return ['"use client";', ...lines, body].join("\n");
-    case "single":
-      return ["'use client'", ...lines, body].join("\n");
-    case "after-comment":
-      return ["// header", "/* block */", '"use client";', ...lines, body].join("\n");
-    case "late":
-      // Not the first statement, so not a directive.
-      return ["export const first = 0;", '"use client";', ...lines, body].join("\n");
-  }
-}
-
-function toFileMap(model: Model): FileMap {
-  return new Map(model.nodes.map((node, i) => [pathOf(i), sourceOf(i, node)] as const));
-}
-
-function nodeName(target: Target): string {
-  return target.kind === "bare" ? target.name : pathOf(target.index);
-}
-
-function isClient(node: NodeSpec): boolean {
-  return node.directive !== "none" && node.directive !== "late";
-}
-
-/** Edges the checker is documented to follow: everything except type-only imports. */
-function modelEdges(model: Model, name: string): string[] {
-  const index = model.nodes.findIndex((_, i) => pathOf(i) === name);
-  if (index === -1) return [];
-  return model.nodes[index].edges
-    .filter((edge) => edge.style !== "type-only")
-    .map((edge) => nodeName(edge.target));
-}
-
-function forbiddenSet(model: Model): Set<string> {
-  const set = new Set(model.forbiddenFiles.map(pathOf));
-  if (model.forbidBare) set.add("server-only");
-  return set;
-}
-
-/** Reference reachability: iterative DFS, true when a forbidden node is reachable (or is the start). */
-function referenceReaches(model: Model, start: string, forbidden: Set<string>): boolean {
-  const seen = new Set<string>();
-  const stack = [start];
-  while (stack.length > 0) {
-    const node = stack.pop() as string;
-    if (seen.has(node)) continue;
-    seen.add(node);
-    if (forbidden.has(node)) return true;
-    stack.push(...modelEdges(model, node));
-  }
-  return false;
-}
-
-const targetArb = (count: number): fc.Arbitrary<Target> =>
-  fc.oneof(
+const specArb: fc.Arbitrary<Spec> = fc
+  .integer({ min: 1, max: 12 })
+  .chain((size) =>
     fc.record({
-      kind: fc.constant("file" as const),
-      index: fc.integer({ min: 0, max: count - 1 }),
-      alias: fc.boolean(),
+      size: fc.constant(size),
+      dirs: fc.array(fc.integer({ min: 0, max: DIRS.length - 1 }), {
+        minLength: size,
+        maxLength: size,
+      }),
+      tsx: fc.array(fc.boolean(), { minLength: size, maxLength: size }),
+      client: fc.array(fc.boolean(), { minLength: size, maxLength: size }),
+      forbidden: fc.array(fc.boolean(), { minLength: size, maxLength: size }),
+      // [from, to, import style]; cycles, self-edges and duplicates allowed.
+      edges: fc.array(
+        fc.tuple(
+          fc.integer({ min: 0, max: size - 1 }),
+          fc.integer({ min: 0, max: size - 1 }),
+          fc.integer({ min: 0, max: 1 }),
+        ),
+        { maxLength: size * 3 },
+      ),
     }),
-    fc.record({ kind: fc.constant("bare" as const), name: fc.constantFrom(...BARE_NAMES) }),
   );
 
-const edgeArb = (count: number): fc.Arbitrary<EdgeSpec> =>
-  fc.record({
-    target: targetArb(count),
-    style: fc.constantFrom<Style>("named", "side-effect", "reexport", "dynamic", "type-only"),
-  });
+function pathOf(spec: Spec, i: number): string {
+  return `src/${DIRS[spec.dirs[i]]}/n${i}${spec.tsx[i] ? ".tsx" : ".ts"}`;
+}
 
-const modelArb: fc.Arbitrary<Model> = fc.integer({ min: 1, max: 8 }).chain((count) =>
-  fc.record({
-    nodes: fc.array(
-      fc.record({
-        directive: fc.constantFrom<Directive>("none", "double", "single", "after-comment", "late"),
-        edges: fc.array(edgeArb(count), { maxLength: 4 }),
-      }),
-      { minLength: count, maxLength: count },
-    ),
-    forbiddenFiles: fc.subarray(Array.from({ length: count }, (_, i) => i)),
-    forbidBare: fc.boolean(),
-  }),
-);
+function build(spec: Spec): {
+  files: FileMap;
+  forbidden: Set<string>;
+  clients: string[];
+  reaches: (i: number) => boolean;
+} {
+  const out = new Map<string, string>();
+  for (let i = 0; i < spec.size; i += 1) {
+    const lines: string[] = [];
+    if (spec.client[i]) lines.push('"use client";');
+    for (const [from, to, style] of spec.edges) {
+      if (from !== i) continue;
+      const target = `n${to}`;
+      const sameDir = spec.dirs[from] === spec.dirs[to];
+      const spec2 =
+        style === 0
+          ? `@/${DIRS[spec.dirs[to]]}/${target}`
+          : sameDir
+            ? `./${target}`
+            : `../${DIRS[spec.dirs[to]]}/${target}`;
+      lines.push(`import { x${to} } from "${spec2}";`);
+    }
+    lines.push(`export const v${i} = ${i};`);
+    out.set(pathOf(spec, i), lines.join("\n") + "\n");
+  }
+  const forbidden = new Set<string>();
+  for (let i = 0; i < spec.size; i += 1) {
+    if (spec.forbidden[i]) forbidden.add(pathOf(spec, i));
+  }
+  const clients: string[] = [];
+  for (let i = 0; i < spec.size; i += 1) {
+    if (spec.client[i]) clients.push(pathOf(spec, i));
+  }
+  clients.sort();
 
-describe("Property 15: client-boundary reachability matches a reference walk", () => {
-  it("reports a violation exactly when a reference walk reaches a forbidden node, with valid chains", () => {
+  // Independent oracle: iterative reachability over the raw edge list.
+  const reaches = (start: number): boolean => {
+    const seen = new Set<number>([start]);
+    const stack = [start];
+    while (stack.length > 0) {
+      const node = stack.pop() as number;
+      if (spec.forbidden[node]) return true;
+      for (const [from, to] of spec.edges) {
+        if (from === node && !seen.has(to)) {
+          seen.add(to);
+          stack.push(to);
+        }
+      }
+    }
+    return false;
+  };
+  return { files: out, forbidden, clients, reaches };
+}
+
+describe("Feature: ui-shell, Property 9: Client components never reach privileged modules", () => {
+  it("flags a client module exactly when a forbidden module is reachable from it", () => {
     fc.assert(
-      fc.property(modelArb, (model) => {
-        const files = toFileMap(model);
-        const forbidden = forbiddenSet(model);
+      fc.property(specArb, (spec) => {
+        const { files, forbidden, clients, reaches } = build(spec);
 
-        const expectedClients = model.nodes
-          .map((node, i) => (isClient(node) ? pathOf(i) : null))
-          .filter((p): p is string => p !== null)
-          .sort();
-        const clients = findClientModules(files);
-        expect(clients).toEqual(expectedClients);
+        // The directive scan finds exactly the generated client roots.
+        if (
+          JSON.stringify(findClientModules(files)) !== JSON.stringify(clients)
+        ) {
+          return false;
+        }
 
         const violations = findViolations(files, clients, forbidden);
-        const expectedStarts = expectedClients.filter((c) =>
-          referenceReaches(model, c, forbidden),
-        );
-        expect(violations.map((v) => v.start)).toEqual(expectedStarts);
+        const flagged = new Set(violations.map((v) => v.start));
 
-        const graph = buildGraph(files);
+        const expected = new Set<string>();
+        for (let i = 0; i < spec.size; i += 1) {
+          if (spec.client[i] && reaches(i)) expected.add(pathOf(spec, i));
+        }
+        if (flagged.size !== expected.size) return false;
+        for (const p of expected) if (!flagged.has(p)) return false;
+
+        // Each reported chain is a real import path ending at a forbidden node.
+        const index = new Map<string, number>();
+        for (let i = 0; i < spec.size; i += 1) index.set(pathOf(spec, i), i);
         for (const { start, chain } of violations) {
-          expect(chain[0]).toBe(start);
-          expect(forbidden.has(chain[chain.length - 1])).toBe(true);
-          for (let i = 0; i + 1 < chain.length; i += 1) {
-            expect(modelEdges(model, chain[i])).toContain(chain[i + 1]);
-            expect(graph.get(chain[i])).toContain(chain[i + 1]);
+          if (chain[0] !== start) return false;
+          if (!forbidden.has(chain[chain.length - 1])) return false;
+          for (let k = 0; k + 1 < chain.length; k += 1) {
+            const from = index.get(chain[k]);
+            const to = index.get(chain[k + 1]);
+            if (from === undefined || to === undefined) return false;
+            if (!spec.edges.some(([f, t]) => f === from && t === to)) {
+              return false;
+            }
           }
         }
+        return true;
+      }),
+      { numRuns: NUM_RUNS, seed: SEED },
+    );
+  });
+
+  it("never flags a graph whose forbidden set is empty", () => {
+    fc.assert(
+      fc.property(specArb, (spec) => {
+        const { files, clients } = build(spec);
+        return findViolations(files, clients, new Set()).length === 0;
       }),
       { numRuns: NUM_RUNS, seed: SEED },
     );

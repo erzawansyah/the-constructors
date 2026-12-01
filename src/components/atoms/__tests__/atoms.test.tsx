@@ -1,0 +1,48 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { MonoNumber } from "../MonoNumber";
+import { SubmitButton } from "../SubmitButton";
+
+// Sample texts below are TEST ONLY; real labels come from copy-text.yaml.
+afterEach(cleanup);
+
+describe("MonoNumber (Requirement 2.2)", () => {
+  it("renders a numeric value with the mono font class", () => {
+    render(<MonoNumber value={42} />);
+    const el = screen.getByText("42");
+    expect(el.getAttribute("data-slot")).toBe("mono-number");
+    expect(el.classList.contains("font-mono")).toBe(true);
+    expect(el.classList.contains("tabular-nums")).toBe(true);
+  });
+
+  it("renders a string value and keeps the mono class when a className is added", () => {
+    render(<MonoNumber value="12 / 30" className="text-sm" />);
+    const el = screen.getByText("12 / 30");
+    expect(el.classList.contains("font-mono")).toBe(true);
+    expect(el.classList.contains("text-sm")).toBe(true);
+  });
+});
+
+describe("SubmitButton (Requirement 8.12)", () => {
+  it("is disabled and busy while pending", () => {
+    render(<SubmitButton label="Test submit" pending={true} />);
+    const button = screen.getByRole("button", { name: "Test submit" });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    expect(button.getAttribute("type")).toBe("submit");
+  });
+
+  it("is enabled when not pending and not disabled", () => {
+    render(<SubmitButton label="Test submit" pending={false} />);
+    const button = screen.getByRole("button", { name: "Test submit" });
+    expect((button as HTMLButtonElement).disabled).toBe(false);
+    expect(button.getAttribute("aria-busy")).toBe("false");
+  });
+
+  it("is disabled when not pending but disabled is set", () => {
+    render(<SubmitButton label="Test submit" pending={false} disabled={true} />);
+    const button = screen.getByRole("button", { name: "Test submit" });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+  });
+});

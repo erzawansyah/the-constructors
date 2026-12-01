@@ -1,0 +1,263 @@
+/**
+ * Sample props for the Component_Gallery. Every string here is marked
+ * "TEST ONLY" and is never a copy-text key (Requirements 13.6, 13.7).
+ * Enumerated values (status, source type, mode, role) and numbers are the
+ * only unmarked values; they are not text.
+ */
+import type { CatalogCardProps } from "@/components/molecules/CatalogCard";
+import type { DimensionFeedbackProps } from "@/components/molecules/DimensionFeedback";
+import type { ShareLinkRowProps } from "@/components/molecules/ShareLinkRow";
+import type { ValidityTier } from "@/components/molecules/validity-tier";
+import type { DashboardListProps } from "@/components/organisms/DashboardList";
+import type { ResultViewProps } from "@/components/organisms/ResultView";
+import type { ScaleDetailProps } from "@/components/organisms/ScaleDetail";
+import type { ShareLinkItem } from "@/components/organisms/ShareLinkManager";
+
+export const TEST_ONLY = "TEST ONLY";
+
+export const likertOptions = [
+  { value: 1, label: "TEST ONLY option one" },
+  { value: 2, label: "TEST ONLY option two" },
+  { value: 3, label: "TEST ONLY option three" },
+] as const;
+
+export const roleLabels = {
+  scientist: "TEST ONLY scientist",
+  business: "TEST ONLY business",
+} as const;
+
+export const rungLabels: Readonly<Record<ValidityTier, string>> = {
+  0: "TEST ONLY rung label 0",
+  1: "TEST ONLY rung label 1",
+  2: "TEST ONLY rung label 2",
+  3: "TEST ONLY rung label 3",
+  4: "TEST ONLY rung label 4",
+  5: "TEST ONLY rung label 5",
+};
+
+export const badgeTemplate = "TEST ONLY rung {rung} · {label}";
+export const countTemplate = "TEST ONLY {count} of {target}";
+export const progressTemplate = "TEST ONLY item {current} of {total}";
+export const percentileTemplate = "TEST ONLY {dimension} percentile {percentile}";
+export const tierTemplate = "TEST ONLY compared with {count} people";
+
+export const atomSamples = {
+  disclaimer: "TEST ONLY disclaimer text",
+  fieldError: "TEST ONLY field error",
+  iconLabel: "TEST ONLY icon label",
+  monoNumber: 42,
+  status: {
+    draft: "TEST ONLY draft",
+    published: "TEST ONLY published",
+    archived: "TEST ONLY archived",
+  },
+  submitLabel: "TEST ONLY submit",
+  tierBefore: "TEST ONLY rung ",
+  tierAfter: " of 5",
+} as const;
+
+export const catalogCards: CatalogCardProps[] = [
+  {
+    sourceType: "app_built",
+    name: "TEST ONLY app-built scale",
+    responseCount: 12,
+    normsTarget: 100,
+    countTemplate,
+    tier: 3,
+    tierLabel: rungLabels[3],
+    badgeTemplate,
+  },
+  {
+    sourceType: "external",
+    name: "TEST ONLY external scale",
+    responseCount: 0,
+    normsTarget: 100,
+    countTemplate,
+    externalLabel: "TEST ONLY external label",
+  },
+];
+
+export const dimensionFeedbacks: DimensionFeedbackProps[] = [
+  {
+    dimensionName: "TEST ONLY dimension A",
+    tier: 1,
+    ownMean: 3.5,
+    tierText: "TEST ONLY tier 1 text",
+  },
+  {
+    dimensionName: "TEST ONLY dimension B",
+    tier: 2,
+    percentile: 60,
+    percentileTemplate,
+    comparisonCount: 25,
+    tierTemplate,
+  },
+  {
+    dimensionName: "TEST ONLY dimension C",
+    tier: 3,
+    percentile: 80,
+    percentileTemplate,
+    comparisonCount: 120,
+    tierTemplate,
+  },
+];
+
+export const shareLinkRowLabels: ShareLinkRowProps["labels"] = {
+  active: "TEST ONLY active",
+  inactive: "TEST ONLY inactive",
+  useCount: "TEST ONLY uses",
+  expiresAt: "TEST ONLY expires",
+  maxUses: "TEST ONLY max uses",
+  notSet: "TEST ONLY not set",
+};
+
+export const shareLinkRows: ShareLinkRowProps[] = [
+  {
+    url: "/s/TEST-ONLY-token-a",
+    active: true,
+    useCount: 3,
+    expiresAt: "2030-01-01T00:00:00Z",
+    maxUses: 10,
+    labels: shareLinkRowLabels,
+  },
+  {
+    url: "/s/TEST-ONLY-token-b",
+    active: false,
+    useCount: 0,
+    expiresAt: null,
+    maxUses: null,
+    labels: shareLinkRowLabels,
+  },
+];
+
+export const shareLinkItems: ShareLinkItem[] = shareLinkRows.map((row) => ({
+  url: row.url,
+  active: row.active,
+  useCount: row.useCount,
+  expiresAt: row.expiresAt,
+  maxUses: row.maxUses,
+}));
+
+export const validity = {
+  tier: 3,
+  label: rungLabels[3],
+  template: badgeTemplate,
+  humanGate: "TEST ONLY human gate",
+  disclaimer: "TEST ONLY screening draft disclaimer",
+} as const;
+
+export const authLabels = {
+  email: "TEST ONLY email",
+  password: "TEST ONLY password",
+  submit: "TEST ONLY sign in",
+  roleLabels,
+} as const;
+
+export const measureBox = {
+  heading: "TEST ONLY measure heading",
+  generateLabel: "TEST ONLY generate",
+  validationMessage: "TEST ONLY validation message",
+} as const;
+
+export const consent = {
+  title: "TEST ONLY consent title",
+  body: "TEST ONLY consent body",
+  agreeLabel: "TEST ONLY agree",
+  declineLabel: "TEST ONLY decline",
+  declineClosing: "TEST ONLY decline closing",
+} as const;
+
+export const runner = {
+  items: [
+    { id: "TEST ONLY item 1", text: "TEST ONLY item text one" },
+    { id: "TEST ONLY item 2", text: "TEST ONLY item text two" },
+  ],
+  progressTemplate,
+  backLabel: "TEST ONLY back",
+  nextLabel: "TEST ONLY next",
+  submitLabel: "TEST ONLY submit answers",
+  unavailableText: "TEST ONLY unavailable",
+  errorText: "TEST ONLY submit error",
+} as const;
+
+export const shareControl = {
+  url: "/s/TEST-ONLY-token-a",
+  label: "TEST ONLY copy link",
+  confirmText: "TEST ONLY copied",
+} as const;
+
+const normsProgress = {
+  count: 12,
+  target: 100,
+  template: "TEST ONLY {count} of {target} responses",
+} as const;
+
+export const resultViews: ResultViewProps[] = [
+  {
+    disclaimer: "TEST ONLY result disclaimer",
+    body: {
+      kind: "scores",
+      sections: dimensionFeedbacks,
+      normsProgress,
+      share: shareControl,
+    },
+  },
+  {
+    disclaimer: "TEST ONLY result disclaimer",
+    body: {
+      kind: "hidden",
+      thankYou: "TEST ONLY thank you",
+      normsProgress,
+      share: null,
+    },
+  },
+  {
+    disclaimer: "TEST ONLY result disclaimer",
+    body: { kind: "feedback_error", savedError: "TEST ONLY saved error" },
+  },
+];
+
+export const dashboardList: DashboardListProps = {
+  scales: [
+    { id: "TEST ONLY scale 1", name: "TEST ONLY draft scale", status: "draft", validityTier: 0 },
+    { id: "TEST ONLY scale 2", name: "TEST ONLY published scale", status: "published", validityTier: 3 },
+    { id: "TEST ONLY scale 3", name: "TEST ONLY archived scale", status: "archived", validityTier: null },
+  ],
+  statusLabels: atomSamples.status,
+  emptyText: "TEST ONLY empty dashboard",
+  rungLabels: Object.fromEntries(
+    Object.entries(rungLabels).map(([rung, label]) => [rung, label]),
+  ),
+  badgeTemplate,
+};
+
+export const emptyDashboardList: DashboardListProps = {
+  ...dashboardList,
+  scales: [],
+};
+
+export const scaleDetail: ScaleDetailProps = {
+  scale: {
+    name: "TEST ONLY scale name",
+    constructName: "TEST ONLY construct",
+    dimensions: ["TEST ONLY dimension A", "TEST ONLY dimension B"],
+    items: [
+      { id: "TEST ONLY item 1", text: "TEST ONLY item text one", dimension: "TEST ONLY dimension A" },
+      { id: "TEST ONLY item 2", text: "TEST ONLY item text two", dimension: "TEST ONLY dimension B" },
+    ],
+    responseFormat: { options: likertOptions.map((option) => ({ ...option })) },
+    status: "published",
+    statusLabel: atomSamples.status.published,
+    dataPolicy: "TEST ONLY data policy",
+    hideResults: false,
+    responseCount: 12,
+    validityTier: 3,
+    creatorRole: "business",
+  },
+  ladderLabels: { rungLabels, humanGate: validity.humanGate },
+  disclaimer: validity.disclaimer,
+  businessDisclaimer: "TEST ONLY business disclaimer",
+};
+
+export const catalogEmptyText = "TEST ONLY empty catalog";
+export const catalogErrorText = "TEST ONLY catalog error";

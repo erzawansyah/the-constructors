@@ -1,0 +1,30 @@
+import { signIn } from "@/app/actions/auth";
+import { AuthForm } from "@/components/organisms/AuthForm";
+import { CenteredCard } from "@/components/templates/CenteredCard";
+import { PageShell } from "@/components/templates/PageShell";
+import { resolveReturnPath } from "@/lib/auth/return-path";
+import { copy } from "@/lib/copy/copy";
+import { RETURN_PATH_PARAM } from "@/lib/supabase/proxy";
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default async function SignInPage({ searchParams }: { searchParams: SearchParams }) {
+  const params = await searchParams;
+  const rawNext = params[RETURN_PATH_PARAM];
+  const next = resolveReturnPath(typeof rawNext === "string" ? rawNext : undefined);
+  return (
+    <PageShell>
+      <CenteredCard>
+        <AuthForm
+          mode="sign-in"
+          labels={{
+            email: copy("auth.email_label"),
+            password: copy("auth.password_label"),
+            submit: copy("auth.sign_in_button"),
+          }}
+          action={signIn.bind(null, next)}
+        />
+      </CenteredCard>
+    </PageShell>
+  );
+}

@@ -3,12 +3,18 @@
 # this file. A null text is an open owner decision; reading it throws ConfigError.
 
 informed_consent:
-  title: "Informed consent"
-  body: null # open question, PRD §14 #6
+  title: "Before you start"
+  body: "This questionnaire takes a few minutes. Taking part is voluntary, and you can stop at any time before you submit. Nothing is saved until you press Submit. We do not ask for your name or email. We store your answers, your scores and how long you took. {data_policy} Your result is for self-reflection only. It is not a diagnosis and says nothing about your health. Once you submit, we cannot find or delete your answers, because nothing links them to you. By continuing, you confirm that you are 18 or older and agree to take part."
   agree_button: "I agree"
   decline_button: "No thanks"
   placeholders:
     - "{data_policy}"
+
+# Filled into informed_consent.body's {data_policy} by the scale's data_policy.
+consent:
+  data_policy_research: "Your anonymous answers become part of a research dataset. The scientist who built this scale can see them, and they may be used to study and improve the questionnaire."
+  data_policy_private: "Your anonymous answers are visible only to the organisation that created this questionnaire. They are not added to any research dataset."
+  decline_closing: "No problem. Nothing was saved. You can close this page."
 
 clinical_warning:
   scientist:
@@ -27,11 +33,19 @@ clinical_warning:
       - "{alternative_construct}"
 
 validity_ladder:
+  draft: "Draft"
   content_screening: "Passed LLM content screening"
   structural_screening: "Passed structural semantic screening"
   technical_rehearsal: "Passed technical rehearsal (smoke test)"
   human_data: "Human data"
   norms: "Norms"
+  human_gate: "only real people can move a scale past here"
+
+# Validity_Ladder Badge size: {rung} is the tier number, {label} the rung label.
+badge:
+  rung_template: "Rung {rung} of 5 · {label}"
+
+screening_draft_disclaimer: "This is a screening draft, not a validated or diagnostic instrument."
 
 labels:
   llm_content_screening: "LLM content screening"
@@ -48,6 +62,71 @@ result_phrasing:
 
 business_disclaimer: "This output is a draft for review by a qualified professional. It is not a selection-ready hiring test."
 
+measure:
+  heading: "What do you want to measure?"
+  role_scientist: "Scientist"
+  role_business: "Business"
+  generate_button: "Generate"
+  validation_empty: "Enter what you want to measure and choose a role."
+
+pipeline_pending:
+  body: "The committee is not connected yet. Building a new scale will be available soon."
+
+auth:
+  email_label: "Email"
+  password_label: "Password"
+  sign_in_button: "Sign in"
+  sign_up_button: "Create account"
+  sign_out_button: "Sign out"
+  error_generic: "Sign-in failed. Check your email and password and try again."
+  sign_up_error: "Account creation failed. Check your email and password and try again."
+
+catalog:
+  external_label: "Published scale"
+  empty: "No published scales yet."
+  error: "The catalog could not be loaded. Try again shortly."
+  response_count_template: "{count} of {target} responses"
+
+respondent:
+  unavailable: "This link is not available."
+  progress_template: "Item {current} of {total}"
+  next_button: "Next"
+  back_button: "Back"
+  submit_button: "Submit"
+  submit_error: "Something went wrong submitting your answers. Please try again."
+  result_disclaimer: "Screening draft, not a diagnosis."
+  thank_you: "Thank you for your answers."
+  saved_error: "Your answers were saved. We could not load your feedback."
+  # {count} is the total response count (own response included), {target} the norms target.
+  norms_progress_template: "This scale is building its norm: {count} / {target} people so far."
+  share_label: "Share the scale. Every new person brings the comparison closer."
+  share_confirm: "Link copied."
+
+# Result_Page tier texts; {count} is the comparison count (own response excluded).
+feedback:
+  tier1: "These are your own answers. Not enough people have taken this scale yet to compare, so no comparison is shown."
+  tier2: "Compared with {count} people who took this scale so far. This comparison is provisional, not a norm: the group is small and is not a representative sample."
+  tier3: "Compared with {count} people who took this scale. This norm describes the people who chose to take it online, not the population as a whole."
+
+dashboard:
+  status_draft: "Draft"
+  status_published: "Published"
+  status_archived: "Archived"
+  empty: "No scales yet."
+  not_found: "That scale was not found."
+
+share:
+  needs_published: "Share links need a published scale."
+  create_button: "Create share link"
+  create_error: "The share link could not be created. Try again."
+  label_active: "Active"
+  label_inactive: "Inactive"
+  label_use_count: "Uses"
+  label_expires: "Expires"
+  label_max_uses: "Max uses"
+  label_not_set: "Not set"
+
 errors:
   config_null: "Configuration value '{key}' has not been set. Owner decision required."
   config_invalid: "Configuration value '{key}' is invalid: {reason}"
+  page_config: "This page is not ready: a required setting ({key}) has not been decided yet."

@@ -40,13 +40,15 @@ const DIAGNOSTIC_TERMS: readonly string[] = [
   "at risk",
   "you have",
   "disorder",
-  "diagnosis",
   "diagnosed",
   "depression",
   "anxiety disorder",
   "ADHD",
   "PTSD",
 ];
+
+/** "diagnosis" is allowed only as "not a diagnosis" (Requirement 16.1). */
+const DIAGNOSIS_PATTERN = /(?<!\bnot a )\bdiagnosis\b/i;
 
 function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -65,7 +67,9 @@ interface StringEntry {
 function collectStrings(node: unknown, prefix = ""): StringEntry[] {
   if (typeof node === "string") return [{ key: prefix, value: node }];
   if (Array.isArray(node)) {
-    return node.flatMap((v, i) => collectStrings(v, prefix ? `${prefix}.${i}` : String(i)));
+    return node.flatMap((v, i) =>
+      collectStrings(v, prefix ? `${prefix}.${i}` : String(i)),
+    );
   }
   if (node !== null && typeof node === "object") {
     return Object.entries(node).flatMap(([k, v]) =>
@@ -75,11 +79,18 @@ function collectStrings(node: unknown, prefix = ""): StringEntry[] {
   return [];
 }
 
-function findMatches(entries: readonly StringEntry[], pattern: RegExp): StringEntry[] {
+function findMatches(
+  entries: readonly StringEntry[],
+  pattern: RegExp,
+): StringEntry[] {
   return entries.filter((e) => pattern.test(e.value));
 }
 
-const copy = parseConfigText("copy", readCommittedConfigText("copy"), COPY_PATH);
+const copy = parseConfigText(
+  "copy",
+  readCommittedConfigText("copy"),
+  COPY_PATH,
+);
 const strings = collectStrings(copy);
 
 function containsText(text: string): boolean {
@@ -109,9 +120,15 @@ describe("copy-text.yaml required labels and statements", () => {
 
   it("declares the consent and clinical warning placeholders (7.3)", () => {
     expect(copy.informed_consent.placeholders).toContain("{data_policy}");
-    expect(copy.clinical_warning.scientist.placeholders).toContain("{construct_name}");
-    expect(copy.clinical_warning.business.placeholders).toContain("{construct_name}");
-    expect(copy.clinical_warning.business.placeholders).toContain("{alternative_construct}");
+    expect(copy.clinical_warning.scientist.placeholders).toContain(
+      "{construct_name}",
+    );
+    expect(copy.clinical_warning.business.placeholders).toContain(
+      "{construct_name}",
+    );
+    expect(copy.clinical_warning.business.placeholders).toContain(
+      "{alternative_construct}",
+    );
   });
 
   it.each([
@@ -123,7 +140,9 @@ describe("copy-text.yaml required labels and statements", () => {
   });
 
   it("has validity ladder labels for human data and norms (7.4)", () => {
-    expect(copy.validity_ladder.human_data.toLowerCase()).toContain("human data");
+    expect(copy.validity_ladder.human_data.toLowerCase()).toContain(
+      "human data",
+    );
     expect(copy.validity_ladder.norms.toLowerCase()).toContain("norm");
   });
 
@@ -143,18 +162,24 @@ describe("copy-text.yaml required labels and statements", () => {
   });
 
   it("contains the simulation label (7.6)", () => {
-    expect(containsText("technical rehearsal (smoke test) — not validation")).toBe(true);
+    expect(
+      containsText("technical rehearsal (smoke test) — not validation"),
+    ).toBe(true);
   });
 
   it("contains the LLM judges statement (7.7)", () => {
-    expect(containsText("LLM judges were used for relevance and distinctiveness screening")).toBe(
-      true,
-    );
+    expect(
+      containsText(
+        "LLM judges were used for relevance and distinctiveness screening",
+      ),
+    ).toBe(true);
     expect(containsText("not independent human experts")).toBe(true);
   });
 
   it("contains the structural screening statement (7.8)", () => {
-    expect(containsText("not equivalent to factor analysis of human responses")).toBe(true);
+    expect(
+      containsText("not equivalent to factor analysis of human responses"),
+    ).toBe(true);
   });
 
   it("has error templates with the required placeholders (7.11)", () => {
@@ -177,10 +202,35 @@ describe("copy-text.yaml forbidden and diagnostic language (7.9, 7.10, 14.11)", 
     expect(findMatches(strings, termPattern(term))).toEqual([]);
   });
 
+  it('uses "diagnosis" only as "not a diagnosis" (16.1)', () => {
+    expect(findMatches(strings, DIAGNOSIS_PATTERN)).toEqual([]);
+  });
+
+  it('scanner flags "diagnosis" outside "not a diagnosis" and allows the negated disclaimers (16.2, 16.4)', () => {
+    expect(DIAGNOSIS_PATTERN.test("diagnosis")).toBe(true);
+    expect(DIAGNOSIS_PATTERN.test("Your diagnosis is ready")).toBe(true);
+    expect(DIAGNOSIS_PATTERN.test("Screening draft, not a diagnosis.")).toBe(
+      false,
+    );
+
+    const disclaimer = "This is not a validated or diagnostic instrument.";
+    const entries = [{ key: "self_check", value: disclaimer }];
+    for (const phrase of FORBIDDEN_PHRASES) {
+      expect(findMatches(entries, termPattern(phrase))).toEqual([]);
+    }
+    expect(findMatches(entries, VALIDATION_PATTERN)).toEqual([]);
+    for (const term of DIAGNOSTIC_TERMS) {
+      expect(findMatches(entries, termPattern(term))).toEqual([]);
+    }
+    expect(findMatches(entries, DIAGNOSIS_PATTERN)).toEqual([]);
+  });
+
   it("scanner flags violations and allows the approved simulation label", () => {
     expect(VALIDATION_PATTERN.test("Validation by simulation")).toBe(true);
     expect(VALIDATION_PATTERN.test("smoke test — not validation")).toBe(false);
-    expect(termPattern("at risk").test("You are AT RISK of burnout")).toBe(true);
+    expect(termPattern("at risk").test("You are AT RISK of burnout")).toBe(
+      true,
+    );
     expect(termPattern("ADHD").test("ADHDx")).toBe(false);
     expect(collectStrings({ a: null, b: ["x", { c: "y" }] })).toEqual([
       { key: "b.0", value: "x" },
