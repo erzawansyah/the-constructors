@@ -62,6 +62,7 @@ beforeAll(() => {
       },
       stages: { max_attempts: max, attempt_timeout_seconds: 60 },
       runs: { max_active_per_creator: null, max_request_chars: null },
+      ui: { poll_interval_seconds: null },
     });
     dirs.set(max, dir);
   }

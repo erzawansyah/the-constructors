@@ -34,11 +34,7 @@ vi.mock("@supabase/ssr", () => ({
   },
 }));
 
-import {
-  isProtectedPath,
-  signInRedirectUrl,
-  updateSession,
-} from "./proxy";
+import { isProtectedPath, signInRedirectUrl, updateSession } from "./proxy";
 
 const signedOut = () => {
   state.claims = null;
@@ -49,7 +45,10 @@ const signedIn = () => {
 
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
-  vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_TEST_ONLY");
+  vi.stubEnv(
+    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+    "sb_publishable_TEST_ONLY",
+  );
   state.onGetClaims = undefined;
   signedOut();
 });
@@ -59,20 +58,30 @@ afterEach(() => {
 });
 
 describe("isProtectedPath", () => {
-  it.each(["/dashboard", "/dashboard/scales/x", "/generate", "/generate/abc"])(
+  it.each(["/dashboard", "/dashboard/scales/x", "/runs", "/runs/x"])(
     "protects %s",
     (p) => expect(isProtectedPath(p)).toBe(true),
   );
 
-  it.each(["/", "/s/x", "/sign-in", "/dashboardx", "/generatex", "/dash", "/x/dashboard"])(
-    "does not protect %s",
-    (p) => expect(isProtectedPath(p)).toBe(false),
-  );
+  it.each([
+    "/",
+    "/s/x",
+    "/sign-in",
+    "/dashboardx",
+    "/generatex",
+    "/generate",
+    "/generate/abc",
+    "/runsx",
+    "/dash",
+    "/x/dashboard",
+  ])("does not protect %s", (p) => expect(isProtectedPath(p)).toBe(false));
 });
 
 describe("signInRedirectUrl", () => {
   it("carries the path and query as an encoded next parameter", () => {
-    const url = signInRedirectUrl(new URL("http://localhost/dashboard/scales/x?tab=a&b=1"));
+    const url = signInRedirectUrl(
+      new URL("http://localhost/dashboard/scales/x?tab=a&b=1"),
+    );
     expect(url.pathname).toBe("/sign-in");
     expect(url.searchParams.get("next")).toBe("/dashboard/scales/x?tab=a&b=1");
   });
@@ -80,7 +89,9 @@ describe("signInRedirectUrl", () => {
 
 describe("updateSession, signed out", () => {
   it("redirects /dashboard with 307 to /sign-in?next=%2Fdashboard", async () => {
-    const res = await updateSession(new NextRequest("http://localhost/dashboard"));
+    const res = await updateSession(
+      new NextRequest("http://localhost/dashboard"),
+    );
     expect(res.status).toBe(307);
     const location = new URL(res.headers.get("location")!);
     expect(location.pathname).toBe("/sign-in");
@@ -88,30 +99,37 @@ describe("updateSession, signed out", () => {
   });
 
   it("redirects a nested dashboard path", async () => {
-    const res = await updateSession(new NextRequest("http://localhost/dashboard/scales/x"));
+    const res = await updateSession(
+      new NextRequest("http://localhost/dashboard/scales/x"),
+    );
     expect(res.status).toBe(307);
     expect(new URL(res.headers.get("location")!).searchParams.get("next")).toBe(
       "/dashboard/scales/x",
     );
   });
 
-  it("redirects /generate and keeps the query in next", async () => {
-    const res = await updateSession(new NextRequest("http://localhost/generate?a=1"));
+  it("redirects /runs/x and keeps the query in next", async () => {
+    const res = await updateSession(
+      new NextRequest("http://localhost/runs/x?a=1"),
+    );
     expect(res.status).toBe(307);
     expect(new URL(res.headers.get("location")!).searchParams.get("next")).toBe(
-      "/generate?a=1",
+      "/runs/x?a=1",
     );
   });
 
-  it.each(["/", "/s/x", "/sign-in", "/dashboardx"])("passes %s through", async (p) => {
-    const res = await updateSession(new NextRequest(`http://localhost${p}`));
-    expect(res.status).toBe(200);
-    expect(res.headers.get("location")).toBeNull();
-  });
+  it.each(["/", "/s/x", "/sign-in", "/dashboardx", "/generate"])(
+    "passes %s through",
+    async (p) => {
+      const res = await updateSession(new NextRequest(`http://localhost${p}`));
+      expect(res.status).toBe(200);
+      expect(res.headers.get("location")).toBeNull();
+    },
+  );
 });
 
 describe("updateSession, signed in", () => {
-  it.each(["/dashboard", "/dashboard/scales/x", "/generate"])(
+  it.each(["/dashboard", "/dashboard/scales/x", "/runs", "/runs/x"])(
     "passes %s through",
     async (p) => {
       signedIn();
@@ -124,16 +142,22 @@ describe("updateSession, signed in", () => {
 
 describe("updateSession, setAll", () => {
   const refresh: (setAll: SetAll) => void = (setAll) =>
-    setAll([{ name: "sb-test-auth", value: "TEST_ONLY", options: { path: "/" } }], {
-      "Cache-Control": "private, no-cache, no-store, must-revalidate, max-age=0",
-      Expires: "0",
-      Pragma: "no-cache",
-    });
+    setAll(
+      [{ name: "sb-test-auth", value: "TEST_ONLY", options: { path: "/" } }],
+      {
+        "Cache-Control":
+          "private, no-cache, no-store, must-revalidate, max-age=0",
+        Expires: "0",
+        Pragma: "no-cache",
+      },
+    );
 
   it("puts refreshed cookies and cache headers on a pass-through response", async () => {
     signedIn();
     state.onGetClaims = refresh;
-    const res = await updateSession(new NextRequest("http://localhost/dashboard"));
+    const res = await updateSession(
+      new NextRequest("http://localhost/dashboard"),
+    );
     expect(res.cookies.get("sb-test-auth")?.value).toBe("TEST_ONLY");
     expect(res.headers.get("cache-control")).toContain("no-store");
     expect(res.headers.get("pragma")).toBe("no-cache");
@@ -142,7 +166,9 @@ describe("updateSession, setAll", () => {
 
   it("keeps cookies and cache headers on the sign-in redirect", async () => {
     state.onGetClaims = refresh;
-    const res = await updateSession(new NextRequest("http://localhost/dashboard"));
+    const res = await updateSession(
+      new NextRequest("http://localhost/dashboard"),
+    );
     expect(res.status).toBe(307);
     expect(res.cookies.get("sb-test-auth")?.value).toBe("TEST_ONLY");
     expect(res.headers.get("cache-control")).toContain("no-store");

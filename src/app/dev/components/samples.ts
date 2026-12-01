@@ -12,6 +12,10 @@ import type { DashboardListProps } from "@/components/organisms/DashboardList";
 import type { ResultViewProps } from "@/components/organisms/ResultView";
 import type { ScaleDetailProps } from "@/components/organisms/ScaleDetail";
 import type { ShareLinkItem } from "@/components/organisms/ShareLinkManager";
+import type { StageListProps } from "@/components/molecules/StageList";
+import type { TerminalPanelProps } from "@/components/molecules/TerminalPanel";
+import type { RunListProps } from "@/components/organisms/RunList";
+import type { DisplayAttemptStatus, Tone } from "@/lib/run-screen/view";
 
 export const TEST_ONLY = "TEST ONLY";
 
@@ -158,6 +162,12 @@ export const measureBox = {
   heading: "TEST ONLY measure heading",
   generateLabel: "TEST ONLY generate",
   validationMessage: "TEST ONLY validation message",
+  restoredNotice: "TEST ONLY restored notice",
+  signedIn: false,
+  signUpHrefs: {
+    scientist: "/TEST ONLY sign-up scientist",
+    business: "/TEST ONLY sign-up business",
+  },
 } as const;
 
 export const consent = {
@@ -292,3 +302,126 @@ export const scaleDetail: ScaleDetailProps = {
 
 export const catalogEmptyText = "TEST ONLY empty catalog";
 export const catalogErrorText = "TEST ONLY catalog error";
+
+// Run-screen samples (run-screen Requirement 13.6). TEST ONLY.
+export const runStateChips: { label: string; tone: Tone }[] = [
+  { label: "TEST ONLY neutral", tone: "neutral" },
+  { label: "TEST ONLY active", tone: "active" },
+  { label: "TEST ONLY waiting", tone: "waiting" },
+  { label: "TEST ONLY kept", tone: "kept" },
+  { label: "TEST ONLY dropped", tone: "dropped" },
+];
+
+const stageTones: Record<DisplayAttemptStatus, Tone> = {
+  not_started: "neutral",
+  running: "active",
+  succeeded: "kept",
+  failed: "dropped",
+  asked: "waiting",
+  ended_early: "dropped",
+  looped_back: "neutral",
+  abandoned: "neutral",
+  cancelled: "neutral",
+};
+
+export const stageList: StageListProps = {
+  heading: "TEST ONLY stages heading",
+  currentStepLabel: "TEST ONLY current step",
+  currentStage: "TEST ONLY stage running",
+  items: (Object.keys(stageTones) as DisplayAttemptStatus[]).map((status) => ({
+    key: `TEST ONLY stage ${status}`,
+    name: `TEST ONLY stage ${status}`,
+    statusLabel: `TEST ONLY status ${status}`,
+    tone: stageTones[status],
+    icon: status,
+  })),
+};
+
+export const terminalPanels: TerminalPanelProps[] = [
+  {
+    terminal: { kind: "succeeded", body: "TEST ONLY succeeded body" },
+    cancelledLabel: "TEST ONLY cancelled",
+  },
+  {
+    terminal: {
+      kind: "early_end",
+      heading: "TEST ONLY early end heading",
+      body: "TEST ONLY early end body",
+      stageLine: "TEST ONLY early end stage line",
+    },
+    cancelledLabel: "TEST ONLY cancelled",
+  },
+  {
+    terminal: {
+      kind: "failed",
+      body: "TEST ONLY failed body",
+      configFileLine: "TEST ONLY config file line",
+    },
+    cancelledLabel: "TEST ONLY cancelled",
+  },
+  {
+    terminal: {
+      kind: "failed",
+      body: "TEST ONLY failed body",
+      configFileLine: null,
+    },
+    cancelledLabel: "TEST ONLY cancelled",
+  },
+  { terminal: { kind: "cancelled" }, cancelledLabel: "TEST ONLY cancelled" },
+];
+
+export const stubNoticeText = "TEST ONLY stub notice";
+
+export const runNotFound = {
+  text: "TEST ONLY run not found",
+  backLabel: "TEST ONLY back to dashboard",
+} as const;
+
+export const runList: RunListProps = {
+  heading: "TEST ONLY runs heading",
+  emptyText: "TEST ONLY no runs",
+  runs: [
+    {
+      id: "TEST-ONLY-run-1",
+      requestText: "TEST ONLY short request",
+      statusLabel: "TEST ONLY running",
+      tone: "active",
+      createdLine: "TEST ONLY created today",
+    },
+    {
+      id: "TEST-ONLY-run-2",
+      requestText: `TEST ONLY long request ${"unbroken".repeat(30)} ${"words and more words ".repeat(15)}`,
+      statusLabel: "TEST ONLY waiting",
+      tone: "waiting",
+      createdLine: "TEST ONLY created yesterday",
+    },
+    {
+      id: "TEST-ONLY-run-3",
+      requestText: null,
+      statusLabel: "TEST ONLY done",
+      tone: "kept",
+      createdLine: "TEST ONLY created last week",
+    },
+  ],
+};
+
+export const emptyRunList: RunListProps = { ...runList, runs: [] };
+
+export const questionPanel = {
+  questionHeading: "TEST ONLY question heading",
+  answerOptionsLabel: "TEST ONLY answer options",
+  answerTextLabel: "TEST ONLY answer text",
+  answerSubmit: "TEST ONLY send answer",
+  answerEmpty: "TEST ONLY answer empty",
+  answerSent: "TEST ONLY answer sent",
+  stageName: "TEST ONLY stage name",
+  question: "TEST ONLY question text",
+} as const;
+
+export const cancelControl = {
+  cancelButton: "TEST ONLY cancel run",
+  cancelPrompt: "TEST ONLY cancel prompt",
+  cancelYes: "TEST ONLY yes cancel",
+  cancelNo: "TEST ONLY no keep",
+  runId: "TEST-ONLY-run-1",
+} as const;

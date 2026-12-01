@@ -18,7 +18,11 @@ import {
   writeConfigText,
 } from "./fixtures";
 
-const RUNTIME_PATH = path.resolve(process.cwd(), "app-config", "pipeline-runtime.yaml");
+const RUNTIME_PATH = path.resolve(
+  process.cwd(),
+  "app-config",
+  "pipeline-runtime.yaml",
+);
 
 const ALL_KEYS = [
   "worker.poll_interval_seconds",
@@ -29,6 +33,7 @@ const ALL_KEYS = [
   "stages.attempt_timeout_seconds",
   "runs.max_active_per_creator",
   "runs.max_request_chars",
+  "ui.poll_interval_seconds",
 ] as const;
 
 function parse(text: string) {
@@ -63,6 +68,8 @@ function doc(overrides: Record<string, string> = {}): string {
     "runs:",
     `  max_active_per_creator: ${values["runs.max_active_per_creator"]}`,
     `  max_request_chars: ${values["runs.max_request_chars"]}`,
+    "ui:",
+    `  poll_interval_seconds: ${values["ui.poll_interval_seconds"]}`,
     "",
   ].join("\n");
 }
@@ -86,9 +93,12 @@ describe("committed pipeline-runtime.yaml", () => {
 
 describe("runtime schema", () => {
   it("rejects an unknown key at the root and in a section", () => {
-    expect(catchError(() => parse(doc() + "extra: 1\n")).reason).toBe("unknown_key");
+    expect(catchError(() => parse(doc() + "extra: 1\n")).reason).toBe(
+      "unknown_key",
+    );
     expect(
-      catchError(() => parse(doc().replace("runs:", "runs:\n  extra: 1"))).reason,
+      catchError(() => parse(doc().replace("runs:", "runs:\n  extra: 1")))
+        .reason,
     ).toBe("unknown_key");
   });
 
@@ -96,11 +106,13 @@ describe("runtime schema", () => {
     const empty = parse(doc({ "stages.max_attempts": '""' })) as {
       stages: { max_attempts: unknown };
     };
-    expect(empty.stages.max_attempts == null || empty.stages.max_attempts === "").toBe(true);
+    expect(
+      empty.stages.max_attempts == null || empty.stages.max_attempts === "",
+    ).toBe(true);
 
-    const absent = parse(
-      doc().replace("  max_attempts: null\n", ""),
-    ) as { stages: { max_attempts?: unknown } };
+    const absent = parse(doc().replace("  max_attempts: null\n", "")) as {
+      stages: { max_attempts?: unknown };
+    };
     expect(absent.stages.max_attempts ?? null).toBeNull();
   });
 
@@ -108,7 +120,8 @@ describe("runtime schema", () => {
     // TEST ONLY values
     for (const bad of ["0", "-1"]) {
       expect(
-        catchError(() => parse(doc({ "worker.poll_interval_seconds": bad }))).reason,
+        catchError(() => parse(doc({ "worker.poll_interval_seconds": bad })))
+          .reason,
         `poll ${bad}`,
       ).toBe("invalid_value");
       expect(
@@ -116,9 +129,9 @@ describe("runtime schema", () => {
         `attempts ${bad}`,
       ).toBe("invalid_value");
     }
-    expect(catchError(() => parse(doc({ "stages.max_attempts": "1.5" }))).reason).toBe(
-      "invalid_value",
-    );
+    expect(
+      catchError(() => parse(doc({ "stages.max_attempts": "1.5" }))).reason,
+    ).toBe("invalid_value");
     expect(
       catchError(() => parse(doc({ "runs.max_request_chars": "2.5" }))).reason,
     ).toBe("invalid_value");
@@ -126,22 +139,75 @@ describe("runtime schema", () => {
 
   it("accepts positive values (TEST ONLY)", () => {
     expect(() =>
-      parse(doc({ "stages.max_attempts": "2", "worker.poll_interval_seconds": "0.5" })),
+      parse(
+        doc({
+          "stages.max_attempts": "2",
+          "worker.poll_interval_seconds": "0.5",
+        }),
+      ),
     ).not.toThrow();
+  });
+});
+
+describe("ui section (run-screen Requirements 6.5, 6.6, 15.3, 15.6)", () => {
+  const temp = useTempDirs();
+
+  it("committed file parses with ui.poll_interval_seconds null", () => {
+    const parsed = parse(readCommittedConfigText("runtime")) as {
+      ui: Record<string, unknown>;
+    };
+    expect(parsed.ui.poll_interval_seconds).toBeNull();
+  });
+
+  it("get throws unset naming the key and the file", () => {
+    const dir = temp.copyCommittedConfig(["runtime"]);
+    const error = catchError(() =>
+      get("runtime", "ui.poll_interval_seconds", { configDir: dir }),
+    );
+    expect(error.reason).toBe("unset");
+    expect(error.key).toBe("ui.poll_interval_seconds");
+    expect(error.message).toContain("ui.poll_interval_seconds");
+    expect(error.message).toContain("pipeline-runtime.yaml");
+  });
+
+  it("accepts a TEST ONLY positive value", () => {
+    const dir = temp.makeTempDir();
+    writeConfigText(dir, "runtime", doc({ "ui.poll_interval_seconds": "2.5" })); // TEST ONLY
+    expect(get("runtime", "ui.poll_interval_seconds", { configDir: dir })).toBe(
+      2.5,
+    );
+  });
+
+  it("rejects zero and a negative number (TEST ONLY values)", () => {
+    for (const bad of ["0", "-1"]) {
+      expect(
+        catchError(() => parse(doc({ "ui.poll_interval_seconds": bad })))
+          .reason,
+        `ui poll ${bad}`,
+      ).toBe("invalid_value");
+    }
+  });
+
+  it("rejects an unknown key under ui", () => {
+    const text = doc() + "  extra: 1\n"; // ui is the last section
+    expect(catchError(() => parse(text)).reason).toBe("unknown_key");
   });
 });
 
 describe("get on the runtime file", () => {
   const temp = useTempDirs();
 
-  it.each(ALL_KEYS)("throws unset for null key %s, naming key and file", (key) => {
-    const dir = temp.copyCommittedConfig(["runtime"]);
-    const error = catchError(() => get("runtime", key, { configDir: dir }));
-    expect(error.reason).toBe("unset");
-    expect(error.key).toBe(key);
-    expect(error.message).toContain(key);
-    expect(error.message).toContain("pipeline-runtime.yaml");
-  });
+  it.each(ALL_KEYS)(
+    "throws unset for null key %s, naming key and file",
+    (key) => {
+      const dir = temp.copyCommittedConfig(["runtime"]);
+      const error = catchError(() => get("runtime", key, { configDir: dir }));
+      expect(error.reason).toBe("unset");
+      expect(error.key).toBe(key);
+      expect(error.message).toContain(key);
+      expect(error.message).toContain("pipeline-runtime.yaml");
+    },
+  );
 
   it("returns a number once a TEST ONLY value is set", () => {
     const dir = temp.makeTempDir();
@@ -156,10 +222,19 @@ describe("getConfigHashes with the runtime file", () => {
   it("contains runtime and changes only that hash when only that file changes", () => {
     const dir = temp.copyCommittedConfig();
     const before = getConfigHashes({ configDir: dir });
-    expect(Object.keys(before).sort()).toEqual(["copy", "model", "procedure", "runtime"]);
+    expect(Object.keys(before).sort()).toEqual([
+      "copy",
+      "model",
+      "procedure",
+      "runtime",
+    ]);
     expect(before.runtime).toBe(getConfigHash("runtime", { configDir: dir }));
 
-    writeConfigText(dir, "runtime", readCommittedConfigText("runtime") + "# TEST ONLY\n");
+    writeConfigText(
+      dir,
+      "runtime",
+      readCommittedConfigText("runtime") + "# TEST ONLY\n",
+    );
     const after = getConfigHashes({ configDir: dir });
     expect(after.runtime).not.toBe(before.runtime);
     expect(after.procedure).toBe(before.procedure);

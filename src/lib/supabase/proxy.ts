@@ -15,12 +15,12 @@ export const SIGN_IN_PATH = "/sign-in";
 /** Query parameter on the sign-in URL that carries the path to return to. */
 export const RETURN_PATH_PARAM = "next";
 
-const PROTECTED_PREFIXES = ["/dashboard", "/generate"] as const;
+const PROTECTED_PREFIXES = ["/dashboard", "/runs"] as const;
 
 // Headers @supabase/ssr passes to `setAll` when auth cookies are set.
 const NO_CACHE_HEADERS = new Set(["cache-control", "expires", "pragma"]);
 
-/** True for `/dashboard`, `/dashboard/**`, `/generate` and `/generate/**`. */
+/** True for `/dashboard`, `/dashboard/**`, `/runs` and `/runs/**`. */
 export function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),

@@ -7,6 +7,12 @@ import { IconLabel } from "@/components/atoms/IconLabel";
 import { MonoNumber } from "@/components/atoms/MonoNumber";
 import { StatusLabel } from "@/components/atoms/StatusLabel";
 import { TierBadge } from "@/components/atoms/TierBadge";
+import { RunStateChip } from "@/components/atoms/RunStateChip";
+import { RunNotFound } from "@/components/molecules/RunNotFound";
+import { StageList } from "@/components/molecules/StageList";
+import { StubNotice } from "@/components/molecules/StubNotice";
+import { TerminalPanel } from "@/components/molecules/TerminalPanel";
+import { RunList } from "@/components/organisms/RunList";
 import { CatalogCard } from "@/components/molecules/CatalogCard";
 import { DimensionFeedback } from "@/components/molecules/DimensionFeedback";
 import { ProgressBar } from "@/components/molecules/ProgressBar";
@@ -30,6 +36,13 @@ import {
   dashboardList,
   dimensionFeedbacks,
   emptyDashboardList,
+  emptyRunList,
+  runList,
+  runNotFound,
+  runStateChips,
+  stageList,
+  stubNoticeText,
+  terminalPanels,
   progressTemplate,
   resultViews,
   rungLabels,
@@ -159,6 +172,35 @@ export default function ComponentGalleryPage() {
             <ResultView {...view} />
           </Block>
         ))}
+
+        <h2 className="text-lg font-medium">Run screen</h2>
+        <Block title="RunStateChip (every tone)">
+          <div className="flex flex-wrap gap-2">
+            {runStateChips.map((chip) => (
+              <RunStateChip key={chip.tone} {...chip} />
+            ))}
+          </div>
+        </Block>
+        <Block title="StageList (all nine statuses)">
+          <StageList {...stageList} />
+        </Block>
+        {terminalPanels.map((panel, index) => (
+          <Block key={index} title={`TerminalPanel (${panel.terminal.kind} ${index})`}>
+            <TerminalPanel {...panel} />
+          </Block>
+        ))}
+        <Block title="StubNotice">
+          <StubNotice text={stubNoticeText} />
+        </Block>
+        <Block title="RunNotFound">
+          <RunNotFound {...runNotFound} />
+        </Block>
+        <Block title="RunList (filled, long Request_Text)">
+          <RunList {...runList} />
+        </Block>
+        <Block title="RunList (empty)">
+          <RunList {...emptyRunList} />
+        </Block>
 
         <GalleryInteractive />
       </div>

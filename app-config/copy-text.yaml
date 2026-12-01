@@ -68,9 +68,7 @@ measure:
   role_business: "Business"
   generate_button: "Generate"
   validation_empty: "Enter what you want to measure and choose a role."
-
-pipeline_pending:
-  body: "The committee is not connected yet. Building a new scale will be available soon."
+  restored_notice: "Your description and role were kept. Press Generate to start."
 
 auth:
   email_label: "Email"
@@ -116,6 +114,10 @@ dashboard:
   status_archived: "Archived"
   empty: "No scales yet."
   not_found: "That scale was not found."
+  scales_heading: "Scales"
+  runs_heading: "Runs"
+  runs_empty: "No runs yet."
+  run_created_template: "Requested {date}"
 
 share:
   needs_published: "Share links need a published scale."
@@ -166,6 +168,39 @@ pipeline_run:
   stub_question_option_continue: "Continue"
   stub_run_notice: null
   early_end_existing_scale: null
+
+# Run page chrome (run-screen). Approved by the owner.
+run_page:
+  heading: "Scale-building run"
+  stages_heading: "Steps"
+  current_step_label: "Current step"
+  attempt_status:
+    not_started: "Not started"
+    running: "In progress"
+    succeeded: "Done"
+    failed: "Did not finish"
+    asked: "Waiting for your answer"
+    ended_early: "Ended the run early"
+    looped_back: "Sent back for rewriting"
+    abandoned: "Paused, will resume"
+    cancelled: "Cancelled"
+  question_heading: "A question for you"
+  answer_options_label: "Choose an answer"
+  answer_text_label: "Your answer"
+  answer_submit_button: "Send answer"
+  answer_empty: "Choose or type an answer before sending."
+  answer_sent: "Your answer was sent. The run will continue."
+  cancel_button: "Cancel run"
+  cancel_confirm_prompt: "Cancel this run? A cancelled run cannot be restarted."
+  cancel_confirm_yes: "Yes, cancel the run"
+  cancel_confirm_no: "Keep the run"
+  poll_error: "The latest status could not be loaded. Showing the last known status."
+  not_found: "That run was not found."
+  succeeded_body: "The run has ended. Its results cannot be viewed yet."
+  early_end_heading: "The run ended early"
+  early_end_stage_template: "Ended at the {stage} step."
+  failure_config_file_template: "Settings file: {file}"
+  back_to_dashboard: "Back to dashboard"
 
 # Stage names, one per stage slot in Stage_Order.
 stage_names:

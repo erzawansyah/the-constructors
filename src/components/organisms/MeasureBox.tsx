@@ -1,54 +1,117 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { FieldError } from "@/components/atoms/FieldError";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { RoleToggle, type CreatorRole } from "@/components/molecules/RoleToggle";
+import {
+  clearPendingRequest,
+  readPendingRequest,
+  savePendingRequest,
+} from "@/lib/pending-request/pending-request";
+import type { GenerateResult } from "@/app/actions/generate";
 
 export type MeasureBoxProps = {
   heading: string;
   roleLabels: { scientist: string; business: string };
   generateLabel: string;
-  /** Shown when the text is empty or no role is chosen (Requirement 4.6). */
+  /** Shown when the text is empty or no role is chosen (run-screen Requirement 1.6). */
   validationMessage: string;
-  /**
-   * Server action bound by the page. Receives the form fields `topic` and
-   * `role`. It is not called when validation fails, so the visitor stays on
-   * the Landing_Page.
-   */
-  action: (formData: FormData) => void | Promise<void>;
+  /** Shown when a kept request was restored after sign-up or sign-in (2.3). */
+  restoredNotice: string;
+  signedIn: boolean;
+  signUpHrefs: { scientist: string; business: string };
+  /** Server action bound by the page. */
+  generate: (
+    requestText: string,
+    creatorRole: CreatorRole,
+  ) => Promise<GenerateResult>;
 };
 
 /**
- * The landing-page "what do you want to measure" form (Requirements 4.1,
- * 4.2, 4.6, 4.7). Client component: it holds the text and the role choice.
+ * The landing-page "what do you want to measure" form (run-screen
+ * Requirements 1, 2). Client component: it holds the text and the role choice.
  */
 export function MeasureBox({
   heading,
   roleLabels,
   generateLabel,
   validationMessage,
-  action,
+  restoredNotice,
+  signedIn,
+  signUpHrefs,
+  generate,
 }: MeasureBoxProps) {
   const headingId = useId();
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
   const [topic, setTopic] = useState("");
   const [role, setRole] = useState<CreatorRole | null>(null);
-  const [invalid, setInvalid] = useState(false);
+  const [message, setMessage] = useState<string | undefined>(undefined);
+  const [restored, setRestored] = useState(false);
 
-  function submit(formData: FormData) {
-    if (topic.trim() === "" || role === null) {
-      setInvalid(true);
+  useEffect(() => {
+    if (!signedIn) return;
+    let pending = null;
+    try {
+      pending = readPendingRequest(window.sessionStorage);
+    } catch {
       return;
     }
-    setInvalid(false);
-    return action(formData);
+    if (pending === null) return;
+    setTopic(pending.requestText);
+    setRole(pending.creatorRole);
+    setRestored(true);
+  }, [signedIn]);
+
+  function goSignedOut(text: string, chosen: CreatorRole, href: string) {
+    try {
+      savePendingRequest(window.sessionStorage, {
+        requestText: text,
+        creatorRole: chosen,
+      });
+    } catch {
+      // Storage blocked: the visitor still goes to sign-up.
+    }
+    router.push(href);
+  }
+
+  function submit() {
+    setMessage(undefined);
+    if (topic.trim() === "" || role === null) {
+      setMessage(validationMessage);
+      return;
+    }
+    const text = topic;
+    const chosen = role;
+    if (!signedIn) {
+      startTransition(() => {
+        goSignedOut(text, chosen, signUpHrefs[chosen]);
+      });
+      return;
+    }
+    startTransition(async () => {
+      const result = await generate(text, chosen);
+      if (result.status === "started") {
+        clearPendingRequest(window.sessionStorage);
+        router.push(`/runs/${encodeURIComponent(result.runId)}`);
+      } else if (result.status === "refused") {
+        setMessage(result.message);
+      } else {
+        goSignedOut(text, chosen, result.signUpHref);
+      }
+    });
   }
 
   return (
     <form
       data-slot="measure-box"
-      action={submit}
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
       className="flex w-full flex-col gap-4"
     >
       <h2 id={headingId} className="text-xl font-semibold">
@@ -67,9 +130,16 @@ export function MeasureBox({
         name="role"
         labelledBy={headingId}
       />
-      <FieldError message={invalid ? validationMessage : undefined} />
+      <div aria-live="polite">
+        {restored ? (
+          <p className="text-sm text-muted-foreground">{restoredNotice}</p>
+        ) : null}
+      </div>
+      <FieldError message={message} />
       <div>
-        <Button type="submit">{generateLabel}</Button>
+        <Button type="submit" disabled={isPending}>
+          {generateLabel}
+        </Button>
       </div>
     </form>
   );

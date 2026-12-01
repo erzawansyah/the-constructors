@@ -25,7 +25,10 @@ const OWNER_TEXTS: ReadonlyArray<readonly [string, string]> = [
     "consent.data_policy_private",
     "Your anonymous answers are visible only to the organisation that created this questionnaire. They are not added to any research dataset.",
   ],
-  ["consent.decline_closing", "No problem. Nothing was saved. You can close this page."],
+  [
+    "consent.decline_closing",
+    "No problem. Nothing was saved. You can close this page.",
+  ],
   ["respondent.result_disclaimer", "Screening draft, not a diagnosis."],
   [
     "feedback.tier1",
@@ -49,10 +52,6 @@ const OWNER_TEXTS: ReadonlyArray<readonly [string, string]> = [
   ],
   ["validity_ladder.draft", "Draft"],
   ["catalog.external_label", "Published scale"],
-  [
-    "pipeline_pending.body",
-    "The committee is not connected yet. Building a new scale will be available soon.",
-  ],
 ];
 
 function valueAt(data: unknown, key: string): unknown {

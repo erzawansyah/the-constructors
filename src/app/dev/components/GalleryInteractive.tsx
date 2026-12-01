@@ -5,6 +5,8 @@ import { SubmitButton } from "@/components/atoms/SubmitButton";
 import { LikertScale } from "@/components/molecules/LikertScale";
 import { RoleToggle, type CreatorRole } from "@/components/molecules/RoleToggle";
 import { AuthForm, type AuthFormState } from "@/components/organisms/AuthForm";
+import { CancelControl } from "@/components/organisms/CancelControl";
+import { QuestionPanel } from "@/components/organisms/QuestionPanel";
 import { ConsentScreen } from "@/components/organisms/ConsentScreen";
 import { ItemRunner, type SubmitOutcome } from "@/components/organisms/ItemRunner";
 import { MeasureBox } from "@/components/organisms/MeasureBox";
@@ -15,7 +17,9 @@ import {
 } from "@/components/organisms/ShareLinkManager";
 import {
   authLabels,
+  cancelControl,
   consent,
+  questionPanel,
   likertOptions,
   measureBox,
   roleLabels,
@@ -66,7 +70,33 @@ export function GalleryInteractive() {
         <MeasureBox
           {...measureBox}
           roleLabels={roleLabels}
-          action={async () => {}}
+          generate={async () => ({
+            status: "refused" as const,
+            message: "TEST ONLY refusal",
+          })}
+        />
+      </GalleryBlock>
+      <GalleryBlock title="QuestionPanel with options (organism)">
+        <QuestionPanel
+          {...questionPanel}
+          options={["TEST ONLY option A", "TEST ONLY option B"]}
+          interruptId="TEST-ONLY-interrupt-1"
+          answerAction={async () => ({ status: "answered" })}
+        />
+      </GalleryBlock>
+      <GalleryBlock title="QuestionPanel free text (organism)">
+        <QuestionPanel
+          {...questionPanel}
+          options={null}
+          interruptId="TEST-ONLY-interrupt-2"
+          answerAction={async () => ({ status: "answered" })}
+        />
+      </GalleryBlock>
+      <GalleryBlock title="CancelControl (organism)">
+        <CancelControl
+          {...cancelControl}
+          cancelAction={async () => ({ status: "not_found" })}
+          onResult={() => { }}
         />
       </GalleryBlock>
       <GalleryBlock title="AuthForm sign-in (organism)">
@@ -76,7 +106,7 @@ export function GalleryInteractive() {
         <AuthForm mode="sign-up" labels={authLabels} action={sampleAuthAction} presetRole="scientist" />
       </GalleryBlock>
       <GalleryBlock title="ConsentScreen (organism)">
-        <ConsentScreen {...consent} onAgree={() => {}} />
+        <ConsentScreen {...consent} onAgree={() => { }} />
       </GalleryBlock>
       <GalleryBlock title="ItemRunner (organism)">
         <ItemRunner {...runnerProps} />

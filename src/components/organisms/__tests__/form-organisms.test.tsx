@@ -6,6 +6,8 @@ import { ConsentScreen } from "../ConsentScreen";
 import { ItemRunner, type SubmitOutcome } from "../ItemRunner";
 import { MeasureBox } from "../MeasureBox";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 // All sample texts below are TEST ONLY; real text comes from copy-text.yaml.
 afterEach(cleanup);
 
@@ -46,38 +48,38 @@ describe("ConsentScreen (Requirements 7.6, 7.7)", () => {
   });
 });
 
-describe("MeasureBox (Requirement 4.6)", () => {
+describe("MeasureBox (run-screen Requirements 1.6, 2.1)", () => {
   const base = {
     heading: "T-HEAD",
     roleLabels: { scientist: "T-SCI", business: "T-BUS" },
     generateLabel: "T-GO",
     validationMessage: "T-INVALID",
+    restoredNotice: "T-RESTORED",
+    signedIn: true,
+    signUpHrefs: { scientist: "/T-SCI-UP", business: "/T-BUS-UP" },
   };
 
-  it("shows the validation message and does not call the action for empty text or no role", async () => {
-    const action = vi.fn();
-    render(<MeasureBox {...base} action={action} />);
+  it("shows the validation message and does not call generate for empty text or no role", async () => {
+    const generate = vi.fn();
+    render(<MeasureBox {...base} generate={generate} />);
     fireEvent.click(screen.getByRole("button", { name: "T-GO" }));
     await waitFor(() => expect(screen.getByText("T-INVALID")).toBeTruthy());
-    // Text but no role.
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "T-TOPIC" } });
     fireEvent.click(screen.getByRole("button", { name: "T-GO" }));
     expect(screen.getByText("T-INVALID")).toBeTruthy();
-    expect(action).not.toHaveBeenCalled();
+    expect(generate).not.toHaveBeenCalled();
   });
 
-  it("calls the action with topic and role when valid", async () => {
-    const action = vi.fn();
-    render(<MeasureBox {...base} action={action} />);
+  it("calls generate with text and role when valid", async () => {
+    const generate = vi.fn(async () => ({ status: "refused" as const, message: "T-REFUSED" }));
+    render(<MeasureBox {...base} generate={generate} />);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "T-TOPIC" } });
     fireEvent.click(screen.getByRole("radio", { name: "T-BUS" }));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "T-GO" }));
     });
-    await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
-    const data = action.mock.calls[0][0] as FormData;
-    expect(data.get("topic")).toBe("T-TOPIC");
-    expect(data.get("role")).toBe("business");
+    await waitFor(() => expect(generate).toHaveBeenCalledWith("T-TOPIC", "business"));
+    await waitFor(() => expect(screen.getByText("T-REFUSED")).toBeTruthy());
     expect(screen.queryByText("T-INVALID")).toBeNull();
   });
 });

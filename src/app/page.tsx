@@ -1,4 +1,5 @@
-import { redirect } from "next/navigation";
+import { generateRun } from "@/app/actions/generate";
+import { signUpHref } from "@/lib/auth/auth-links";
 import { CatalogSection } from "@/components/organisms/CatalogSection";
 import { MeasureBox } from "@/components/organisms/MeasureBox";
 import type { CatalogCardProps } from "@/components/molecules/CatalogCard";
@@ -7,13 +8,6 @@ import { get } from "@/lib/config";
 import { withConfigErrorSurfaced } from "@/lib/config/surface-config-error";
 import { copy } from "@/lib/copy/copy";
 import { createClient } from "@/lib/supabase/server";
-import { RETURN_PATH_PARAM } from "@/lib/supabase/proxy";
-
-/** Path of the Pipeline_Pending_Page (guarded by the proxy). */
-const GENERATE_PATH = "/generate";
-const SIGN_UP_PATH = "/sign-up";
-/** Query parameter sign-up reads to preselect the role (Requirement 4.7). */
-const ROLE_PARAM = "role";
 
 /** The columns of `catalog_list` this page reads (supabase RPC `catalog_list`). */
 type CatalogRow = {
@@ -23,30 +17,6 @@ type CatalogRow = {
   response_count: number;
   catalog_link_token: string | null;
 };
-
-/**
- * Generate action (Requirements 4.3, 4.4, 4.7). The topic is validated by the
- * Measure_Box and is not carried: the pipeline is not connected yet.
- * Signed-in: to the Pipeline_Pending_Page. Signed-out: to sign-up with the
- * chosen role and the return path, so a new visitor lands on `/generate`.
- */
-async function generate(formData: FormData): Promise<void> {
-  "use server";
-  const role = formData.get(ROLE_PARAM);
-  if (role !== "scientist" && role !== "business") {
-    redirect("/");
-  }
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  if (data?.claims) {
-    redirect(GENERATE_PATH);
-  }
-  const target = new URLSearchParams({
-    [ROLE_PARAM]: role,
-    [RETURN_PATH_PARAM]: GENERATE_PATH,
-  });
-  redirect(`${SIGN_UP_PATH}?${target.toString()}`);
-}
 
 async function loadCatalog(): Promise<
   { ok: true; rows: CatalogRow[] } | { ok: false }
@@ -79,6 +49,15 @@ export default async function LandingPage() {
     const externalLabel = copy("catalog.external_label");
     const emptyText = copy("catalog.empty");
     const errorText = copy("catalog.error");
+
+    const restoredNotice = copy("measure.restored_notice");
+    const signUpHrefs = {
+      scientist: signUpHref("/", "scientist"),
+      business: signUpHref("/", "business"),
+    };
+    const session = await createClient();
+    const { data: claimsData } = await session.auth.getClaims();
+    const signedIn = Boolean(claimsData?.claims);
 
     const catalog = await loadCatalog();
     const cards: CatalogCardProps[] = catalog.ok
@@ -120,7 +99,10 @@ export default async function LandingPage() {
             }}
             generateLabel={copy("measure.generate_button")}
             validationMessage={copy("measure.validation_empty")}
-            action={generate}
+            restoredNotice={restoredNotice}
+            signedIn={signedIn}
+            signUpHrefs={signUpHrefs}
+            generate={generateRun}
           />
           <CatalogSection
             cards={cards}

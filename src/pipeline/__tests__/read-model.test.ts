@@ -253,6 +253,23 @@ describe("toRunView", () => {
     });
   });
 
+  it("maps request_text to requestText, and gives null when absent or null", () => {
+    const withText = toRunView({
+      run: run({ request_text: "TEST ONLY request text" }),
+      attempts: [],
+      openInterrupts: [],
+    });
+    expect(withText.requestText).toBe("TEST ONLY request text");
+    const absent = toRunView({ run: run(), attempts: [], openInterrupts: [] });
+    expect(absent.requestText).toBeNull();
+    const nulled = toRunView({
+      run: run({ request_text: null }),
+      attempts: [],
+      openInterrupts: [],
+    });
+    expect(nulled.requestText).toBeNull();
+  });
+
   it("resolves every nameKey in the committed copy-text.yaml", () => {
     delete process.env.APP_CONFIG_DIR;
     clearConfigCache();
@@ -289,6 +306,19 @@ describe("getRunView", () => {
       message: "invalid input syntax for type uuid",
     };
     expect(await getRunView("not-a-uuid")).toBeNull();
+  });
+
+  it("selects request_text from pipeline_runs and no resume_state, worker or error_message", async () => {
+    fake.run = {
+      status: "running",
+      current_stage: "interviewer",
+      request_text: "TEST ONLY request text",
+    };
+    const view = await getRunView("run-1");
+    expect(view?.requestText).toBe("TEST ONLY request text");
+    const runSelect = fake.selects.find((s) => s.table === "pipeline_runs");
+    expect(runSelect?.columns).toMatch(/\brequest_text\b/);
+    expect(runSelect?.columns).not.toMatch(/resume_state|worker|error_message/);
   });
 
   it("selects no resume_state, worker_state or error_message", async () => {

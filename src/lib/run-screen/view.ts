@@ -1,0 +1,145 @@
+/**
+ * Display model of the run screen. Pure and client-safe: no directive, no value
+ * import from src/pipeline/, src/lib/copy/ or Supabase. Type-only imports create
+ * no import-graph edge.
+ */
+import type { StageName } from "@/pipeline/registry";
+import type { StageAttemptStatus } from "@/pipeline/read-model";
+import type { RunStatus } from "@/pipeline/state-machine";
+
+export const TERMINAL_RUN_STATUSES = [
+  "succeeded",
+  "failed",
+  "cancelled",
+] as const satisfies readonly RunStatus[];
+
+export const RUN_STATUSES = [
+  "queued",
+  "running",
+  "awaiting_input",
+  "succeeded",
+  "failed",
+  "cancelled",
+] as const satisfies readonly RunStatus[];
+
+export const ATTEMPT_STATUS_VALUES = [
+  "not_started",
+  "running",
+  "succeeded",
+  "failed",
+  "asked",
+  "ended_early",
+  "looped_back",
+  "abandoned",
+  "cancelled",
+] as const satisfies readonly (StageAttemptStatus | "not_started")[];
+
+export type DisplayAttemptStatus = (typeof ATTEMPT_STATUS_VALUES)[number];
+
+export function isTerminalStatus(s: RunStatus): boolean {
+  return (TERMINAL_RUN_STATUSES as readonly RunStatus[]).includes(s);
+}
+
+export const shouldStopPolling = isTerminalStatus;
+
+export type TerminalDisplay =
+  | { kind: "succeeded"; body: string }
+  | { kind: "early_end"; heading: string; body: string; stageLine: string }
+  | { kind: "failed"; body: string; configFileLine: string | null }
+  | { kind: "cancelled" };
+
+export type RunScreenView = {
+  status: RunStatus;
+  currentStage: StageName | null;
+  isStubRun: boolean;
+  stages: Array<{ name: StageName; status: DisplayAttemptStatus }>;
+  openQuestion: {
+    id: string;
+    stage: StageName;
+    question: string;
+    options: string[] | null;
+  } | null;
+  terminal: TerminalDisplay | null;
+};
+
+export type PollResult =
+  | { kind: "view"; view: RunScreenView }
+  | { kind: "not_found" }
+  | { kind: "reload" };
+
+export type RunScreenLabels = {
+  runStatus: Record<RunStatus, string>;
+  attemptStatus: Record<DisplayAttemptStatus, string>;
+  stageNames: Record<StageName, string>;
+  heading: string;
+  stagesHeading: string;
+  currentStepLabel: string;
+  questionHeading: string;
+  answerOptionsLabel: string;
+  answerTextLabel: string;
+  answerSubmit: string;
+  answerEmpty: string;
+  answerSent: string;
+  cancelButton: string;
+  cancelPrompt: string;
+  cancelYes: string;
+  cancelNo: string;
+  pollError: string;
+  notFound: string;
+  backToDashboard: string;
+  stubNotice: string;
+};
+
+export type Tone = "neutral" | "active" | "waiting" | "kept" | "dropped";
+
+export const RUN_STATUS_TONE: Record<RunStatus, Tone> = {
+  queued: "active",
+  running: "active",
+  awaiting_input: "waiting",
+  succeeded: "neutral",
+  failed: "dropped",
+  cancelled: "neutral",
+};
+
+export const ATTEMPT_STATUS_TONE: Record<DisplayAttemptStatus, Tone> = {
+  not_started: "neutral",
+  running: "active",
+  succeeded: "kept",
+  failed: "dropped",
+  asked: "waiting",
+  ended_early: "neutral",
+  looped_back: "neutral",
+  abandoned: "neutral",
+  cancelled: "neutral",
+};
+
+export type RunListRow = {
+  id: string;
+  status: RunStatus;
+  requestText: string | null;
+  createdAt: string;
+};
+
+/**
+ * Non-terminal runs first, then terminal; each group newest createdAt first.
+ * Ties keep input order (Array.prototype.sort is stable). Returns a new array.
+ */
+export function orderRunList<T extends { status: RunStatus; createdAt: string }>(
+  rows: readonly T[],
+): T[] {
+  const keyed = rows.map((row, index) => {
+    const time = Date.parse(row.createdAt);
+    if (Number.isNaN(time)) {
+      throw new Error(
+        `Run list row has an unparsable createdAt: ${JSON.stringify(row.createdAt)}.`,
+      );
+    }
+    return { row, time, terminal: isTerminalStatus(row.status), index };
+  });
+  keyed.sort((a, b) => {
+    if (a.terminal !== b.terminal) return a.terminal ? 1 : -1;
+    if (a.time !== b.time) return b.time - a.time;
+    return a.index - b.index;
+  });
+  return keyed.map((k) => k.row);
+}

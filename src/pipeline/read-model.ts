@@ -40,6 +40,7 @@ export interface RunView {
   loopRound: number;
   loopCounts: Record<LoopReason, number>;
   isStubRun: boolean;
+  requestText: string | null;
   stages: Array<{
     name: StageName;
     nameKey: StageNameKey;
@@ -74,6 +75,7 @@ export interface RunRow {
   current_stage: string | null;
   early_end_outcome?: unknown;
   failure_reason?: unknown;
+  request_text?: string | null;
 }
 export interface AttemptRow {
   stage_name: string;
@@ -156,6 +158,7 @@ export function toRunView(rows: RunRows): RunView {
     loopRound,
     loopCounts,
     isStubRun: attempts.some((a) => a.is_stub),
+    requestText: typeof run.request_text === "string" ? run.request_text : null,
     stages,
   };
 
@@ -234,7 +237,9 @@ export async function getRunView(runId: string): Promise<RunView | null> {
 
   const runRes = await supabase
     .from("pipeline_runs")
-    .select("status, current_stage, early_end_outcome, failure_reason")
+    .select(
+      "status, current_stage, early_end_outcome, failure_reason, request_text",
+    )
     .eq("id", runId)
     .maybeSingle();
   if (runRes.error) {

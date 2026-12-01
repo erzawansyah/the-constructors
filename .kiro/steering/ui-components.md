@@ -5,7 +5,7 @@ fileMatchPattern: ["src/components/**", "src/app/**"]
 
 # UI Components
 
-Rules for every component under `src/components/` and every route under `src/app/`. The approved spec is `.kiro/specs/ui-shell/` (requirements.md, design.md). Later UI specs (the creator run screen) follow this same structure.
+Rules for every component under `src/components/` and every route under `src/app/`. The approved spec is `.kiro/specs/ui-shell/` (requirements.md, design.md). The creator run screen now exists (`src/app/runs/[id]`, spec `.kiro/specs/run-screen/`) and follows this same structure; later UI specs do too.
 
 ## Atomic layers
 
@@ -43,7 +43,7 @@ A client component cannot call `copy()`, so every text it shows arrives by props
 
 `src/lib/config/surface-config-error.ts` turns a `ConfigError` into a plain `Error` carrying the loader's own message, so the key name is visible in development and the digest matches the server log in production. Server pages wrap their config and copy reads with it.
 
-Each route segment has its own `error.tsx` (`src/app/error.tsx`, `dashboard`, `generate`, `s/[token]`). Every one must carry `"use client"` itself, because Next.js requires the directive on the file; importing a client view is not enough. Each file only passes `{ error, reset }` to `PageErrorView` in `src/components/templates/`, which shows the error message built in code, never copy text.
+Each route segment has its own `error.tsx` (`src/app/error.tsx`, `dashboard`, `runs/[id]`, `s/[token]`). Every one must carry `"use client"` itself, because Next.js requires the directive on the file; importing a client view is not enough. Each file only passes `{ error, reset }` to `PageErrorView` in `src/components/templates/`, which shows the error message built in code, never copy text.
 
 Approved exceptions:
 
@@ -56,7 +56,7 @@ Item ids, dimension names, option values, `dimension_scores`, percentiles and se
 
 ## Session refresh proxy
 
-`src/proxy.ts` is the Next.js 16 proxy (the former middleware). It sits in `src/`, next to `src/app`, because Next.js reads it only beside the `app` folder. It delegates to `updateSession` in `src/lib/supabase/proxy.ts`, which refreshes the session cookies and redirects signed-out requests for `/dashboard/**` and `/generate` to `/sign-in?next=<path and query>`. Do not add a second `proxy.ts` or a `middleware.ts`.
+`src/proxy.ts` is the Next.js 16 proxy (the former middleware). It sits in `src/`, next to `src/app`, because Next.js reads it only beside the `app` folder. It delegates to `updateSession` in `src/lib/supabase/proxy.ts`, which refreshes the session cookies and redirects signed-out requests for `/dashboard/**` and `/runs/**` to `/sign-in?next=<path and query>`. Do not add a second `proxy.ts` or a `middleware.ts`.
 
 ## Every metric number through MonoNumber
 

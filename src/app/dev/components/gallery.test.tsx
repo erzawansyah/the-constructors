@@ -50,6 +50,38 @@ describe("component gallery page", () => {
   });
 });
 
+describe("run-screen gallery samples (Requirements 13.6, 12.1)", () => {
+  it("renders every run-screen sample with TEST ONLY text", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const { container } = render(<ComponentGalleryPage />);
+    const text = container.textContent ?? "";
+    const expected = [
+      ...samples.runStateChips.map((c) => c.label),
+      samples.stageList.heading,
+      samples.stageList.currentStepLabel,
+      ...samples.stageList.items.map((i) => i.name),
+      samples.stubNoticeText,
+      samples.runNotFound.text,
+      samples.runList.heading,
+      samples.emptyRunList.emptyText,
+      ...samples.runList.runs.map((r) => r.statusLabel),
+    ];
+    for (const s of expected) {
+      expect(s).toContain("TEST ONLY");
+      expect(text).toContain(s);
+    }
+    expect(notFoundMock).not.toHaveBeenCalled();
+  });
+
+  it("covers every tone and all nine stage statuses", () => {
+    expect(new Set(samples.runStateChips.map((c) => c.tone)).size).toBe(5);
+    expect(samples.stageList.items).toHaveLength(9);
+    expect(samples.terminalPanels.map((p) => p.terminal.kind)).toEqual(
+      expect.arrayContaining(["succeeded", "early_end", "failed", "cancelled"]),
+    );
+  });
+});
+
 const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
 
 function collectStrings(value: unknown, path: string, out: Array<[string, string]>) {
@@ -71,7 +103,7 @@ describe("gallery samples", () => {
 
     // Enumerated values are not text; tierAfter is the suffix half of a
     // before/after pair whose "before" half carries the marker.
-    const enumKeys = /\.(sourceType|kind|status|creatorRole)$/;
+    const enumKeys = /\.(sourceType|kind|status|creatorRole|tone|icon)$/;
     const unmarked = strings.filter(([path, s]) => {
       if (enumKeys.test(path) || path === "atomSamples.tierAfter") return false;
       // Machine-readable timestamps are not text; URL tokens use the hyphenated marker.

@@ -2,15 +2,17 @@
 # Reading a null key throws ConfigError (reason: unset) and stops the run.
 # Duration keys are in seconds.
 worker:
-  poll_interval_seconds: null        # positive number
-  heartbeat_interval_seconds: null   # positive number; must be smaller than worker.heartbeat_timeout_seconds
-  heartbeat_timeout_seconds: null    # positive number
-  shutdown_grace_seconds: null       # positive number
+  poll_interval_seconds: null # positive number
+  heartbeat_interval_seconds: null # positive number; must be smaller than worker.heartbeat_timeout_seconds
+  heartbeat_timeout_seconds: null # positive number
+  shutdown_grace_seconds: null # positive number
 stages:
-  max_attempts: null                 # positive integer
-  attempt_timeout_seconds: null      # positive number
+  max_attempts: null # positive integer
+  attempt_timeout_seconds: null # positive number
 runs:
-  max_active_per_creator: null       # positive integer
-  max_request_chars: null            # positive integer
+  max_active_per_creator: null # positive integer
+  max_request_chars: null # positive integer
+ui:
+  poll_interval_seconds: null # positive number, seconds; Run_Page status poll interval
 # graph.* keys are intentionally omitted: the pipeline does not use the Strands Graph.
 # It runs as a plain worker loop, so no graph limits are needed.

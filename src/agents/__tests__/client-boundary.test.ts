@@ -61,6 +61,22 @@ function loadSrc(): FileMap {
   return files;
 }
 
+/** run-screen Requirements 12.7, 13.3: server-only run-screen modules. */
+const RUN_SCREEN_SERVER_ONLY: readonly string[] = [
+  "src/pipeline/read-model.ts",
+  "src/lib/run-screen/project.ts",
+  "src/lib/run-screen/run-date.ts",
+];
+
+/** Every value module under src/pipeline/ plus the run-screen server modules. */
+function runScreenForbidden(files: FileMap): Set<string> {
+  return new Set<string>([
+    ...CLIENT_FORBIDDEN,
+    ...RUN_SCREEN_SERVER_ONLY,
+    ...[...files.keys()].filter((p) => p.startsWith("src/pipeline/")),
+  ]);
+}
+
 describe("client boundary on the real tree", () => {
   const files = loadSrc();
 
@@ -123,6 +139,55 @@ describe("ui-shell client boundary over the whole src tree (13.4, 6.9)", () => {
     expect(importers).toEqual([
       "src/app/actions/pipeline-run.ts",
       "src/app/actions/submit.ts",
+    ]);
+  });
+});
+
+describe("run-screen client boundary (12.7, 13.3)", () => {
+  const files = loadSrc();
+
+  it("the run-screen server modules exist in the file map", () => {
+    for (const p of RUN_SCREEN_SERVER_ONLY) expect(files.has(p)).toBe(true);
+  });
+
+  it("the whole-tree walk covers the run-screen client modules", () => {
+    const clients = new Set(findClientModules(files));
+    for (const p of [
+      "src/components/organisms/MeasureBox.tsx",
+      "src/components/organisms/SignOutButton.tsx",
+      "src/components/organisms/RunScreen.tsx",
+      "src/components/organisms/QuestionPanel.tsx",
+      "src/components/organisms/CancelControl.tsx",
+      "src/lib/run-screen/use-run-poller.ts",
+    ]) {
+      expect(clients.has(p), p).toBe(true);
+    }
+  });
+
+  it("no client module reaches src/pipeline/**, project.ts or run-date.ts", () => {
+    const violations = findViolations(
+      files,
+      findClientModules(files),
+      runScreenForbidden(files),
+    );
+    expect(violations.map(formatViolation)).toEqual([]);
+  });
+
+  it("reports a client file that imports project.ts", () => {
+    const mem: FileMap = new Map([
+      [
+        "src/components/organisms/Bad.tsx",
+        '"use client";\nimport { project } from "@/lib/run-screen/project";\n',
+      ],
+      ["src/lib/run-screen/project.ts", "export const project = 1;\n"],
+    ]);
+    const violations = findViolations(
+      mem,
+      findClientModules(mem),
+      runScreenForbidden(mem),
+    );
+    expect(violations.map((v) => v.chain)).toEqual([
+      ["src/components/organisms/Bad.tsx", "src/lib/run-screen/project.ts"],
     ]);
   });
 });
