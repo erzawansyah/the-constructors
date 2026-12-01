@@ -11,7 +11,7 @@ The owner answered the open questions raised while drafting this spec. The requi
 - **OQ-5, early end:** an Early_End finishes as `succeeded` with the Early_End_Outcome recorded. No new enum value.
 - **OQ-6, answer path:** the `SECURITY DEFINER` RPC `answer_interrupt(p_interrupt_id, p_answer)` is the only answer path and moves the run to `queued` in the same transaction. A new migration revokes the direct UPDATE grant on `interrupts` from `authenticated` and drops the policy `interrupts_answer_own_run`.
 - **OQ-7, answer validation:** `answer_interrupt` rejects an answer outside the interrupt's options (when options are set) and an answer on a run that is not `awaiting_input`, each with a copy-text message. The Worker validates the answer again on resume and fails the run with `unexpected_error` if it is invalid.
-- **OQ-8, shutdown:** a clean SIGTERM abandon returns the run to `queued`; `running → queued` is allowed only for that case. An abandoned Stage_Attempt does not count toward `stages.max_attempts`. A crash is not an abandon: the run becomes a Stale_Run and ends `failed`.
+- **OQ-8, shutdown:** a clean SIGTERM or SIGINT abandon returns the run to `queued`; `running → queued` is allowed only for that case. An abandoned Stage_Attempt does not count toward `stages.max_attempts`. A crash is not an abandon: the run becomes a Stale_Run and ends `failed`.
 - **OQ-9, config change on resume:** the run continues with the current values. The new hashes are appended to the Config_Snapshot with a timestamp; earlier entries are kept.
 - **OQ-10, operational config file:** a new file `app-config/pipeline-runtime.yaml` with its own strict schema, read through the Config_Loader and included in the config hashes. The design and tasks create the file and keys.
 - **OQ-11, request length:** new key `runs.max_request_chars` (positive integer, `null` until the owner sets it); longer Request_Text is refused with `pipeline_run.start_refused_too_long`.
@@ -37,7 +37,7 @@ The skeleton has these parts:
 1. A server-side Start_Path that stores a queued run with the Creator's request text and role, refusing a start over the configured active-run limit or request length.
 2. One ordered Stage_Order of eight Stage_Slots, defined in one place.
 3. One Stub_Stage per slot that returns schema-valid `TEST ONLY` output and is recorded as a stub.
-4. A Worker process, separate from Next.js, that claims queued runs atomically, writes a heartbeat, marks stale runs failed and shuts down cleanly on SIGTERM.
+4. A Worker process, separate from Next.js, that claims queued runs atomically, writes a heartbeat, marks stale runs failed and shuts down cleanly on SIGTERM or SIGINT.
 5. Mid-pipeline questions through the `interrupts` table, answered through the Answer_RPC `answer_interrupt`, with resume from the asking stage after the answer, also after a Worker restart.
 6. Early_End of a run with a recorded outcome, bounded loops back to `item_writer` per Loop_Reason, stage retries, ConfigError handling and Creator cancel.
 7. Traceability writes (NFR-1) to `pipeline_runs` and `stage_results`, and a Run_Read_Model the run screen will poll (NFR-4).
@@ -97,7 +97,7 @@ No requirement in this document sets a threshold, loop bound, interval, timeout,
 - **Claim**: the atomic change of one Pipeline_Run from `queued` to `running` by one Worker, recording that Worker's identity in Worker_State.
 - **Heartbeat**: a timestamp in Worker_State that the claiming Worker writes for a `running` Pipeline_Run.
 - **Stale_Run**: a `running` Pipeline_Run whose Heartbeat is older than `worker.heartbeat_timeout_seconds`.
-- **Abandon**: the Worker's clean handling of SIGTERM in which the current Stage_Attempt is recorded `abandoned` and the Pipeline_Run returns to `queued`. A crash without that handling is not an Abandon.
+- **Abandon**: the Worker's clean handling of SIGTERM or SIGINT in which the current Stage_Attempt is recorded `abandoned` and the Pipeline_Run returns to `queued`. A crash without that handling is not an Abandon.
 - **Cancel_Request**: the recorded request of a Creator to cancel a `running` Pipeline_Run, stored in Worker_State and acted on by the Worker at the next Stage_Boundary.
 - **Stage_Boundary**: the point after one Stage_Attempt has been recorded and before the next Stage_Attempt starts.
 - **Resume_State**: the data needed to continue a Pipeline_Run from the asking stage after an answer, an Abandon or a Worker restart, stored in the existing column `pipeline_runs.resume_state`.
@@ -198,7 +198,7 @@ No requirement in this document sets a threshold, loop bound, interval, timeout,
 7. WHILE the Worker holds a `running` Pipeline_Run, THE Worker SHALL write the Heartbeat to Worker_State once per `worker.heartbeat_interval_seconds`, including while a Stage_Attempt is in progress.
 8. WHEN the Worker looks for a claimable Pipeline_Run, THE Worker SHALL first mark every Stale_Run `failed` with the Failure_Reason `stale_heartbeat`, and `cancelled` instead where the Stale_Run carries a Cancel_Request.
 9. IF `worker.heartbeat_interval_seconds` is not smaller than `worker.heartbeat_timeout_seconds`, THEN THE Worker SHALL exit at start with a ConfigError naming both keys.
-10. WHEN the Worker receives SIGTERM, THE Worker SHALL stop claiming, and SHALL either finish the current Stage_Attempt within `worker.shutdown_grace_seconds` or perform an Abandon, then exit.
+10. WHEN the Worker receives SIGTERM or SIGINT, THE Worker SHALL stop claiming, and SHALL either finish the current Stage_Attempt within `worker.shutdown_grace_seconds` or perform an Abandon, then exit.
 11. WHEN the Worker performs an Abandon, THE Worker SHALL call the single RPC `abandon_run`, which SHALL record the current Stage_Attempt as `abandoned`, store the Resume_State, set the Pipeline_Run to `queued` with `current_stage` set to the abandoned Stage_Name, and clear the Worker identity in Worker_State, in one transaction.
 12. WHEN a Worker claims a Pipeline_Run returned to `queued` by an Abandon, THE Worker SHALL run the abandoned Stage_Slot again from the Resume_State and SHALL rerun no earlier Stage_Slot.
 13. IF any error escapes a Stage_Implementation or the Worker's own code while a Pipeline_Run is `running`, THEN THE Worker SHALL set that Pipeline_Run to `failed` with the Failure_Reason `unexpected_error` before handling the next run.
@@ -255,6 +255,7 @@ No requirement in this document sets a threshold, loop bound, interval, timeout,
 8. IF a Stage_Slot at or before `item_writer` returns `loop_back`, THEN THE Worker SHALL fail the Pipeline_Run with the Failure_Reason `unexpected_error`.
 9. IF a `loop_back` carries no Loop_Reason, an unknown Loop_Reason, or the Loop_Reason `panel_revision` from a Stage_Slot other than `content_panel`, THEN THE Worker SHALL fail the Pipeline_Run with the Failure_Reason `unexpected_error`.
 10. THE Worker SHALL keep each Loop_Reason's Loop_Count across Resume_State, so that an answer, an Abandon or a Worker restart does not reset the count.
+11. WHEN the Worker records a Stage_Attempt as `looped_back`, THE Worker SHALL record its Loop_Reason in `stage_results.metrics` as `loop_reason`, and THE Run_Read_Model SHALL derive the Loop_Round and each Loop_Count from `stage_results` and SHALL not read `resume_state`.
 
 ### Requirement 9: Stage failures and ConfigError
 

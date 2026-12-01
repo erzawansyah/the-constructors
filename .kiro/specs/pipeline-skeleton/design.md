@@ -69,7 +69,7 @@ flowchart TB
 ### Processes and trust boundaries
 
 - **Next.js server** runs the Start_Path, Cancel_Path and Run_Read_Model. Start and Cancel use the Service_Role_Client through `src/lib/supabase/admin.ts` (the `server-only` wrapper); the Run_Read_Model uses the Session_Client (`src/lib/supabase/server.ts`) so RLS limits reads to the caller's own runs. No client component imports the Service_Role_Client or `src/lib/supabase/service-role.ts`; a source-scan test enforces this (Requirement 15.4).
-- **Worker** is a separate plain-Node process (`npm run worker`), connecting as `service_role` through `createServiceRoleClient` (no `server-only`, so it is usable outside Next.js). It polls, claims, runs stages, writes heartbeats, sweeps stale runs and shuts down on SIGTERM.
+- **Worker** is a separate plain-Node process (`npm run worker`), connecting as `service_role` through `createServiceRoleClient` (no `server-only`, so it is usable outside Next.js). It polls, claims, runs stages, writes heartbeats, sweeps stale runs and shuts down on SIGTERM or SIGINT (handled identically).
 - **Database** holds the transition-critical logic that must be atomic across rows and processes. supabase-js issues one HTTP request per call and offers no client transaction, so every write that Requirements 2, 5, 6, 7, 9 and 10 call atomic across more than one row is one `SECURITY DEFINER` RPC (`set search_path = ''`, schema-qualified names). The RPCs are: `start_run`, `claim_next_run`, `sweep_stale_runs`, `answer_interrupt`, `start_attempt`, `end_attempt`, `open_interrupt`, `abandon_run`, `finish_run` and `append_config_snapshot`. Every RPC except `answer_interrupt` has EXECUTE granted to `service_role` only and revoked from `public`, `anon` and `authenticated`; `answer_interrupt` is granted to `authenticated` only. See "Write inventory" in Data Models.
 
 ### Start_Path and Cancel_Path: server action vs definer RPC
@@ -165,7 +165,7 @@ All paths under `src/pipeline/` are proposed by this design; the structure steer
 
 | Path (proposed) | Holds |
 | --- | --- |
-| `src/pipeline/worker.ts` | Worker entry: env check, poll loop, heartbeat ticker, SIGTERM handler. The `npm run worker` target. |
+| `src/pipeline/worker.ts` | Worker entry: env check, poll loop, heartbeat ticker, SIGTERM/SIGINT handler. The `npm run worker` target. |
 | `src/pipeline/orchestrator.ts` | `runStages`: the loop over the Stage_Order that dispatches stages, applies `Stage_Outcome`, retries, loops and persists `Resume_State`. Pure of I/O where possible; takes injected writers. |
 | `src/pipeline/state-machine.ts` | `nextStatus(from, event)` — the Run_State_Machine pure function, and the `RunTransition` type. |
 | `src/pipeline/registry.ts` | The Stage_Order array and the map from Stage_Name to Stage_Implementation, Stage_Input_Schema and Stage_Output_Schema. |
@@ -200,7 +200,7 @@ export type RunTransition =
   | "complete"         // running -> succeeded
   | "fail"             // running -> failed
   | "cancel"           // queued|awaiting_input|running -> cancelled
-  | "abandon"          // running -> queued           (clean SIGTERM only)
+  | "abandon"          // running -> queued           (clean SIGTERM/SIGINT only)
   | "early_end";       // running -> succeeded
 
 export interface TransitionContext { by: "worker" | "answer_rpc" | "creator"; }
@@ -280,7 +280,7 @@ export interface StageRunners {
 }
 
 /** Advances one claimed run by running stages until it yields the worker (ask),
- *  abandons (SIGTERM), reaches a terminal status, loses the run, or must wait.
+ *  abandons (SIGTERM/SIGINT), reaches a terminal status, loses the run, or must wait.
  *  Pure control flow; all I/O goes through the injected StageRunners so the loop
  *  is unit-testable. Any "lost_run" result makes it return at once without a
  *  further write. */
@@ -294,7 +294,7 @@ The loop reads the next slot from `resume_state.nextStage`, runs it, and applies
 - `completed` → `endAttempt` as `succeeded` with the updated `Resume_State` (next slot, `current_stage`) in the same RPC; if the slot is `reporter`, `finishRun` with `succeeded` (the RPC ends the attempt and writes the terminal status together); else continue with the next slot.
 - `ask` → `openInterrupt`: one RPC ends the attempt as `asked`, inserts the interrupt row, writes `Resume_State` and moves the run to `awaiting_input` (Requirement 6.2, 6.3), then the worker returns (frees itself).
 - `end_early` → `finishRun` with attempt status `ended_early`, run status `succeeded` and the Early_End_Outcome in one RPC (Requirement 7).
-- `loop_back` → validate the reason and the originating slot (Requirements 8.8, 8.9); check the reason's Loop_Count against its Loop_Bound from config; if under bound, `endAttempt` as `looped_back` with a `Resume_State` that has that Loop_Count and the Loop_Round incremented and `nextStage = item_writer` (one RPC, so the attempt row and the counters never disagree); if the bound is reached, pass the `loop_back` back to the stage as "bound reached" (Requirement 8.5).
+- `loop_back` → validate the reason and the originating slot (Requirements 8.8, 8.9); check the reason's Loop_Count against its Loop_Bound from config; if under bound, `endAttempt` as `looped_back` with a `Resume_State` that has that Loop_Count and the Loop_Round incremented and `nextStage = item_writer`, passing the Loop_Reason as `p_loop_reason` (one RPC, so the attempt row and the counters never disagree). Resume_State keeps the counters for the orchestrator's bound checks only; the Run_Read_Model does not use them (Requirements 8.11, 14.1, 14.6). If the bound is reached, pass the `loop_back` back to the stage as "bound reached" (Requirement 8.5).
 - Any `lost_run` result from any call ends the loop. The worker writes nothing more for that run, stops its heartbeat for it and returns to polling.
 
 Retries, config errors and timeouts are handled around each stage call (see Error Handling).
@@ -303,14 +303,17 @@ Retries, config errors and timeouts are handled around each stage call (see Erro
 
 ```ts
 // src/pipeline/worker.ts — proposed
-// npm run worker  ->  tsx src/pipeline/worker.ts   (development and production for now; the deploy spec may change it)
+// npm run worker  ->  "worker": "tsx --env-file-if-exists=.env.local src/pipeline/worker.ts"
+//   (development and production for now; the deploy spec may change it)
 ```
+
+The `--env-file-if-exists` flag needs Node ≥ 22.9.0 (verified with Node v26.5.0 and tsx 4.23.15); variables already set in the environment win over `.env.local`.
 
 The worker identity is `hostname + pid + random suffix`, generated once at process start and passed as `p_worker_id` to every RPC that changes a running run.
 
 - On start: check required env (`NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY`); exit non-zero naming a missing one (Requirement 5.3). Read `worker.heartbeat_interval_seconds` and `worker.heartbeat_timeout_seconds`; if the interval is not strictly less than the timeout, exit with a `ConfigError` naming both keys (Requirement 5.9).
 - Poll loop every `worker.poll_interval_seconds`: first call `sweep_stale_runs` (marks stale runs `failed`, or `cancelled` when they carry a Cancel_Request), then `claim_next_run`. If a run is claimed, run it; a heartbeat ticker writes to `worker_state` every `worker.heartbeat_interval_seconds` including mid-stage. The heartbeat is a conditional single-row UPDATE (`where run_id = :run and worker_id = :me`); zero rows updated means the run was lost.
-- SIGTERM: stop claiming; let the current stage finish within `worker.shutdown_grace_seconds` or call `abandon_run` (one RPC that records the attempt `abandoned`, stores `Resume_State`, sets the run back to `queued` with `current_stage` at the abandoned slot and clears the worker identity, Requirement 5.11), then exit.
+- SIGTERM or SIGINT, handled identically (Windows Ctrl+C sends SIGINT; tests emit the signals in-process): stop claiming; let the current stage finish within `worker.shutdown_grace_seconds` or call `abandon_run` (one RPC that records the attempt `abandoned`, stores `Resume_State`, sets the run back to `queued` with `current_stage` at the abandoned slot and clears the worker identity, Requirement 5.11), then exit.
 - Lost run: when any worker RPC or the heartbeat reports `lost_run`, the worker aborts the in-flight stage through its `AbortSignal`, writes nothing for that run, and goes back to polling. This is the case where the sweep marked the run stale while the worker was alive but slow.
 
 ### Answer path
@@ -334,7 +337,7 @@ export interface RunView {
 export async function getRunView(runId: string): Promise<RunView | null>;
 ```
 
-Each entry of `stages` carries its `nameKey` (`stage_names.<stage>`) next to its Stage_Name, so the run screen shows the same names as the failure text; for `attempts_exhausted` the failure carries `stageNameKey` so the page can fill `{stage}`. Uses the Session_Client; RLS limits reads to the caller's own runs. Unknown id and another Creator's id return the same empty result (`null`) (Requirement 14.5). It returns no `resume_state`, no `worker_state` data and no `stage_results.error_message` (Requirement 14.6). `anon` cannot call it.
+Each entry of `stages` carries its `nameKey` (`stage_names.<stage>`) next to its Stage_Name, so the run screen shows the same names as the failure text; for `attempts_exhausted` the failure carries `stageNameKey` so the page can fill `{stage}`. It derives `loopRound` (the highest `loop_round` of the run's `stage_results`) and each `loopCounts` entry (the count of `looped_back` rows per `metrics.loop_reason`) from `stage_results` and never reads `resume_state` (Requirements 8.11, 14.1, 14.6). Uses the Session_Client; RLS limits reads to the caller's own runs. Unknown id and another Creator's id return the same empty result (`null`) (Requirement 14.5). It returns no `resume_state`, no `worker_state` data and no `stage_results.error_message` (Requirement 14.6). `anon` cannot call it.
 
 ## Data Models
 
@@ -378,7 +381,7 @@ RLS enabled with no policy for `authenticated`/`anon` means those roles can neit
 - `claim_next_run(p_worker_id text) returns uuid` — selects one `queued` run `for update skip locked` ordered by `created_at`, sets it `running`, sets `started_at` if null, upserts `worker_state` with the worker id, `heartbeat_at = now()`, `claimed_at = now()`, and returns the run id (or null). `FOR UPDATE SKIP LOCKED` guarantees exactly one worker claims a given run under concurrency (Requirement 5.5, 5.6). If the claimed run carries a Cancel_Request, the worker sets it `cancelled` before any stage (Requirement 10.8); this check is also in the orchestrator's first step.
 - `sweep_stale_runs(p_timeout_seconds integer) returns setof uuid` — sets every `running` run whose `worker_state.heartbeat_at` is older than the passed timeout to `failed` with `failure_reason.code = 'stale_heartbeat'`, or `cancelled` when `cancel_requested` is true, and `finished_at = now()`, clearing the worker id. The timeout seconds are passed from config; the SQL holds no number (Requirement 5.8, 12.5). Takes no worker id: it is run by whichever worker polls, and it acts on other workers' stale runs. It writes the Failure_Reason or the cancel and clears the worker identity in one function, and ends any attempt still `running` for that run as `failed` (or `cancelled`) so no `running` attempt row is left behind a Terminal_Status.
 - `start_attempt(p_run_id uuid, p_worker_id text, p_stage text, p_attempt integer, p_loop_round integer, p_is_stub boolean) returns uuid` — guarded; inserts the `running` `stage_results` row (Requirement 11.4) and returns its id, or null when the guard fails.
-- `end_attempt(p_run_id uuid, p_worker_id text, p_attempt_id uuid, p_status text, p_error_message text, p_resume_state jsonb) returns boolean` — guarded; sets the final Stage_Attempt_Status, `finished_at` and `error_message` on the attempt, and, when `p_resume_state` is not null, writes `resume_state` and `current_stage` on the run in the same transaction. Used for `succeeded` (advance to the next slot), `looped_back` (counters and `nextStage = item_writer`) and `failed` (retry). Never changes `status`.
+- `end_attempt(p_run_id uuid, p_worker_id text, p_attempt_id uuid, p_status text, p_error_message text, p_resume_state jsonb, p_loop_reason text) returns boolean` — guarded; sets the final Stage_Attempt_Status, `finished_at` and `error_message` on the attempt, and, when `p_resume_state` is not null, writes `resume_state` and `current_stage` on the run in the same transaction. Used for `succeeded` (advance to the next slot), `looped_back` (counters and `nextStage = item_writer`) and `failed` (retry). Never changes `status`. For `p_status = 'looped_back'`, `p_loop_reason` must be `panel_revision` or `too_few_items` and the RPC writes `stage_results.metrics` = `{"loop_reason": "<reason>"}`; for any other status `p_loop_reason` must be null; a violation raises and changes nothing (Requirement 8.11).
 - `open_interrupt(p_run_id uuid, p_worker_id text, p_attempt_id uuid, p_stage text, p_question text, p_options jsonb, p_resume_state jsonb) returns boolean` — guarded; in one transaction ends the attempt as `asked`, inserts the `interrupts` row (`target_role` from the run's `creator_role`), writes `resume_state` with `pendingInterruptId`, and moves the run to `awaiting_input` with `current_stage` set, clearing the worker identity. This is the single write Requirement 6.3 needs, so no `awaiting_input` run exists without its open question.
 - `abandon_run(p_run_id uuid, p_worker_id text, p_attempt_id uuid, p_resume_state jsonb) returns boolean` — guarded; in one transaction ends the attempt as `abandoned`, writes `resume_state` and `current_stage` (the abandoned slot), moves the run `running → queued`, and clears the worker identity (Requirement 5.11). Sets `pipeline.transition_cause` to `abandon` (transaction-local) before the status update.
 - `finish_run(p_run_id uuid, p_worker_id text, p_attempt_id uuid, p_attempt_status text, p_error_message text, p_status text, p_failure_reason jsonb, p_early_end_outcome jsonb) returns boolean` — guarded; in one transaction ends the last attempt (when `p_attempt_id` is not null), writes the terminal `status` (`succeeded`, `failed` or `cancelled`), `finished_at`, and `failure_reason` or `early_end_outcome` (Requirement 11.9), and clears the worker identity. Covers: normal completion after `reporter`, Early_End, ConfigError, attempts exhausted, `unexpected_error`, and a worker-observed cancel at a Stage_Boundary.
@@ -672,6 +675,8 @@ Run each case as `anon`, Creator A, Creator B and `service_role` with `set local
 
 ### Integration test (local Supabase stack)
 
+The integration harness loads `.env.local` with `process.loadEnvFile` when the file exists, before reading the variables, and does not overwrite variables already set.
+
 The concurrency guarantees need several database connections at once, so they are tested here against the local stack with parallel requests through the Service_Role_Client (for example `Promise.all` over separate client calls), not in pgTAP:
 
 - **Two concurrent claims, exactly one wins** (Requirement 16.6): seed one `queued` run, issue several `claim_next_run` calls in parallel with different worker ids, and assert exactly one returns the run id and the others return null, and `worker_state.worker_id` equals the winner. Repeated for a fixed documented number of rounds set in the test file (not a config value).
@@ -703,6 +708,8 @@ The committed-config test parses `app-config/pipeline-runtime.yaml` against `run
 9. **`status_succeeded` reads "Ended"**, so a stub run or an early end does not read as a finished scale.
 10. **Lock observation in pgTAP.** The `pg_locks` check is dropped if it proves unreliable on the local stack; only the function-body (`pg_proc.prosrc`) assertion for `pg_advisory_xact_lock` then stays.
 11. **Stage names.** The `{stage}` placeholder is filled from a new `stage_names` copy section with one Drafted_Chrome key per Stage_Slot (eight keys, texts in the stage name table). The existing `labels` section holds result honesty labels, is not used for stage names and is unchanged. A null or missing `stage_names.<stage>` raises a ConfigError naming the key, with no fallback; the Creator-facing path returns `errors.page_config` with the key filled in. This replaces the earlier plan to add stage keys under `labels`.
+12. **`p_loop_reason` on `end_attempt`.** `end_attempt` takes `p_loop_reason` as its last parameter and records it in `stage_results.metrics.loop_reason` for `looped_back` attempts (Requirement 8.11).
+13. **Integration tests assert only on their own rows.** Each integration test asserts only on rows it created.
 
 ### Still to confirm
 
