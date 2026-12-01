@@ -4,7 +4,7 @@
 
 The owner answered the open questions raised while drafting this spec. The requirements below state each decision directly; the OQ numbers are labels only.
 
-- **OQ-1, slot name:** the simulation slot is named `simulation`. Slot names follow the sections of `app-config/psychometric-procedure.yaml` and the copy labels `labels.*`; each stage names the model key it uses (`simulation` uses `persona_simulator`, `structural_screening` uses no stage model key).
+- **OQ-1, slot name:** the simulation slot is named `simulation`. Slot names follow the sections of `app-config/psychometric-procedure.yaml` and the copy keys `stage_names.*`; each stage names the model key it uses (`simulation` uses `persona_simulator`, `structural_screening` uses no stage model key).
 - **OQ-2, loop bounds:** a `loop_back` carries a Loop_Reason. A content_panel revision loop is bounded by `content_panel.max_revision_rounds`; a loop for too few items left in a dimension (FR-ITEM-9) is bounded by `rewrite.max_rounds_scientist` or `rewrite.max_rounds_business` for the run's Creator_Role. Each bound has its own counter.
 - **OQ-3, storage:** `request_text`, the Early_End_Outcome and the Failure_Reason are new columns on `pipeline_runs` (the Creator sees them). Worker identity, Heartbeat and Cancel_Request live in a new side table, Worker_State, with no grant to `authenticated` or `anon`, written by `service_role` only.
 - **OQ-4, stage_results:** new columns `is_stub boolean not null default false` and `loop_round integer not null default 0` with a non-negative CHECK, plus a CHECK limiting `status` to the Stage_Attempt_Status values.
@@ -25,6 +25,8 @@ Kiro decisions accepted by the owner and kept in the requirements:
 - Retries are counted per Loop_Round (Requirement 9.2, 9.3).
 - The Creator sees only the config file name, without directory path (Requirement 9.6).
 - The Worker refuses to start when the heartbeat interval is not below the heartbeat timeout (Requirement 5.9).
+- Design review decisions accepted: start_run RPC with advisory lock; single RPCs for multi-row writes; transition cause setting; config values recorded on change; concurrency tests in the integration test.
+- Stage display names: new copy section `stage_names` (eight Drafted_Chrome_Keys); `failed_attempts` and the Run_Read_Model use it; `labels.*` is not used for stage names.
 
 ## Introduction
 
@@ -64,14 +66,16 @@ No requirement in this document sets a threshold, loop bound, interval, timeout,
 - **Active_Run**: a Pipeline_Run whose Run_Status is `queued`, `running` or `awaiting_input`.
 - **Terminal_Status**: `succeeded`, `failed` or `cancelled`.
 - **Run_State_Machine**: the set of allowed Run_Status transitions defined in Requirement 2.
-- **Start_Path**: the server-side function that creates a Pipeline_Run for the signed-in Creator. It is either a `SECURITY DEFINER` RPC or a server action using the Service_Role_Client; the design chooses.
+- **Start_Path**: the server action that creates a Pipeline_Run for the signed-in Creator. It verifies the session, reads `runs.max_active_per_creator` and `runs.max_request_chars` through the Config_Loader, and calls the Start_RPC through the Service_Role_Client.
+- **Start_RPC**: the `SECURITY DEFINER` function `public.start_run`, executable by `service_role` only. It receives the Creator's user id, the Request_Text, the Creator_Role and both limits as parameters, takes `pg_advisory_xact_lock` on the Creator's user id, counts the Creator's Active_Runs, inserts the Pipeline_Run and its Worker_State row, and returns the run id or a refusal code: `empty`, `invalid_role`, `too_long` or `active_limit`. The SQL holds no numeric limit.
 - **Cancel_Path**: the server-side function through which a Creator cancels an own Active_Run.
 - **Answer_RPC**: the `SECURITY DEFINER` function `public.answer_interrupt(p_interrupt_id, p_answer)`, the only path through which a Creator answers an interrupt.
 - **Service_Role_Client**: a Supabase client running as `service_role`, built by `createServiceRoleClient` or through `src/lib/supabase/admin.ts`.
 - **Session_Client**: a Supabase client running with the Creator's session as `authenticated`.
 - **Worker_State**: a new side table with one row per Pipeline_Run that holds the claiming Worker's identity, the Heartbeat and the Cancel_Request. `authenticated` and `anon` have no grant on Worker_State; only `service_role` writes and reads it.
 - **Stage_Slot**: one position in the Stage_Order, identified by its Stage_Name.
-- **Stage_Name**: the identifier of a Stage_Slot: `interviewer`, `literature`, `item_writer`, `language_reviewer`, `content_panel`, `structural_screening`, `simulation`, `reporter`. Stage_Names follow the section names of `app-config/psychometric-procedure.yaml` and the copy labels `labels.*` in `app-config/copy-text.yaml`.
+- **Stage_Name**: the identifier of a Stage_Slot: `interviewer`, `literature`, `item_writer`, `language_reviewer`, `content_panel`, `structural_screening`, `simulation`, `reporter`. Stage_Names follow the section names of `app-config/psychometric-procedure.yaml`; each has a display name under `stage_names.*` in `app-config/copy-text.yaml`.
+- **Stage_Name_Key**: the Copy_Key `stage_names.<Stage_Name>` that holds the display name of one Stage_Slot.
 - **Stage_Model_Key**: the key under `stages` in `app-config/model-config.yaml` that a Stage_Implementation names for its model calls. `simulation` names `persona_simulator`; `structural_screening` names no Stage_Model_Key.
 - **Stage_Order**: the single ordered list of the eight Stage_Slots, in the order of the Stage_Name list above.
 - **Stage_Registry**: the one module that defines the Stage_Order and maps each Stage_Slot to the Stage_Implementation that runs it.
@@ -109,7 +113,7 @@ No requirement in this document sets a threshold, loop bound, interval, timeout,
 - **Owner_Wording_Key**: a new Copy_Key carrying honesty-bearing text; its value stays `null` until the owner writes it.
 - **Run_Read_Model**: the server-side function that returns the status view of one own Pipeline_Run for the run screen.
 - **Failure_Reason**: the recorded cause of a `failed` Pipeline_Run, stored in a new column on `pipeline_runs`: a code (`config_error`, `attempts_exhausted`, `stale_heartbeat`, `unexpected_error`, or a code the design adds), the Copy_Key shown to the Creator, the Stage_Name where it applies, and for a ConfigError the key and the config file name.
-- **Stub_Run_Integration_Test**: the integration test of Requirement 16.6.
+- **Stub_Run_Integration_Test**: the integration test of Requirement 16.9.
 
 ## Requirements
 
@@ -125,7 +129,7 @@ No requirement in this document sets a threshold, loop bound, interval, timeout,
 4. IF the Creator_Role is not `scientist` or `business`, THEN THE Start_Path SHALL refuse the start, create no row, and return the message of the Copy_Key `measure.validation_empty`.
 5. IF the caller has no valid Creator session, THEN THE Start_Path SHALL refuse the start and create no row.
 6. IF the Creator already has as many Active_Runs as `runs.max_active_per_creator`, THEN THE Start_Path SHALL refuse the start, create no row, and return the message of the Drafted_Chrome_Key `pipeline_run.start_refused_active_limit` with `{limit}` filled in.
-7. WHEN two starts by the same Creator run concurrently, THE Start_Path SHALL count Active_Runs and insert the new row atomically, so that the number of the Creator's Active_Runs never exceeds `runs.max_active_per_creator`.
+7. WHEN two starts by the same Creator run concurrently, THE Start_RPC SHALL serialize them through `pg_advisory_xact_lock` on the Creator's user id, and SHALL count Active_Runs and insert the new row while holding that lock, so that the number of the Creator's Active_Runs never exceeds `runs.max_active_per_creator`.
 8. IF `runs.max_active_per_creator` is a Null_Value, THEN THE Start_Path SHALL refuse the start with the ConfigError raised by the Config_Loader, create no row, and return the message of the Copy_Key `errors.page_config` with the key filled in.
 9. THE Start_Path SHALL store the Request_Text in the column `pipeline_runs.request_text`, added by a new migration that changes no existing column.
 10. THE Start_Path SHALL run only in server code; THE Service_Role_Client SHALL be unreachable from client components.
@@ -145,8 +149,8 @@ No requirement in this document sets a threshold, loop bound, interval, timeout,
 4. WHEN a Pipeline_Run changes Run_Status, THE writing component SHALL write `status` and `current_stage` in the same database write as the transition.
 5. WHEN a Pipeline_Run is first claimed, THE Worker SHALL set `started_at`; WHEN a Pipeline_Run reaches a Terminal_Status, THE writing component SHALL set `finished_at`.
 6. THE Run_State_Machine SHALL be defined as one pure function in code that every component writing a Run_Status calls.
-7. IF a `running → queued` transition is requested for any cause other than an Abandon, THEN THE Run_State_Machine SHALL reject the transition.
-8. IF an `awaiting_input → queued` transition is requested by any component other than the Answer_RPC, THEN THE writing component SHALL reject the transition.
+7. IF a `running → queued` transition is requested while the transaction-local setting `pipeline.transition_cause` does not equal `abandon`, THEN THE writing component SHALL reject the transition; only the `abandon_run` RPC SHALL set that value.
+8. IF an `awaiting_input → queued` transition is requested while the transaction-local setting `pipeline.transition_cause` does not equal `answer`, THEN THE writing component SHALL reject the transition; only the Answer_RPC SHALL set that value.
 
 ### Requirement 3: Stage order and registry
 
@@ -156,7 +160,7 @@ No requirement in this document sets a threshold, loop bound, interval, timeout,
 
 1. THE Stage_Registry SHALL define the Stage_Order as the eight Stage_Slots `interviewer`, `literature`, `item_writer`, `language_reviewer`, `content_panel`, `structural_screening`, `simulation`, `reporter`, in this order.
 2. THE Stage_Registry SHALL be the only place in code that lists the Stage_Order.
-3. THE Stage_Registry SHALL name each Stage_Slot after its section in `app-config/psychometric-procedure.yaml` and its copy label under `labels` in `app-config/copy-text.yaml`, and SHALL record for each Stage_Slot the Stage_Model_Key its Stage_Implementation uses: `persona_simulator` for `simulation`, none for `structural_screening`, and the key equal to the Stage_Name for every other Stage_Slot.
+3. THE Stage_Registry SHALL name each Stage_Slot after its section in `app-config/psychometric-procedure.yaml` and its Stage_Name_Key under `stage_names` in `app-config/copy-text.yaml`, and SHALL record for each Stage_Slot the Stage_Model_Key its Stage_Implementation uses: `persona_simulator` for `simulation`, none for `structural_screening`, and the key equal to the Stage_Name for every other Stage_Slot.
 4. THE Stage_Registry SHALL map each Stage_Slot to exactly one Stage_Implementation with its Stage_Input_Schema and Stage_Output_Schema.
 5. WHEN a Stage_Attempt returns `completed`, THE Worker SHALL start the next Stage_Slot in the Stage_Order with that output as input, except as Requirements 7 and 8 define.
 6. WHEN the `reporter` Stage_Attempt returns `completed`, THE Worker SHALL set the Run_Status to `succeeded`.
@@ -195,11 +199,12 @@ No requirement in this document sets a threshold, loop bound, interval, timeout,
 8. WHEN the Worker looks for a claimable Pipeline_Run, THE Worker SHALL first mark every Stale_Run `failed` with the Failure_Reason `stale_heartbeat`, and `cancelled` instead where the Stale_Run carries a Cancel_Request.
 9. IF `worker.heartbeat_interval_seconds` is not smaller than `worker.heartbeat_timeout_seconds`, THEN THE Worker SHALL exit at start with a ConfigError naming both keys.
 10. WHEN the Worker receives SIGTERM, THE Worker SHALL stop claiming, and SHALL either finish the current Stage_Attempt within `worker.shutdown_grace_seconds` or perform an Abandon, then exit.
-11. WHEN the Worker performs an Abandon, THE Worker SHALL record the current Stage_Attempt as `abandoned`, store the Resume_State, set the Pipeline_Run to `queued` with `current_stage` set to the abandoned Stage_Name, and clear the Worker identity in Worker_State, with every row of the Stage_Attempt written completely or not at all.
+11. WHEN the Worker performs an Abandon, THE Worker SHALL call the single RPC `abandon_run`, which SHALL record the current Stage_Attempt as `abandoned`, store the Resume_State, set the Pipeline_Run to `queued` with `current_stage` set to the abandoned Stage_Name, and clear the Worker identity in Worker_State, in one transaction.
 12. WHEN a Worker claims a Pipeline_Run returned to `queued` by an Abandon, THE Worker SHALL run the abandoned Stage_Slot again from the Resume_State and SHALL rerun no earlier Stage_Slot.
 13. IF any error escapes a Stage_Implementation or the Worker's own code while a Pipeline_Run is `running`, THEN THE Worker SHALL set that Pipeline_Run to `failed` with the Failure_Reason `unexpected_error` before handling the next run.
 14. IF a Worker stops without an Abandon while holding a `running` Pipeline_Run, THEN THE Pipeline_Run SHALL stay `running` until a Worker marks it as a Stale_Run according to requirement 5.8.
 15. THE Worker SHALL write every Run_Status change through the Run_State_Machine of Requirement 2.
+16. WHEN a worker-side RPC that changes a `running` Pipeline_Run is called with a worker id that no longer matches the Worker identity in Worker_State, THE RPC SHALL change nothing and report a lost run, and THE Worker SHALL stop work on that Pipeline_Run and write nothing further for it.
 
 ### Requirement 6: Mid-pipeline questions and resume
 
@@ -209,7 +214,7 @@ No requirement in this document sets a threshold, loop bound, interval, timeout,
 
 1. WHEN a Stage_Attempt returns `ask`, THE Worker SHALL insert one `interrupts` row with the run id, the Stage_Name, the run's Creator_Role as `target_role`, the question text and the options.
 2. WHEN a Stage_Attempt returns `ask`, THE Worker SHALL record the Stage_Attempt as `asked`, store the Resume_State, set the Run_Status to `awaiting_input` with `current_stage` set to the asking Stage_Name, and free itself for other runs.
-3. THE Worker SHALL write the `interrupts` row, the Resume_State and the Run_Status change together, so that no `awaiting_input` run exists without its open question.
+3. THE Worker SHALL write through the single RPC `open_interrupt`, which SHALL end the asked Stage_Attempt, insert the `interrupts` row, write the Resume_State, set the Run_Status to `awaiting_input` and clear the Worker identity in one transaction, so that no `awaiting_input` run exists without its open question.
 4. WHEN a Creator calls the Answer_RPC for an unanswered interrupt of an own `awaiting_input` Pipeline_Run with a valid answer, THE Answer_RPC SHALL store `answer` and `answered_at` on the interrupt and set the Run_Status to `queued` in one transaction.
 5. WHEN a Worker claims an answered Pipeline_Run, THE Worker SHALL run the asking Stage_Slot again with the Resume_State and the answer, and SHALL rerun no earlier Stage_Slot.
 6. WHEN the Worker that wrote the question has stopped or restarted before the answer, THE resume of requirement 6.5 SHALL work in any Worker.
@@ -232,7 +237,7 @@ No requirement in this document sets a threshold, loop bound, interval, timeout,
 1. WHEN a Stage_Attempt returns `end_early` with an Early_End_Outcome, THE Worker SHALL record the Stage_Attempt as `ended_early`, write the Early_End_Outcome to its column on `pipeline_runs`, and set the Run_Status to `succeeded`.
 2. WHEN a Pipeline_Run ends early, THE Worker SHALL start no later Stage_Slot.
 3. THE Early_End_Outcome SHALL carry a code and the Stage_Name that ended the run.
-4. THE Worker SHALL write the Early_End_Outcome in the same database write as the `succeeded` Run_Status, so that a reader can tell an Early_End from a run that completed `reporter`.
+4. THE Worker SHALL write through the single RPC `finish_run`, which SHALL end the last Stage_Attempt and write the terminal Run_Status with `finished_at` and the Early_End_Outcome (or, for a failed run, the Failure_Reason) in one transaction, so that a reader can tell an Early_End from a run that completed `reporter`.
 
 ### Requirement 8: Bounded loop back to item_writer
 
@@ -288,7 +293,7 @@ No requirement in this document sets a threshold, loop bound, interval, timeout,
 #### Acceptance Criteria
 
 1. WHEN a Pipeline_Run is claimed for the first time, THE Worker SHALL write the first Config_Hash_Entry to the Config_Snapshot, with a timestamp and the SHA-256 hash of every config file returned by `getConfigHashes`, including the Runtime_Config_File.
-2. WHEN a stage or the Worker reads a config value for a Pipeline_Run, THE Worker SHALL add the key, the file and the value to that run's Config_Snapshot.
+2. WHEN a stage or the Worker reads a config value for a Pipeline_Run, THE Worker SHALL record the key, the file and the value used once in that run's Config_Snapshot, and SHALL append a new value entry for that key and file only when a later read returns a different value; THE Worker SHALL record no worker-level key read outside a Pipeline_Run on any run.
 3. WHEN a Pipeline_Run is claimed again after an answer or an Abandon, THE Worker SHALL append a new Config_Hash_Entry to the Config_Snapshot, keep every earlier Config_Hash_Entry unchanged, and continue the run with the current config values.
 4. WHEN a Stage_Attempt starts, THE Worker SHALL insert a `stage_results` row with the run id, Stage_Name, Stage_Attempt_Status `running`, `attempt`, `started_at`, the Loop_Round in `loop_round` and the Stub_Flag in `is_stub`.
 5. WHEN a Stage_Attempt ends, THE Worker SHALL update its `stage_results` row with the final Stage_Attempt_Status and `finished_at`, and with `error_message` for a failed attempt.
@@ -336,6 +341,10 @@ No requirement in this document sets a threshold, loop bound, interval, timeout,
 4. THE Start_Path, the Cancel_Path, the Answer_RPC and the Run_Read_Model SHALL return Copy_Keys or text read through the copy helper, and SHALL contain no inline user-visible text.
 5. THE copy schema in `src/lib/config/schemas/copy.ts` SHALL include every new key with its placeholders.
 6. THE new copy texts SHALL contain no phrase on the forbidden list of `src/lib/config/__tests__/copy-text.test.ts`.
+7. THE `app-config/copy-text.yaml` file SHALL gain a section `stage_names` with one Drafted_Chrome_Key per Stage_Slot and no placeholder: `stage_names.interviewer` "Interview", `stage_names.literature` "Literature research", `stage_names.item_writer` "Item writing", `stage_names.language_reviewer` "Language review", `stage_names.content_panel` "LLM content screening", `stage_names.structural_screening` "Structural semantic screening", `stage_names.simulation` "Technical rehearsal", `stage_names.reporter` "Report".
+8. THE Run_Read_Model and the failure rendering SHALL fill the `{stage}` placeholder of `pipeline_run.failed_attempts` from the Stage_Name_Key of the failing Stage_Slot, and SHALL use neither the raw Stage_Name nor any `labels.*` key for it.
+9. IF the Stage_Name_Key needed for `{stage}` is a Null_Value or missing, THEN THE failure rendering SHALL raise a ConfigError naming that key, use no fallback to the raw Stage_Name, and return the message of the Copy_Key `errors.page_config` with that key filled in.
+10. THE `labels.*` keys of `app-config/copy-text.yaml` SHALL stay unchanged by this spec.
 
 ### Requirement 14: Run read model
 
@@ -350,6 +359,7 @@ No requirement in this document sets a threshold, loop bound, interval, timeout,
 5. IF the run id is unknown or belongs to another Creator, THEN THE Run_Read_Model SHALL return the same empty result for both cases.
 6. THE Run_Read_Model SHALL return no `resume_state`, no Worker_State data and no `stage_results.error_message`.
 7. THE Run_Read_Model SHALL be readable by no `anon` caller.
+8. THE Run_Read_Model SHALL return, for each Stage_Slot in the per-stage status list, its Stage_Name_Key next to its Stage_Name, and for a Failure_Reason `attempts_exhausted` the Stage_Name_Key of the failing Stage_Slot, so that the run screen shows the same names as the failure text.
 
 ### Requirement 15: Design constraints recorded for the design phase
 
@@ -375,8 +385,8 @@ No requirement in this document sets a threshold, loop bound, interval, timeout,
 2. THE test suite SHALL include a property test showing that for any sequence of Stage_Outcomes, the Stage_Slots run in Stage_Order, a later slot never runs before an earlier one in the same Loop_Round, and each Loop_Reason's Loop_Count never exceeds that reason's Loop_Bound, with `panel_revision` bounded by `content_panel.max_revision_rounds` and `too_few_items` by the `rewrite` key for the run's Creator_Role.
 3. THE test suite SHALL include a property test showing that, for any interleaving of Claim attempts by several simulated Workers, every Pipeline_Run is claimed by at most one Worker at a time.
 4. THE test suite SHALL include a property test showing that for any sequence of failed, `asked` and `abandoned` Stage_Attempts, only `failed` Stage_Attempts in the current Loop_Round count toward `stages.max_attempts`.
-5. THE test suite SHALL include a pgTAP test, run with `supabase test db`, for every new migration, RPC, trigger, policy, column and CHECK, running each case as `anon`, Creator A, Creator B and `service_role`.
-6. THE pgTAP tests SHALL show that two concurrent Claims of one Pipeline_Run let exactly one succeed, that the Creator cannot insert or update `pipeline_runs` directly, and that the active-run limit holds under concurrent starts.
+5. THE test suite SHALL include a pgTAP test, run with `supabase test db`, for every new migration, RPC, trigger, policy, column and CHECK, running each case as `anon`, Creator A, Creator B and `service_role`; THE pgTAP tests SHALL cover sequential behaviour, grants and the `pg_advisory_xact_lock` call in the Start_RPC, and SHALL assert that lock through `pg_locks` only where that assertion is reliable on the local stack.
+6. THE pgTAP tests SHALL show that the Creator cannot insert or update `pipeline_runs` directly and that sequential Claims never return one Pipeline_Run twice; THE integration test against the local Supabase stack SHALL show with parallel requests that two concurrent Claims of one Pipeline_Run let exactly one succeed and that concurrent starts by one Creator never exceed `runs.max_active_per_creator`.
 7. THE pgTAP tests SHALL show that the new columns `pipeline_runs.request_text`, the Early_End_Outcome and Failure_Reason columns, `stage_results.is_stub` and `stage_results.loop_round` exist with their defaults, that the CHECKs reject a negative `loop_round` and a `status` outside the Stage_Attempt_Status values, and that `authenticated` and `anon` can neither read nor write Worker_State.
 8. THE pgTAP tests SHALL show that the Answer_RPC stores the answer and moves the run to `queued` for the owning Creator, rejects an answer from Creator B and from `anon`, rejects an answer on a run that is not `awaiting_input` and on an answered interrupt, rejects an answer outside set options, and that `authenticated` has no UPDATE privilege on `interrupts` and the policy `interrupts_answer_own_run` no longer exists.
 9. THE Stub_Run_Integration_Test SHALL run against the local Supabase stack a full stub run from start through one Stage_Question and its answer through the Answer_RPC to `succeeded`, and SHALL assert the Run_Status sequence, one `stage_results` row per Stage_Attempt with `is_stub` `true`, one answered `interrupts` row, the Config_Hash_Entries of the Config_Snapshot, and that no `scales` row was created.
@@ -384,3 +394,4 @@ No requirement in this document sets a threshold, loop bound, interval, timeout,
 11. THE test suite SHALL include tests for a ConfigError failing the run without retry, a Retryable_Error retried up to `stages.max_attempts`, a cancel of each Active_Run status, an Early_End finishing `succeeded` with its Early_End_Outcome, and an invalid answer found on resume failing the run with `unexpected_error`.
 12. THE test suite SHALL include a source-scan test showing that no module under the Stub_Stage and Worker paths imports the Model_Factory, the Decision_Helper, the Structured_Call_Helper or an SDK provider subpath.
 13. THE tests SHALL label every config value they set as `TEST ONLY`, use temporary config directories, and modify no committed file in `app-config/`.
+14. THE test suite SHALL include a test showing that the `stage_names` keys of `app-config/copy-text.yaml` equal the Stage_Order and that each resolves to text, and a test showing that a Null_Value `stage_names` key makes the failure rendering return the message of `errors.page_config` with that key filled in.
