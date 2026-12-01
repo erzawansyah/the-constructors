@@ -105,6 +105,7 @@ function installFakes(
       inputSchema: z.unknown(),
       outputSchema: z.unknown(),
       modelKey: null,
+      isStub: true,
       async run(ctx) {
         calls[name] += 1;
         const fn = overrides[name];
@@ -731,5 +732,53 @@ describe("config snapshot (rule CS-1)", () => {
     expect(max).toHaveLength(1);
     expect(max[0].value).toBe(3);
     expect(max[0].file).toBe("pipeline-runtime.yaml");
+  });
+});
+
+describe("loop_back after a worker restart", () => {
+  it("restart after item_writer, then loop_back succeeds", async () => {
+    const itemWriterInput = { note: "TEST ONLY item_writer input" };
+    const seen: unknown[] = [];
+    installFakes({
+      item_writer: async (ctx) => {
+        seen.push(ctx.input);
+        return { kind: "completed", output: {} };
+      },
+      structural_screening: async (_c, call) =>
+        call === 1
+          ? { kind: "loop_back", reason: "too_few_items" }
+          : { kind: "completed", output: {} },
+    });
+    // A fresh run state, as a restarted worker reads it from storage.
+    const run = makeRun(makeConfigDir({ scientist: 1 }), {
+      resumeState: resumeAt("structural_screening", { itemWriterInput }),
+    });
+    const rec = recorder();
+    await go(run, rec);
+
+    const looped = rec.ends.filter((e) => e.status === "looped_back");
+    expect(looped).toHaveLength(1);
+    expect(looped[0].resumeState?.nextStage).toBe("item_writer");
+    expect(looped[0].resumeState?.stageInput).toEqual(itemWriterInput);
+    expect(looped[0].resumeState?.itemWriterInput).toEqual(itemWriterInput);
+    expect(seen).toEqual([itemWriterInput]);
+    expect(rec.finishes[0].status).toBe("succeeded");
+  });
+
+  it("records the item_writer input in Resume_State when item_writer is next", async () => {
+    installFakes({
+      literature: async () => ({
+        kind: "completed",
+        output: { note: "TEST ONLY literature output" },
+      }),
+    });
+    const rec = recorder();
+    await go(makeRun(makeConfigDir()), rec);
+    const toItemWriter = rec.ends.find(
+      (e) => e.resumeState?.nextStage === "item_writer",
+    );
+    expect(toItemWriter?.resumeState?.itemWriterInput).toEqual({
+      note: "TEST ONLY literature output",
+    });
   });
 });

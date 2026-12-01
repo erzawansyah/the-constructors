@@ -90,7 +90,9 @@ export async function startRun(
       p_max_chars: maxChars,
     });
     if (response.error) {
-      console.error(`[pipeline-run] start_run failed: ${response.error.message}`);
+      console.error(
+        `[pipeline-run] start_run failed: ${response.error.message}`,
+      );
       return { status: "refused", message: copy("pipeline_run.start_error") };
     }
     data = response.data;
@@ -110,12 +112,16 @@ export async function startRun(
     case "too_long":
       return {
         status: "refused",
-        message: copy("pipeline_run.start_refused_too_long", { limit: maxChars }),
+        message: copy("pipeline_run.start_refused_too_long", {
+          limit: maxChars,
+        }),
       };
     case "active_limit":
       return {
         status: "refused",
-        message: copy("pipeline_run.start_refused_active_limit", { limit: maxActive }),
+        message: copy("pipeline_run.start_refused_active_limit", {
+          limit: maxActive,
+        }),
       };
     default:
       console.error("[pipeline-run] start_run returned an unexpected result");
@@ -130,7 +136,8 @@ export async function startRun(
  */
 export async function cancelRun(runId: string): Promise<CancelRunResult> {
   const userId = await sessionUserId();
-  if (userId === null || typeof runId !== "string") return { status: "not_found" };
+  if (userId === null || typeof runId !== "string")
+    return { status: "not_found" };
 
   try {
     const admin = createServiceRoleClient();
@@ -144,7 +151,10 @@ export async function cancelRun(runId: string): Promise<CancelRunResult> {
       .select("id");
     if (ended.error) throw ended.error;
     if (ended.data.length > 0) {
-      return { status: "cancelled", message: copy("pipeline_run.cancel_confirmed") };
+      return {
+        status: "cancelled",
+        message: copy("pipeline_run.cancel_confirmed"),
+      };
     }
 
     const found = await admin
@@ -162,7 +172,10 @@ export async function cancelRun(runId: string): Promise<CancelRunResult> {
         .update({ cancel_requested: true })
         .eq("run_id", runId);
       if (requested.error) throw requested.error;
-      return { status: "cancelled", message: copy("pipeline_run.cancel_confirmed") };
+      return {
+        status: "cancelled",
+        message: copy("pipeline_run.cancel_confirmed"),
+      };
     }
     return { status: "refused", message: copy("pipeline_run.cancel_refused") };
   } catch (error) {
@@ -183,6 +196,10 @@ export async function answerInterrupt(
     status: "refused",
     message: copy("pipeline_run.answer_refused_not_awaiting"),
   };
+  const answerError = (): AnswerResult => ({
+    status: "refused",
+    message: copy("pipeline_run.answer_error"),
+  });
   try {
     const supabase = await createSessionClient();
     const { data, error } = await supabase.rpc("answer_interrupt", {
@@ -191,7 +208,7 @@ export async function answerInterrupt(
     });
     if (error) {
       console.error(`[pipeline-run] answer_interrupt failed: ${error.message}`);
-      return notAwaiting;
+      return answerError();
     }
     const result = (data ?? {}) as { result?: unknown; refusal?: unknown };
     if (result.result === "answered") return { status: "answered" };
@@ -204,6 +221,6 @@ export async function answerInterrupt(
     return notAwaiting;
   } catch (error) {
     console.error("[pipeline-run] answerInterrupt threw", error);
-    return notAwaiting;
+    return answerError();
   }
 }

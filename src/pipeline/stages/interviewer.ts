@@ -17,6 +17,7 @@ export const interviewerStage: StageImplementation = {
   inputSchema: interviewerInputSchema,
   outputSchema: interviewerOutputSchema,
   modelKey: "interviewer",
+  isStub: true,
   async run(ctx) {
     if (ctx.answer === undefined) {
       return {

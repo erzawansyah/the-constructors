@@ -12,6 +12,7 @@ Files (planned by config-structure, named here by plain path until they exist):
 - `app-config/psychometric-procedure.yaml`: thresholds, loop bounds, multipliers, language-review flag lists, panel option lists, structural screening (`/ega`) fields, simulation parameters, feedback tiers.
 - `app-config/model-config.yaml`: vendor, model and generation settings per stage, panel judges, embedding model, prompt versions.
 - `app-config/copy-text.yaml`: all user-facing text (see `user-facing-copy.md`).
+- `app-config/pipeline-runtime.yaml`: operational intervals, timeouts, attempt and run limits. All values are owner decisions and `null` until set.
 - `app-config/README.md`: how the owner decides values.
 
 ## Null means undecided

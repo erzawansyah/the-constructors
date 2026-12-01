@@ -10,6 +10,7 @@ export const simulationStage: StageImplementation = {
   inputSchema: simulationInputSchema,
   outputSchema: simulationOutputSchema,
   modelKey: "persona_simulator",
+  isStub: true,
   async run() {
     return { kind: "completed", output: stubOutput("simulation") };
   },

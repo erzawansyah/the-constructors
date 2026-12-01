@@ -9,7 +9,7 @@ import "server-only";
  */
 import { z } from "zod";
 
-import { ConfigError, get } from "@/lib/config";
+import { get } from "@/lib/config";
 import { copy, type CopyKeyPath } from "@/lib/copy/copy";
 import { createClient } from "@/lib/supabase/server";
 
@@ -200,34 +200,28 @@ export function toRunView(rows: RunRows): RunView {
 
 /**
  * Renders the Creator-facing failure text. `{stage}` comes from
- * `stage_names.<stage>` only; a null or missing key makes the result the
- * `errors.page_config` text naming that key (Requirements 13.8, 13.9).
+ * `stage_names.<stage>` only, with no fallback to the raw Stage_Name or a
+ * `labels.*` key. The `stage_names` keys are Drafted_Chrome_Keys: a null or
+ * missing key fails copy-text.yaml validation at load (Requirements 13.8, 13.9).
  */
 export function renderFailureText(failure: RunFailure): string {
-  try {
-    if (failure.code === "attempts_exhausted") {
-      if (!failure.stageNameKey) {
-        throw new Error(
-          "Failure reason attempts_exhausted carries no stage; cannot fill {stage}.",
-        );
-      }
-      return copy("pipeline_run.failed_attempts", {
-        stage: get("copy", failure.stageNameKey),
-      });
+  if (failure.code === "attempts_exhausted") {
+    if (!failure.stageNameKey) {
+      throw new Error(
+        "Failure reason attempts_exhausted carries no stage; cannot fill {stage}.",
+      );
     }
-    if (failure.code === "config_error") {
-      if (!failure.configKey) {
-        throw new Error("Failure reason config_error carries no config key.");
-      }
-      return copy("pipeline_run.failed_config", { key: failure.configKey });
-    }
-    return copy(failure.copyKey as CopyKeyPath);
-  } catch (error) {
-    if (error instanceof ConfigError) {
-      return copy("errors.page_config", { key: error.key });
-    }
-    throw error;
+    return copy("pipeline_run.failed_attempts", {
+      stage: get("copy", failure.stageNameKey),
+    });
   }
+  if (failure.code === "config_error") {
+    if (!failure.configKey) {
+      throw new Error("Failure reason config_error carries no config key.");
+    }
+    return copy("pipeline_run.failed_config", { key: failure.configKey });
+  }
+  return copy(failure.copyKey as CopyKeyPath);
 }
 
 /** Postgres code for an invalid uuid text: the same empty result as unknown. */

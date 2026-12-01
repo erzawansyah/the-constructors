@@ -13,5 +13,7 @@ export default defineConfig({
     environment: "node",
     testTimeout: 30000,
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+    // Integration tests need the local Supabase stack: `npm run test:integration`.
+    exclude: ["**/node_modules/**", "src/**/*.integration.test.ts"],
   },
 });

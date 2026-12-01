@@ -5,7 +5,7 @@ fileMatchPattern: ["src/agents/**", "src/pipeline/**"]
 
 # Strands Agents TypeScript SDK
 
-Patterns for agent stages (`src/agents/`) and the pipeline graph and worker (`src/pipeline/`). The SDK is `@strands-agents/sdk` (TypeScript, not the Python SDK); the version is pinned in `package.json`.
+Patterns for agent stages (`src/agents/`). Pipeline orchestration in `src/pipeline/` is a plain worker loop, not a Strands Graph (see "Pipeline orchestration" below). The SDK is `@strands-agents/sdk` (TypeScript, not the Python SDK); the version is pinned in `package.json`.
 
 **API checked against the SDK 1.26.0 type definitions (the published `.d.ts` files). Recheck every signature with Context7 or the published `.d.ts` files after an upgrade, and before using any member not shown here.** Python examples in the Strands docs (`GraphBuilder`, `add_edge`, `event.interrupt("name", reason=...)`) do not apply.
 
@@ -100,59 +100,18 @@ const framework = ConstructFrameworkSchema.parse(result.structuredOutput);
 - Without `limits.structuredOutputAttempts`, an `Agent` structured-output call in SDK 1.26.0 retries without bound when the model keeps calling the structured-output tool with invalid input. This project passes `structured_output_attempts` from `app-config/model-config.yaml` as that limit, through the Structured_Call_Helper (`src/agents/structured/structured-call.ts`); a `null` value stops the call with `ConfigError`.
 - Pass only the parsed data forward. An open issue reports graph nodes with structured output forwarding raw tool-use blocks to the next node; until the graph spec has verified the behavior, never rely on a node's raw content as the next node's input.
 
-## Interrupts (mid-pipeline questions)
+## Pipeline orchestration and mid-pipeline questions
 
-There is no exported `interrupt()` function. Interrupts are raised from an interruptible hook event or a tool:
+**Decision:** the pipeline is a plain orchestrator in `src/pipeline/`: a worker loop over the stage registry that reads each stage's typed `Stage_Outcome`. It does not use the Strands `Graph`. Evidence: "Smoke test evidence" in `.kiro/specs/pipeline-skeleton/design.md`.
 
-- In a graph: a `BeforeNodeCallEvent` hook calls `event.interrupt({ name, reason })` before a node runs.
-- In an agent: a tool calls `context.interrupt({ name, reason })` (`ToolContext`), or a `BeforeToolCallEvent` / `BeforeToolsEvent` hook does.
-
-```ts
-graph.addHook(BeforeNodeCallEvent, (event) => {
-  if (event.nodeId !== "item_writer") return;
-  const choice = event.interrupt<string>({
-    name: "theory-choice",
-    reason: questionForRole,
-  });
-  // runs again on resume; `choice` is the creator's answer
-});
-
-let result = await graph.invoke(task);
-while (result.status === Status.INTERRUPTED) {
-  const responses = [];
-  for (const i of result.interrupts ?? []) {
-    responses.push({
-      interruptResponse: { interruptId: i.id, response: await askCreator(i) },
-    });
-  }
-  result = await graph.invoke(responses);
-}
-```
-
+- **Questions to the creator:** a stage returns a `Stage_Outcome` of kind `ask`. The worker writes an `interrupts` row; the creator's answer arrives through the `answer_interrupt` RPC and the run resumes from `pipeline_runs.resume_state`.
+- **No SDK interrupt for the pipeline.** Do not call `event.interrupt(...)` or `context.interrupt(...)` to ask the creator a question, and do not return a hand-built `Interrupt` object from a node. `Interrupt` is exported as a type only in SDK 1.26.0, so there is no public constructor.
+- **No `SessionManager` for pipeline resume.** Resume data is a project-owned, validated JSON shape with declared, non-secret fields, not an SDK snapshot.
 - The question text comes from `src/agents/prompts/` or `app-config/copy-text.yaml`, adapted to the creator's role.
-- The pipeline runs in a background worker; persist interrupt state with a `SessionManager` so the creator can answer later.
-- Log every interrupt and its response (`interrupts` table) for traceability.
+- Log every question and answer (`interrupts` table) for traceability.
+- The Strands SDK stays in use inside agent stages: model calls, decision models, structured output and an in-stage interview loop.
 
-## Graph
-
-```ts
-const graph = new Graph({
-  nodes: [interviewer, literature, itemWriter /* ... */],
-  edges: [
-    ["interviewer", "literature"],
-    { source: "panel", target: "report", handler: panelAccepted },
-  ],
-  maxSteps: graphLimits.maxSteps, // read from config; the graph spec chooses the keys
-  timeout: graphLimits.timeoutMs,
-});
-```
-
-- Edges are `[source, target]` tuples or `{ source, target, handler }`; `handler(state)` returns whether the edge is satisfied.
-- `maxSteps`, `timeout` and `nodeTimeout` default to unlimited. Always set them from config.
-- A failed node yields a `FAILED` node result and parallel paths continue; exceeding `maxSteps` or `timeout` throws.
-- Agent nodes are stateless by default (snapshot and restore on each run).
-
-### Anti-pattern for the graph spec: loop-back edges under AND-join
+### Background: the AND-join anti-pattern
 
 The TypeScript `Graph` uses **AND semantics**: a node runs only when **all** of its incoming edges are satisfied (the Python SDK uses OR). A node with both a forward edge and a loop-back edge never becomes ready on the first pass, because the loop-back source has not completed yet.
 
@@ -166,13 +125,9 @@ edges: [
 ];
 ```
 
-Options for the graph spec to choose from, each to be verified with a small smoke-test graph before adopting it:
+Smoke-test result (SDK 1.26.0): with a loop-back edge the graph ran only the first node, and the loop-back target never ran. A bounded loop worked only inside a single node, which hides the loop counter and config reads in node internals. The plain orchestrator keeps the bounded revision loop in the worker, which reads the bound from config and records the loop round on every attempt.
 
-- run the bounded revision loop inside a single node (a custom node or agent that loops up to the configured limit);
-- wrap the revision cycle in a nested `Graph` used as a `MultiAgentNode`;
-- add a separate revision node so the first-pass writer has only forward incoming edges.
-
-Parallel branches that converge also wait for all branches, so a merge node must expect every input.
+Parallel branches that converge also wait for all branches, so a merge node must expect every input. This matters only if a Graph is used somewhere else.
 
 ## Agent loops
 

@@ -366,6 +366,7 @@ const COPY_LEAVES = table([
   ["pipeline_run.cancel_refused", "text"],
   ["pipeline_run.answer_refused_invalid_option", "text"],
   ["pipeline_run.answer_refused_not_awaiting", "text"],
+  ["pipeline_run.answer_error", "text"],
   ["pipeline_run.failed_generic", "text"],
   ["pipeline_run.failed_stale", "text"],
   [

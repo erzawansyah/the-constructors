@@ -151,6 +151,7 @@ pipeline_run:
   cancel_refused: "This run has already ended, so it cannot be cancelled."
   answer_refused_invalid_option: "That answer is not one of the available options. Choose one of the listed options."
   answer_refused_not_awaiting: "This question is no longer waiting for an answer."
+  answer_error: "Your answer could not be saved. Please try again."
   failed_generic: "The run stopped because of an unexpected problem. You can start a new run."
   failed_stale: "The run stopped because the background worker stopped responding. You can start a new run."
   failed_attempts: "The {stage} step did not finish after repeated tries, so the run stopped. You can start a new run."

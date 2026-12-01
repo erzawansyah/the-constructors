@@ -725,6 +725,11 @@
         "executionId": "99b57473-1297-4a4d-a97e-75ee56488546",
         "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
         "timestamp": 1796137823015
+      },
+      {
+        "executionId": "8a1fb3a7-04a3-4e21-b240-f255ba518124",
+        "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
+        "timestamp": 1796139180930
       }
     ],
     "10.1 Write the pipeline source-scan and boundary tests": [
@@ -749,6 +754,16 @@
         "executionId": "eb74596e-6794-4d4f-af18-c75522261f02",
         "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
         "timestamp": 1796132745236
+      },
+      {
+        "executionId": "8a1fb3a7-04a3-4e21-b240-f255ba518124",
+        "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
+        "timestamp": 1796139199034
+      },
+      {
+        "executionId": "8a1fb3a7-04a3-4e21-b240-f255ba518124",
+        "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
+        "timestamp": 1796139400843
       }
     ],
     "11.2 Write the Stub_Run_Integration_Test": [
@@ -756,6 +771,16 @@
         "executionId": "eb74596e-6794-4d4f-af18-c75522261f02",
         "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
         "timestamp": 1796132745281
+      },
+      {
+        "executionId": "8a1fb3a7-04a3-4e21-b240-f255ba518124",
+        "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
+        "timestamp": 1796139406323
+      },
+      {
+        "executionId": "8a1fb3a7-04a3-4e21-b240-f255ba518124",
+        "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
+        "timestamp": 1796139666731
       }
     ],
     "11.3 Write the concurrency integration tests": [
@@ -763,6 +788,16 @@
         "executionId": "eb74596e-6794-4d4f-af18-c75522261f02",
         "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
         "timestamp": 1796132745329
+      },
+      {
+        "executionId": "8a1fb3a7-04a3-4e21-b240-f255ba518124",
+        "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
+        "timestamp": 1796139674693
+      },
+      {
+        "executionId": "8a1fb3a7-04a3-4e21-b240-f255ba518124",
+        "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
+        "timestamp": 1796139813762
       }
     ],
     "11.4 Write the resume, stale, abandon and lost-run integration tests": [
@@ -770,6 +805,16 @@
         "executionId": "eb74596e-6794-4d4f-af18-c75522261f02",
         "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
         "timestamp": 1796132745377
+      },
+      {
+        "executionId": "8a1fb3a7-04a3-4e21-b240-f255ba518124",
+        "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
+        "timestamp": 1796139819383
+      },
+      {
+        "executionId": "8a1fb3a7-04a3-4e21-b240-f255ba518124",
+        "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
+        "timestamp": 1796140076288
       }
     ],
     "12.1 Update `tech.md` and `strands-agents.md` for the orchestration decision": [
@@ -777,6 +822,16 @@
         "executionId": "eb74596e-6794-4d4f-af18-c75522261f02",
         "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
         "timestamp": 1796132745428
+      },
+      {
+        "executionId": "8a1fb3a7-04a3-4e21-b240-f255ba518124",
+        "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
+        "timestamp": 1796140085294
+      },
+      {
+        "executionId": "8a1fb3a7-04a3-4e21-b240-f255ba518124",
+        "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
+        "timestamp": 1796140216450
       }
     ],
     "12.2 Update `structure.md`": [
@@ -784,6 +839,16 @@
         "executionId": "eb74596e-6794-4d4f-af18-c75522261f02",
         "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
         "timestamp": 1796132745481
+      },
+      {
+        "executionId": "8a1fb3a7-04a3-4e21-b240-f255ba518124",
+        "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
+        "timestamp": 1796140086137
+      },
+      {
+        "executionId": "8a1fb3a7-04a3-4e21-b240-f255ba518124",
+        "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
+        "timestamp": 1796140216927
       }
     ],
     "12.3 Update `app-config.md` and `supabase-database.md` where they are now wrong": [
@@ -791,6 +856,16 @@
         "executionId": "eb74596e-6794-4d4f-af18-c75522261f02",
         "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
         "timestamp": 1796132745534
+      },
+      {
+        "executionId": "8a1fb3a7-04a3-4e21-b240-f255ba518124",
+        "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
+        "timestamp": 1796140086430
+      },
+      {
+        "executionId": "8a1fb3a7-04a3-4e21-b240-f255ba518124",
+        "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
+        "timestamp": 1796140217803
       }
     ],
     "13. Final checkpoint": [
@@ -798,6 +873,16 @@
         "executionId": "eb74596e-6794-4d4f-af18-c75522261f02",
         "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
         "timestamp": 1796132745583
+      },
+      {
+        "executionId": "8a1fb3a7-04a3-4e21-b240-f255ba518124",
+        "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
+        "timestamp": 1796140224817
+      },
+      {
+        "executionId": "8a1fb3a7-04a3-4e21-b240-f255ba518124",
+        "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
+        "timestamp": 1796140416638
       }
     ],
     "14. Owner handover report": [
@@ -805,6 +890,16 @@
         "executionId": "eb74596e-6794-4d4f-af18-c75522261f02",
         "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
         "timestamp": 1796132745625
+      },
+      {
+        "executionId": "8a1fb3a7-04a3-4e21-b240-f255ba518124",
+        "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
+        "timestamp": 1796140422156
+      },
+      {
+        "executionId": "8a1fb3a7-04a3-4e21-b240-f255ba518124",
+        "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
+        "timestamp": 1796140537518
       }
     ],
     "1. Runtime config file and loader": [
@@ -854,6 +949,27 @@
         "executionId": "99b57473-1297-4a4d-a97e-75ee56488546",
         "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
         "timestamp": 1796138030021
+      }
+    ],
+    "9. Server paths and the Run_Read_Model": [
+      {
+        "executionId": "8a1fb3a7-04a3-4e21-b240-f255ba518124",
+        "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
+        "timestamp": 1796139181268
+      }
+    ],
+    "11. Integration tests against the local Supabase stack": [
+      {
+        "executionId": "8a1fb3a7-04a3-4e21-b240-f255ba518124",
+        "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
+        "timestamp": 1796140076588
+      }
+    ],
+    "12. Steering updates": [
+      {
+        "executionId": "8a1fb3a7-04a3-4e21-b240-f255ba518124",
+        "chatSessionId": "sess_31e0f8e0-5dcf-41ac-9b7b-1b6346f61371",
+        "timestamp": 1796140217999
       }
     ]
   }

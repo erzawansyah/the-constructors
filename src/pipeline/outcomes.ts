@@ -66,5 +66,7 @@ export interface StageImplementation {
   readonly outputSchema: z.ZodType;
   /** persona_simulator for simulation, null for structural_screening and content_panel, else the Stage_Name. */
   readonly modelKey: StageModelKey | null;
+  /** True for a Stub_Stage; recorded on every attempt. Real stages set false. */
+  readonly isStub: boolean;
   run(ctx: StageContext): Promise<StageOutcome>;
 }

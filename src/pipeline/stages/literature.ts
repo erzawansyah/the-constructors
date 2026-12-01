@@ -10,6 +10,7 @@ export const literatureStage: StageImplementation = {
   inputSchema: literatureInputSchema,
   outputSchema: literatureOutputSchema,
   modelKey: "literature",
+  isStub: true,
   async run() {
     return { kind: "completed", output: stubOutput("literature") };
   },

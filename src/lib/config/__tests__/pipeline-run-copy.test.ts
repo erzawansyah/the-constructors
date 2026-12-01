@@ -26,8 +26,11 @@ const DRAFTED_PIPELINE_RUN: Readonly<Record<string, string>> = {
   cancel_refused: "This run has already ended, so it cannot be cancelled.",
   answer_refused_invalid_option:
     "That answer is not one of the available options. Choose one of the listed options.",
-  answer_refused_not_awaiting: "This question is no longer waiting for an answer.",
-  failed_generic: "The run stopped because of an unexpected problem. You can start a new run.",
+  answer_refused_not_awaiting:
+    "This question is no longer waiting for an answer.",
+  answer_error: "Your answer could not be saved. Please try again.",
+  failed_generic:
+    "The run stopped because of an unexpected problem. You can start a new run.",
   failed_stale:
     "The run stopped because the background worker stopped responding. You can start a new run.",
   failed_attempts:
@@ -40,11 +43,15 @@ const DRAFTED_PIPELINE_RUN: Readonly<Record<string, string>> = {
   status_succeeded: "Ended",
   status_failed: "Stopped because of a problem",
   status_cancelled: "Cancelled",
-  stub_question: "This is a placeholder question from a test stage. Continue the run?",
+  stub_question:
+    "This is a placeholder question from a test stage. Continue the run?",
   stub_question_option_continue: "Continue",
 };
 
-const OWNER_WORDING_KEYS = ["stub_run_notice", "early_end_existing_scale"] as const;
+const OWNER_WORDING_KEYS = [
+  "stub_run_notice",
+  "early_end_existing_scale",
+] as const;
 
 const DRAFTED_STAGE_NAMES: Readonly<Record<string, string>> = {
   interviewer: "Interview",
@@ -96,9 +103,12 @@ function mutate(needle: string, replacement: string): string {
 }
 
 describe("pipeline_run copy keys", () => {
-  it.each(Object.entries(DRAFTED_PIPELINE_RUN))("%s equals the drafted text", (key, expected) => {
-    expect(committed().pipeline_run[key]).toBe(expected);
-  });
+  it.each(Object.entries(DRAFTED_PIPELINE_RUN))(
+    "%s equals the drafted text",
+    (key, expected) => {
+      expect(committed().pipeline_run[key]).toBe(expected);
+    },
+  );
 
   it.each(OWNER_WORDING_KEYS)("%s is null (Owner_Wording)", (key) => {
     expect(committed().pipeline_run[key]).toBeNull();
@@ -114,7 +124,9 @@ describe("pipeline_run copy keys", () => {
 describe("stage_names copy keys", () => {
   it("equals the drafted eight texts in Stage_Order", () => {
     expect(committed().stage_names).toEqual(DRAFTED_STAGE_NAMES);
-    expect(Object.keys(committed().stage_names)).toEqual(Object.keys(DRAFTED_STAGE_NAMES));
+    expect(Object.keys(committed().stage_names)).toEqual(
+      Object.keys(DRAFTED_STAGE_NAMES),
+    );
   });
 });
 
@@ -128,20 +140,26 @@ describe("copy schema for the new sections", () => {
     const original = DRAFTED_PIPELINE_RUN[key]!;
     const broken = original.replace(placeholder, "");
     expect(broken).not.toBe(original);
-    const error = catchError(() => parseCopy(mutate(`"${original}"`, `"${broken}"`)));
+    const error = catchError(() =>
+      parseCopy(mutate(`"${original}"`, `"${broken}"`)),
+    );
     expect(error.message).toContain(`pipeline_run.${key}`);
   });
 
   it("rejects an unknown key in pipeline_run", () => {
     const error = catchError(() =>
-      parseCopy(mutate("pipeline_run:\n", 'pipeline_run:\n  extra_key: "TEST ONLY"\n')),
+      parseCopy(
+        mutate("pipeline_run:\n", 'pipeline_run:\n  extra_key: "TEST ONLY"\n'),
+      ),
     );
     expect(error.reason).toBe("unknown_key");
   });
 
   it("rejects an unknown key in stage_names", () => {
     const error = catchError(() =>
-      parseCopy(mutate("stage_names:\n", 'stage_names:\n  extra_stage: "TEST ONLY"\n')),
+      parseCopy(
+        mutate("stage_names:\n", 'stage_names:\n  extra_stage: "TEST ONLY"\n'),
+      ),
     );
     expect(error.reason).toBe("unknown_key");
   });

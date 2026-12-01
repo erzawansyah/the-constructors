@@ -28,6 +28,7 @@ const DECLARED = [
   "loopCounts",
   "stageInput",
   "pendingInterruptId",
+  "itemWriterInput",
 ] as const;
 
 const count = fc.integer({ min: 0, max: 1_000_000 });
@@ -38,6 +39,7 @@ const validResumeState: fc.Arbitrary<ResumeState> = fc.record({
   loopCounts: fc.record({ panel_revision: count, too_few_items: count }),
   stageInput: fc.jsonValue(),
   pendingInterruptId: fc.option(fc.uuid(), { nil: null }),
+  itemWriterInput: fc.option(fc.jsonValue(), { nil: null }),
 }) as fc.Arbitrary<ResumeState>;
 
 const secretLikeKey = fc.constantFrom(
@@ -50,10 +52,11 @@ const secretLikeKey = fc.constantFrom(
   "authorization",
 );
 
-const undeclaredKey = fc.oneof(
-  secretLikeKey,
-  fc.string({ minLength: 1, maxLength: 20 }),
-).filter((k) => !(DECLARED as readonly string[]).includes(k) && k !== "__proto__");
+const undeclaredKey = fc
+  .oneof(secretLikeKey, fc.string({ minLength: 1, maxLength: 20 }))
+  .filter(
+    (k) => !(DECLARED as readonly string[]).includes(k) && k !== "__proto__",
+  );
 
 // Values that are never a valid number, string-enum member, uuid or object.
 const wrongTypeValue = fc.oneof(
@@ -142,9 +145,9 @@ describe("pipeline-skeleton Resume_State properties", () => {
         fc.constantFrom("loopRound", "panel_revision", "too_few_items"),
         fc.oneof(
           fc.integer({ min: -1_000_000, max: -1 }),
-          fc.double({ min: 0.001, max: 1000, noNaN: true }).filter(
-            (d) => !Number.isInteger(d),
-          ),
+          fc
+            .double({ min: 0.001, max: 1000, noNaN: true })
+            .filter((d) => !Number.isInteger(d)),
         ),
         (state, field, badNumber) => {
           const broken =
@@ -176,7 +179,9 @@ describe("pipeline-skeleton Resume_State properties", () => {
     fc.assert(
       fc.property(
         validResumeState,
-        fc.string().filter((s) => !(STAGE_ORDER as readonly string[]).includes(s)),
+        fc
+          .string()
+          .filter((s) => !(STAGE_ORDER as readonly string[]).includes(s)),
         (state, stage) => {
           expect(
             resumeStateSchema.safeParse({ ...state, nextStage: stage }).success,

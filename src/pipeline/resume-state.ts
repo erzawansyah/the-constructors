@@ -18,6 +18,11 @@ export const resumeStateSchema = z.strictObject({
   /** The next stage's input; itself schema-checked by that stage. Never a secret. */
   stageInput: z.unknown(),
   pendingInterruptId: z.string().uuid().nullable(),
+  /**
+   * The input item_writer received, kept so a loop_back works after a worker
+   * restart. Null until item_writer's input is known. Never a secret.
+   */
+  itemWriterInput: z.unknown().nullable(),
 });
 
 export type ResumeState = z.infer<typeof resumeStateSchema>;
@@ -36,6 +41,7 @@ export function initialResumeState(
     loopCounts: { panel_revision: 0, too_few_items: 0 },
     stageInput: { requestText, creatorRole },
     pendingInterruptId: null,
+    itemWriterInput: null,
   };
 }
 

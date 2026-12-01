@@ -11,6 +11,7 @@ export const content_panelStage: StageImplementation = {
   outputSchema: content_panelOutputSchema,
   // content_panel has no StageKey (its models are the judges), so null.
   modelKey: null,
+  isStub: true,
   async run() {
     return { kind: "completed", output: stubOutput("content_panel") };
   },

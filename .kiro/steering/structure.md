@@ -9,7 +9,7 @@ inclusion: always
 | Path                  | Holds                                                                                           | Owner spec                                    | State                                             |
 | --------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------- |
 | `r-service/`          | plumber statistics service, its tests and `CONTRACT.md`                                         | `r-statistics-spike`                          | built                                             |
-| `app-config/`         | Runtime YAML: `psychometric-procedure.yaml`, `model-config.yaml`, `copy-text.yaml`, `README.md` | `config-structure`                            | planned                                           |
+| `app-config/`         | Runtime YAML: `psychometric-procedure.yaml`, `model-config.yaml`, `copy-text.yaml`, `pipeline-runtime.yaml`, `README.md` | `config-structure`                            | planned                                           |
 | `src/lib/config/`     | Config loader, schemas, `/ega` config builder                                                   | `config-structure`                            | planned                                           |
 | `src/app/`            | Next.js App Router pages and API routes                                                         | `config-structure` (scaffold), later UI specs | planned                                           |
 | `supabase/`           | `migrations/`, `seed.sql`, `tests/database/` (pgTAP), `README.md`                               | `supabase-schema`                             | planned                                           |
@@ -17,7 +17,7 @@ inclusion: always
 | `src/lib/r-service/`  | Typed client for the R service                                                                  | structural screening / simulation specs       | planned                                           |
 | `src/agents/`         | One folder per agent stage                                                                      | agent specs                                   | planned                                           |
 | `src/agents/prompts/` | Runtime prompt templates, versioned                                                             | agent specs                                   | planned                                           |
-| `src/pipeline/`       | Graph wiring and the background worker                                                          | graph integration spec                        | planned; path assumed until that spec confirms it |
+| `src/pipeline/`       | Background worker, orchestrator, stage registry and stub stages                                 | `pipeline-skeleton`                           | built                                             |
 | `.kiro/`              | Steering, specs, hooks, MCP settings                                                            | —                                             | committed                                         |
 | `notes/`              | Owner's private PRD and journal                                                                 | —                                             | git-ignored                                       |
 
@@ -28,7 +28,7 @@ Check the table against the file tree before relying on a planned path; the owni
 | Path                  | Purpose                                             | Committed                      |
 | --------------------- | --------------------------------------------------- | ------------------------------ |
 | `.kiro/`              | Development harness: steering, specs, hooks         | yes, never add to `.gitignore` |
-| `app-config/`         | Runtime thresholds, model choices, user-facing copy | yes                            |
+| `app-config/`         | Runtime thresholds, model choices, user-facing copy, `app-config/pipeline-runtime.yaml` | yes                            |
 | `src/agents/prompts/` | Runtime prompt templates                            | yes                            |
 | `notes/`              | Private PRD and journal                             | no                             |
 
@@ -36,7 +36,7 @@ Check the table against the file tree before relying on a planned path; the owni
 
 ## Specs
 
-- Active spec folders: `.kiro/specs/r-statistics-spike/`, `.kiro/specs/config-structure/`, `.kiro/specs/supabase-schema/`. New specs use a kebab-case folder named after the feature.
+- Active spec folders: `.kiro/specs/r-statistics-spike/`, `.kiro/specs/config-structure/`, `.kiro/specs/supabase-schema/`, `.kiro/specs/pipeline-skeleton/`. New specs use a kebab-case folder named after the feature.
 - The flat files `.kiro/specs/01-…md` to `04-…md` are early drafts kept for history. Do not implement from them.
 
 ## Steering

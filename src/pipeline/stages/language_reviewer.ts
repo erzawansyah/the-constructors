@@ -10,6 +10,7 @@ export const language_reviewerStage: StageImplementation = {
   inputSchema: language_reviewerInputSchema,
   outputSchema: language_reviewerOutputSchema,
   modelKey: "language_reviewer",
+  isStub: true,
   async run() {
     return { kind: "completed", output: stubOutput("language_reviewer") };
   },

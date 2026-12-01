@@ -10,6 +10,7 @@ export const structural_screeningStage: StageImplementation = {
   inputSchema: structural_screeningInputSchema,
   outputSchema: structural_screeningOutputSchema,
   modelKey: null,
+  isStub: true,
   async run() {
     return { kind: "completed", output: stubOutput("structural_screening") };
   },

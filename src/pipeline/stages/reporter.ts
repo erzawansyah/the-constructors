@@ -10,6 +10,7 @@ export const reporterStage: StageImplementation = {
   inputSchema: reporterInputSchema,
   outputSchema: reporterOutputSchema,
   modelKey: "reporter",
+  isStub: true,
   async run() {
     return { kind: "completed", output: stubOutput("reporter") };
   },

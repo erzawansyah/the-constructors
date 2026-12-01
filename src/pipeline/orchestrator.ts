@@ -164,11 +164,6 @@ const TIMEOUT_KEY = "stages.attempt_timeout_seconds";
 const MAX_ATTEMPTS_KEY = "stages.max_attempts";
 const ITEM_WRITER_INDEX = STAGE_ORDER.indexOf("item_writer");
 
-/** Stage implementations that are real set `isStub` to false; stubs omit it. */
-function isStubStage(impl: StageImplementation): boolean {
-  return (impl as StageImplementation & { isStub?: boolean }).isStub !== false;
-}
-
 function applied(result: WriteResult): void {
   if (result === "lost_run") throw new LostRun();
 }
@@ -215,9 +210,6 @@ export async function runClaimedRun(
   let hashPending = run.claimHashes !== null;
   let currentStage: StageName = resume.nextStage;
   let openAttemptId: string | null = null;
-  /** Kept in memory: Resume_State holds only the current stage's input. */
-  let itemWriterInput: unknown =
-    resume.nextStage === "item_writer" ? resume.stageInput : undefined;
   let boundReached: { reason: LoopReason } | undefined;
 
   const readConfig = (file: ConfigFileId, key: string): number => {
@@ -333,7 +325,7 @@ export async function runClaimedRun(
         stage: currentStage,
         attempt: inRound.length + 1,
         loopRound: resume.loopRound,
-        isStub: isStubStage(impl),
+        isStub: impl.isStub,
       });
       if (started.result === "lost_run") throw new LostRun();
       openAttemptId = started.attemptId;
@@ -450,6 +442,8 @@ export async function runClaimedRun(
           nextStage: next,
           stageInput: outcome.output,
           pendingInterruptId: null,
+          itemWriterInput:
+            next === "item_writer" ? outcome.output : resume.itemWriterInput,
         });
         openAttemptId = null;
         applied(
@@ -462,7 +456,6 @@ export async function runClaimedRun(
           }),
         );
         record("succeeded");
-        if (next === "item_writer") itemWriterInput = outcome.output;
         resume = advanced;
         pending = null;
         boundReached = undefined;
@@ -547,9 +540,9 @@ export async function runClaimedRun(
         continue;
       }
 
-      if (itemWriterInput === undefined) {
+      if (resume.itemWriterInput == null) {
         throw new InvalidLoopBack(
-          "The input of item_writer is not available to loop back after a restart.",
+          "The input of item_writer is missing from Resume_State, so the run cannot loop back.",
         );
       }
       const looped = serializeResumeState({
@@ -559,8 +552,9 @@ export async function runClaimedRun(
           ...resume.loopCounts,
           [reason]: resume.loopCounts[reason] + 1,
         },
-        stageInput: itemWriterInput,
+        stageInput: resume.itemWriterInput,
         pendingInterruptId: null,
+        itemWriterInput: resume.itemWriterInput,
       });
       openAttemptId = null;
       applied(

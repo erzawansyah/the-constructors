@@ -12,7 +12,7 @@ Prefer this stack over alternatives. Package versions are pinned in `package.jso
 | ----------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
 | App                     | Next.js (App Router) + TypeScript, `"strict": true`                | One codebase for creator UI, respondent pages and API routes                      |
 | Runtime                 | Node.js ≥ 22                                                       | Required by the Strands Agents TypeScript SDK                                     |
-| Agents                  | Strands Agents TypeScript SDK (`@strands-agents/sdk`)              | Graph orchestration, decision models, interrupts; see `strands-agents.md`         |
+| Agents                  | Strands Agents TypeScript SDK (`@strands-agents/sdk`)              | Model calls, decision models, structured output inside agent stages; see `strands-agents.md` |
 | Structured data         | Zod                                                                | Validates agent output and config; also the Strands structured-output schema type |
 | Config parsing          | `yaml` (eemeli/yaml)                                               | YAML 1.2, duplicate keys are errors (config-structure design D2)                  |
 | TS tests                | vitest (`vitest run`), fast-check                                  | See `testing.md`                                                                  |
@@ -29,6 +29,8 @@ Prefer this stack over alternatives. Package versions are pinned in `package.jso
 - The R service binds to `127.0.0.1`; the app and worker reach it at `R_SERVICE_URL` (localhost). The port is not exposed. Token auth for the R service is planned in the deploy spec as a second layer.
 - Supabase runs as a Supabase Cloud project; there is no database on the VPS. The VPS also runs the keep-alive call to `ping()`.
 - The pipeline runs as a background job in the worker; the UI polls status (NFR-4).
+- **Pipeline orchestration is a plain worker loop in `src/pipeline/`; there is no Strands Graph for the pipeline.** Mid-pipeline questions use the project's `interrupts` table and the `answer_interrupt` RPC. The Strands SDK is used only inside agent stages, for model calls, decision models and an in-stage interview loop. Runtime limits, intervals and timeouts live in `app-config/pipeline-runtime.yaml`, read through the config loader.
+- **Why:** the Graph's AND-join never ran a loop-back edge, and `Interrupt` is type-only in SDK 1.26.0. Evidence: see "Smoke test evidence" in `.kiro/specs/pipeline-skeleton/design.md`.
 
 ## Environment variables
 

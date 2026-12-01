@@ -106,6 +106,7 @@ function installFakes(scripts: Record<string, Entry[]>): void {
       inputSchema: z.unknown(),
       outputSchema: z.unknown(),
       modelKey: null,
+      isStub: true,
       async run(ctx: StageContext): Promise<StageOutcome> {
         if (loopReason === undefined || ctx.boundReached !== undefined) {
           return { kind: "completed", output: {} };

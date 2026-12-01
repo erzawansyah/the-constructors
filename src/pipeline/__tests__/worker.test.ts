@@ -130,6 +130,7 @@ function installStages(first: () => Promise<unknown>, onFirstStart: () => void =
       inputSchema: z.unknown(),
       outputSchema: z.unknown(),
       modelKey: null,
+      isStub: true,
       async run() {
         if (name === STAGE_ORDER[0]) {
           onFirstStart();

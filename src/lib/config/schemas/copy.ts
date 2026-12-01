@@ -190,6 +190,7 @@ export const copySchema = z.strictObject({
     cancel_refused: text(),
     answer_refused_invalid_option: text(),
     answer_refused_not_awaiting: text(),
+    answer_error: text(),
     failed_generic: text(),
     failed_stale: text(),
     failed_attempts: template("{stage}"),

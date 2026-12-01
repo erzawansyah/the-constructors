@@ -238,6 +238,7 @@ export interface StageImplementation {
   readonly inputSchema: z.ZodType;
   readonly outputSchema: z.ZodType;
   readonly modelKey: StageModelKey | null;   // persona_simulator for simulation, null for structural_screening and content_panel, else the Stage_Name
+  readonly isStub: boolean;                  // required; true for every Stub_Stage, passed to start_attempt as p_is_stub
   run(ctx: StageContext): Promise<StageOutcome>;
 }
 ```
@@ -318,7 +319,7 @@ The worker identity is `hostname + pid + random suffix`, generated once at proce
 
 ### Answer path
 
-The `answerInterrupt` server wrapper calls the `answer_interrupt(p_interrupt_id, p_answer)` RPC through the Session_Client (so the RPC runs with the Creator's identity and `authenticated` EXECUTE). The RPC validates ownership, `awaiting_input`, unanswered, and option membership; stores `answer`/`answered_at`; and moves the run to `queued` in one transaction (Requirement 6.4). All refusal branches return a copy key; the wrapper maps the RPC's result to the Drafted_Chrome_Keys.
+The `answerInterrupt` server wrapper calls the `answer_interrupt(p_interrupt_id, p_answer)` RPC through the Session_Client (so the RPC runs with the Creator's identity and `authenticated` EXECUTE). The RPC validates ownership, `awaiting_input`, unanswered, and option membership; stores `answer`/`answered_at`; and moves the run to `queued` in one transaction (Requirement 6.4). All refusal branches return a copy key; the wrapper maps the RPC's result to the Drafted_Chrome_Keys; an RPC or transport error returns `pipeline_run.answer_error`.
 
 ### Run_Read_Model
 
@@ -441,11 +442,14 @@ export const resumeStateSchema = z.strictObject({
   }),
   stageInput: z.unknown(),          // the next stage's input, itself schema-checked by that stage
   pendingInterruptId: z.string().uuid().nullable(),
+  itemWriterInput: z.unknown().nullable(),  // item_writer's input, null until known; lets a loop_back work after a worker restart
 });
 export type ResumeState = z.infer<typeof resumeStateSchema>;
 ```
 
 `stageInput` is produced only by a prior stage's `completed` output (itself labeled `TEST ONLY` in this spec) and never contains credentials; the schema admits no field for a secret, and a strict object rejects any extra key, so a future stage cannot smuggle one in without failing validation and the test.
+
+`itemWriterInput` is set by the orchestrator when `item_writer` becomes the next stage (it copies that stage's `stageInput`), is carried unchanged through every later Resume_State, and is the input of the rerun on a `loop_back`. It is the same kind of data as `stageInput` and follows the same no-secret rule. `initialResumeState` sets it to `null`; a `loop_back` with `itemWriterInput` null fails as an invalid loop back.
 
 ### Config_Snapshot shape (Requirement 11)
 
@@ -509,6 +513,7 @@ A new `pipeline_run` section. Drafted_Chrome_Keys get drafted text; Owner_Wordin
 | `cancel_refused` | Drafted_Chrome | — | "This run has already ended, so it cannot be cancelled." |
 | `answer_refused_invalid_option` | Drafted_Chrome | — | "That answer is not one of the available options. Choose one of the listed options." |
 | `answer_refused_not_awaiting` | Drafted_Chrome | — | "This question is no longer waiting for an answer." |
+| `answer_error` | Drafted_Chrome | — | "Your answer could not be saved. Please try again." (returned by the answer wrapper on an RPC or transport error; the error is logged server-side) |
 | `failed_generic` | Drafted_Chrome | — | "The run stopped because of an unexpected problem. You can start a new run." |
 | `failed_stale` | Drafted_Chrome | — | "The run stopped because the background worker stopped responding. You can start a new run." |
 | `failed_attempts` | Drafted_Chrome | `{stage}` | "The {stage} step did not finish after repeated tries, so the run stopped. You can start a new run." (`{stage}` is the stage name from `stage_names.<stage>`; see "Stage names" below) |
@@ -541,7 +546,7 @@ Wording notes for the owner: the texts are plain chrome, name no condition or re
 
 **Forbidden-list check.** Checked against the `copy-text.test.ts` lists (`FORBIDDEN_PHRASES`, `VALIDATION_PATTERN`, `DIAGNOSTIC_TERMS`, `DIAGNOSIS_PATTERN`; the file has no other list or rule): the old `start_refused_active_limit` draft began "You have", which matches the diagnostic term "you have" (whole-word, case-insensitive), so it was reworded to the text in the table; no other drafted text matches any list (none contains a forbidden phrase, the word "validation", a diagnostic term or the word "diagnosis"; "You can start a new run" does not match "you have"). Change: old "You have reached the limit of {limit} runs in progress. Wait for one to finish or cancel one, then try again." → new "The limit of {limit} runs in progress is reached. Wait for one to finish or cancel one, then try again." The existing `copy-text.test.ts` walks every string value of the parsed `copy-text.yaml`, so the new `pipeline_run` keys are covered automatically once they exist, with no new test needed. The eight `stage_names` texts were checked against the same lists and match none of them (no forbidden phrase, no "validation", no diagnostic term, no "diagnosis"); the existing test covers them once the section exists.
 
-**Stage names.** `failed_attempts` fills `{stage}` with the name read from the copy key `stage_names.<stage>` through the copy helper, never the raw Stage_Name and never from `labels.*` (the `labels` section holds result honesty labels and keeps its own purpose). The Run_Read_Model and the failure rendering resolve `stage_names.<stage>` at read time, so the stored `failure_reason` keeps only the Stage_Name and `copy_key`. Behaviour when a key is null or missing: reading it raises the Config_Loader's `ConfigError` naming the key; the Creator-facing path then returns the failure with `copyKey` `errors.page_config` filled with that key (for example `stage_names.item_writer`) instead of `failed_attempts`. There is no fallback to the raw Stage_Name and no default string. The copy schema adds `stage_names` as a `z.strictObject` with eight keys as `text()` (strings, no placeholder). The keys are exactly the Stage_Names of the Stage_Registry; an example test asserts that the `stage_names` keys equal the `STAGE_ORDER` list, so a new slot cannot be added without a name.
+**Stage names.** `failed_attempts` fills `{stage}` with the name read from the copy key `stage_names.<stage>` through the copy helper, never the raw Stage_Name and never from `labels.*` (the `labels` section holds result honesty labels and keeps its own purpose). The Run_Read_Model and the failure rendering resolve `stage_names.<stage>` at read time, so the stored `failure_reason` keeps only the Stage_Name and `copy_key`. Behaviour when a key is null or missing: the keys are Drafted_Chrome_Keys, so `copy-text.yaml` fails validation at load with a `ConfigError` naming the key (for example `stage_names.item_writer`), and `committed-config.test.ts` catches it before deploy. The failure rendering has no null-handling path and no fallback to the raw Stage_Name, any `labels.*` key or a default string. The copy schema adds `stage_names` as a `z.strictObject` with eight keys as `text()` (strings, no placeholder). The keys are exactly the Stage_Names of the Stage_Registry; an example test asserts that the `stage_names` keys equal the `STAGE_ORDER` list, so a new slot cannot be added without a name.
 
 The copy schema adds the section as a `z.strictObject`; `*_limit`/`failed_attempts`/`failed_config` use `template("{limit}")`/`template("{stage}")`/`template("{key}")`; the two Owner_Wording keys use `openText()` (nullable); the rest use `text()`. The Start_Path, Cancel_Path, Answer_RPC wrapper and Run_Read_Model return copy keys or text read through the copy helper, with no inline user text (Requirement 13.4). New texts avoid the forbidden-phrase list of `copy-text.test.ts` (Requirement 13.6).
 

@@ -10,6 +10,7 @@ export const item_writerStage: StageImplementation = {
   inputSchema: item_writerInputSchema,
   outputSchema: item_writerOutputSchema,
   modelKey: "item_writer",
+  isStub: true,
   async run() {
     return { kind: "completed", output: stubOutput("item_writer") };
   },

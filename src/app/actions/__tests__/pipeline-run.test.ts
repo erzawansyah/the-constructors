@@ -5,7 +5,9 @@ vi.mock("server-only", () => ({}));
 // copy() is replaced by a marker that shows the key and the filled values.
 vi.mock("@/lib/copy/copy", () => ({
   copy: (key: string, values?: Record<string, unknown>) =>
-    values === undefined ? `TEST ONLY ${key}` : `TEST ONLY ${key} ${JSON.stringify(values)}`,
+    values === undefined
+      ? `TEST ONLY ${key}`
+      : `TEST ONLY ${key} ${JSON.stringify(values)}`,
 }));
 
 // TEST ONLY temp config: the loader's `get` is faked, ConfigError stays real.
@@ -14,7 +16,10 @@ vi.mock("@/lib/config", async () => {
   const errors = await vi.importActual<typeof import("@/lib/config/errors")>(
     "@/lib/config/errors",
   );
-  return { ConfigError: errors.ConfigError, get: (...args: unknown[]) => getMock(...args) };
+  return {
+    ConfigError: errors.ConfigError,
+    get: (...args: unknown[]) => getMock(...args),
+  };
 });
 
 const getUserMock = vi.fn();
@@ -85,7 +90,10 @@ describe("startRun", () => {
       p_max_active: MAX_ACTIVE,
       p_max_chars: MAX_CHARS,
     });
-    expect(getMock).toHaveBeenCalledWith("runtime", "runs.max_active_per_creator");
+    expect(getMock).toHaveBeenCalledWith(
+      "runtime",
+      "runs.max_active_per_creator",
+    );
     expect(getMock).toHaveBeenCalledWith("runtime", "runs.max_request_chars");
   });
 
@@ -106,7 +114,9 @@ describe("startRun", () => {
     adminRpcMock.mockResolvedValue({ data: { refusal }, error: null });
     const result = await startRun("TEST ONLY request", "scientist");
     const expected =
-      limit === undefined ? `TEST ONLY ${key}` : `TEST ONLY ${key} {"limit":${limit}}`;
+      limit === undefined
+        ? `TEST ONLY ${key}`
+        : `TEST ONLY ${key} {"limit":${limit}}`;
     expect(result).toEqual({ status: "refused", message: expected });
   });
 
@@ -155,11 +165,15 @@ describe("cancelRun", () => {
       if (op.table === "pipeline_runs" && names.includes("update")) {
         return { data: opts.ended, error: null };
       }
-      if (op.table === "pipeline_runs") return { data: opts.found, error: null };
+      if (op.table === "pipeline_runs")
+        return { data: opts.found, error: null };
       return { data: null, error: null };
     };
   }
-  const confirmed = { status: "cancelled", message: "TEST ONLY pipeline_run.cancel_confirmed" };
+  const confirmed = {
+    status: "cancelled",
+    message: "TEST ONLY pipeline_run.cancel_confirmed",
+  };
 
   it.each(["queued", "awaiting_input"])(
     "cancels an own %s run with one conditional update",
@@ -169,8 +183,14 @@ describe("cancelRun", () => {
       expect(ops).toHaveLength(1);
       const calls = ops[0].calls;
       expect(calls).toContainEqual(["eq", ["creator_id", USER]]);
-      expect(calls).toContainEqual(["in", ["status", ["queued", "awaiting_input"]]]);
-      const update = calls.find(([n]) => n === "update")![1][0] as Record<string, unknown>;
+      expect(calls).toContainEqual([
+        "in",
+        ["status", ["queued", "awaiting_input"]],
+      ]);
+      const update = calls.find(([n]) => n === "update")![1][0] as Record<
+        string,
+        unknown
+      >;
       expect(update.status).toBe("cancelled");
       expect(typeof update.finished_at).toBe("string");
     },
@@ -203,7 +223,8 @@ describe("cancelRun", () => {
     expect(unknown).toEqual({ status: "not_found" });
     expect(foreign).toEqual(unknown);
     // Every lookup is scoped to the session user.
-    for (const op of ops) expect(op.calls).toContainEqual(["eq", ["creator_id", USER]]);
+    for (const op of ops)
+      expect(op.calls).toContainEqual(["eq", ["creator_id", USER]]);
     expect(ops.some((o) => o.table === "worker_state")).toBe(false);
   });
 
@@ -219,8 +240,13 @@ describe("answerInterrupt", () => {
   const IID = "44444444-4444-4444-4444-444444444444";
 
   it("calls answer_interrupt through the session client and maps success", async () => {
-    sessionRpcMock.mockResolvedValue({ data: { result: "answered" }, error: null });
-    expect(await answerInterrupt(IID, { choice: "a" })).toEqual({ status: "answered" });
+    sessionRpcMock.mockResolvedValue({
+      data: { result: "answered" },
+      error: null,
+    });
+    expect(await answerInterrupt(IID, { choice: "a" })).toEqual({
+      status: "answered",
+    });
     expect(sessionRpcMock).toHaveBeenCalledWith("answer_interrupt", {
       p_interrupt_id: IID,
       p_answer: { choice: "a" },
@@ -239,14 +265,38 @@ describe("answerInterrupt", () => {
     });
   });
 
-  it.each([
-    ["answer_refused_not_awaiting", { data: { refusal: "answer_refused_not_awaiting" }, error: null }],
-    ["an RPC error", { data: null, error: { message: "boom" } }],
-  ])("maps %s to answer_refused_not_awaiting", async (_label, response) => {
-    sessionRpcMock.mockResolvedValue(response);
+  it("maps answer_refused_not_awaiting", async () => {
+    sessionRpcMock.mockResolvedValue({
+      data: { refusal: "answer_refused_not_awaiting" },
+      error: null,
+    });
     expect(await answerInterrupt(IID, "x")).toEqual({
       status: "refused",
       message: "TEST ONLY pipeline_run.answer_refused_not_awaiting",
     });
+  });
+
+  it("maps an RPC error to answer_error and logs it", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    sessionRpcMock.mockResolvedValue({
+      data: null,
+      error: { message: "boom" },
+    });
+    expect(await answerInterrupt(IID, "x")).toEqual({
+      status: "refused",
+      message: "TEST ONLY pipeline_run.answer_error",
+    });
+    expect(log).toHaveBeenCalled();
+    log.mockRestore();
+  });
+
+  it("maps a thrown transport error to answer_error", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    sessionRpcMock.mockRejectedValue(new Error("network"));
+    expect(await answerInterrupt(IID, "x")).toEqual({
+      status: "refused",
+      message: "TEST ONLY pipeline_run.answer_error",
+    });
+    log.mockRestore();
   });
 });
