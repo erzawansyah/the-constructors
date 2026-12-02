@@ -40,6 +40,12 @@ const APPROVED_RUN_PAGE: Readonly<Record<string, string>> = {
   early_end_stage_template: "Ended at the {stage} step.",
   failure_config_file_template: "Settings file: {file}",
   back_to_dashboard: "Back to dashboard",
+  answered_label: "Answered",
+};
+
+const APPROVED_NAV: Readonly<Record<string, string>> = {
+  dashboard_link: "Your runs",
+  new_run_link: "Start a new run",
 };
 
 const APPROVED_ATTEMPT_STATUS: Readonly<Record<string, string>> = {
@@ -76,6 +82,7 @@ type CopyDoc = {
   run_page: Record<string, unknown> & {
     attempt_status: Record<string, unknown>;
   };
+  nav: Record<string, unknown>;
   pipeline_pending?: unknown;
 };
 
@@ -126,6 +133,25 @@ describe("run_page copy keys", () => {
     expect(Object.keys(committed().run_page.attempt_status).sort()).toEqual(
       Object.keys(APPROVED_ATTEMPT_STATUS).sort(),
     );
+  });
+
+  it.each(Object.entries(APPROVED_NAV))(
+    "nav.%s equals the approved text",
+    (key, expected) => {
+      expect(committed().nav[key]).toBe(expected);
+    },
+  );
+
+  it("nav holds exactly two keys", () => {
+    expect(Object.keys(committed().nav).sort()).toEqual(
+      Object.keys(APPROVED_NAV).sort(),
+    );
+    expect(Object.keys(committed().nav)).toHaveLength(2);
+  });
+
+  it("answered_label sits beside attempt_status, not inside it", () => {
+    expect("answered_label" in committed().run_page.attempt_status).toBe(false);
+    expect(committed().run_page.answered_label).toBe("Answered");
   });
 
   it("attempt_status schema keys equal ATTEMPT_STATUS_VALUES", () => {

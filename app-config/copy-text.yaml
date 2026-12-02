@@ -201,6 +201,13 @@ run_page:
   early_end_stage_template: "Ended at the {stage} step."
   failure_config_file_template: "Settings file: {file}"
   back_to_dashboard: "Back to dashboard"
+  # Follow-up chrome (run-screen). Approved by the owner.
+  answered_label: "Answered"
+
+# Follow-up chrome (run-screen). Approved by the owner.
+nav:
+  dashboard_link: "Your runs"
+  new_run_link: "Start a new run"
 
 # Stage names, one per stage slot in Stage_Order.
 stage_names:

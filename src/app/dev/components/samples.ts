@@ -15,7 +15,7 @@ import type { ShareLinkItem } from "@/components/organisms/ShareLinkManager";
 import type { StageListProps } from "@/components/molecules/StageList";
 import type { TerminalPanelProps } from "@/components/molecules/TerminalPanel";
 import type { RunListProps } from "@/components/organisms/RunList";
-import type { DisplayAttemptStatus, Tone } from "@/lib/run-screen/view";
+import type { StageDisplayStatus, Tone } from "@/lib/run-screen/view";
 
 export const TEST_ONLY = "TEST ONLY";
 
@@ -312,12 +312,13 @@ export const runStateChips: { label: string; tone: Tone }[] = [
   { label: "TEST ONLY dropped", tone: "dropped" },
 ];
 
-const stageTones: Record<DisplayAttemptStatus, Tone> = {
+const stageTones: Record<StageDisplayStatus, Tone> = {
   not_started: "neutral",
   running: "active",
   succeeded: "kept",
   failed: "dropped",
   asked: "waiting",
+  answered: "neutral",
   ended_early: "dropped",
   looped_back: "neutral",
   abandoned: "neutral",
@@ -328,7 +329,7 @@ export const stageList: StageListProps = {
   heading: "TEST ONLY stages heading",
   currentStepLabel: "TEST ONLY current step",
   currentStage: "TEST ONLY stage running",
-  items: (Object.keys(stageTones) as DisplayAttemptStatus[]).map((status) => ({
+  items: (Object.keys(stageTones) as StageDisplayStatus[]).map((status) => ({
     key: `TEST ONLY stage ${status}`,
     name: `TEST ONLY stage ${status}`,
     statusLabel: `TEST ONLY status ${status}`,

@@ -20,24 +20,24 @@ export function QuestionPanel({
   answerTextLabel,
   answerSubmit,
   answerEmpty,
-  answerSent,
   stageName,
   question,
   options,
   interruptId,
   answerAction,
+  onAnswered,
 }: {
   questionHeading: string;
   answerOptionsLabel: string;
   answerTextLabel: string;
   answerSubmit: string;
   answerEmpty: string;
-  answerSent: string;
   stageName: string;
   question: string;
   options: string[] | null;
   interruptId: string;
   answerAction: (interruptId: string, answer: unknown) => Promise<AnswerResult>;
+  onAnswered: (interruptId: string) => void;
 }) {
   const [optionIndex, setOptionIndex] = useState<number | null>(null);
   const [text, setText] = useState("");
@@ -60,7 +60,7 @@ export function QuestionPanel({
       const result = await answerAction(interruptId, built.answer);
       if (result.status === "answered") {
         setAnswered(true);
-        setMessage(answerSent);
+        onAnswered(interruptId);
       } else {
         setMessage(result.message);
       }

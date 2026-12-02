@@ -7,19 +7,20 @@ import {
   Flag,
   Loader,
   MessageCircleQuestion,
+  MessageCircleReply,
   Undo2,
   type LucideIcon,
 } from "lucide-react";
 
 import { RunStateChip } from "@/components/atoms/RunStateChip";
-import type { DisplayAttemptStatus, Tone } from "@/lib/run-screen/view";
+import type { StageDisplayStatus, Tone } from "@/lib/run-screen/view";
 
 export type StageListItem = {
   key: string;
   name: string;
   statusLabel: string;
   tone: Tone;
-  icon: DisplayAttemptStatus;
+  icon: StageDisplayStatus;
 };
 
 export type StageListProps = {
@@ -29,19 +30,20 @@ export type StageListProps = {
   items: StageListItem[];
 };
 
-const STATUS_ICONS = new Map<DisplayAttemptStatus, LucideIcon>([
+const STATUS_ICONS = new Map<StageDisplayStatus, LucideIcon>([
   ["not_started", CircleDashed],
   ["running", Loader],
   ["succeeded", CircleCheck],
   ["failed", CircleX],
   ["asked", MessageCircleQuestion],
+  ["answered", MessageCircleReply],
   ["ended_early", Flag],
   ["looped_back", Undo2],
   ["abandoned", CirclePause],
   ["cancelled", Ban],
 ]);
 
-function iconFor(status: DisplayAttemptStatus): LucideIcon {
+function iconFor(status: StageDisplayStatus): LucideIcon {
   const icon = STATUS_ICONS.get(status);
   if (icon === undefined) {
     throw new Error(`No stage icon for attempt status "${String(status)}".`);

@@ -1073,6 +1073,131 @@
         "chatSessionId": "sess_627af35a-c1ed-4a40-8a7e-da404d314829",
         "timestamp": 1796150573931
       }
+    ],
+    "17.1 Add the follow-up copy keys": [
+      {
+        "executionId": "2b116a8d-678d-4617-aef7-49f6506aabf6",
+        "chatSessionId": "sess_045206d4-7a21-4602-a3d7-32af92e5fc10",
+        "timestamp": 1796175398945
+      },
+      {
+        "executionId": "2b116a8d-678d-4617-aef7-49f6506aabf6",
+        "chatSessionId": "sess_045206d4-7a21-4602-a3d7-32af92e5fc10",
+        "timestamp": 1796175463980
+      }
+    ],
+    "17.2 Add the Displayed_Stage_Status to `view.ts`": [
+      {
+        "executionId": "2b116a8d-678d-4617-aef7-49f6506aabf6",
+        "chatSessionId": "sess_045206d4-7a21-4602-a3d7-32af92e5fc10",
+        "timestamp": 1796175399115
+      },
+      {
+        "executionId": "2b116a8d-678d-4617-aef7-49f6506aabf6",
+        "chatSessionId": "sess_045206d4-7a21-4602-a3d7-32af92e5fc10",
+        "timestamp": 1796175464410
+      }
+    ],
+    "17.7 Move focus in the cancel confirmation": [
+      {
+        "executionId": "2b116a8d-678d-4617-aef7-49f6506aabf6",
+        "chatSessionId": "sess_045206d4-7a21-4602-a3d7-32af92e5fc10",
+        "timestamp": 1796175400430
+      },
+      {
+        "executionId": "2b116a8d-678d-4617-aef7-49f6506aabf6",
+        "chatSessionId": "sess_045206d4-7a21-4602-a3d7-32af92e5fc10",
+        "timestamp": 1796175465985
+      }
+    ],
+    "17.8 Link the Measure_Box message to the topic field": [
+      {
+        "executionId": "2b116a8d-678d-4617-aef7-49f6506aabf6",
+        "chatSessionId": "sess_045206d4-7a21-4602-a3d7-32af92e5fc10",
+        "timestamp": 1796175400559
+      },
+      {
+        "executionId": "2b116a8d-678d-4617-aef7-49f6506aabf6",
+        "chatSessionId": "sess_045206d4-7a21-4602-a3d7-32af92e5fc10",
+        "timestamp": 1796175466138
+      }
+    ],
+    "17.3 Change the projection": [
+      {
+        "executionId": "2b116a8d-678d-4617-aef7-49f6506aabf6",
+        "chatSessionId": "sess_045206d4-7a21-4602-a3d7-32af92e5fc10",
+        "timestamp": 1796175470688
+      },
+      {
+        "executionId": "2b116a8d-678d-4617-aef7-49f6506aabf6",
+        "chatSessionId": "sess_045206d4-7a21-4602-a3d7-32af92e5fc10",
+        "timestamp": 1796175550729
+      }
+    ],
+    "17.5 Show the `answered` status in the Stage_List": [
+      {
+        "executionId": "2b116a8d-678d-4617-aef7-49f6506aabf6",
+        "chatSessionId": "sess_045206d4-7a21-4602-a3d7-32af92e5fc10",
+        "timestamp": 1796175470881
+      },
+      {
+        "executionId": "2b116a8d-678d-4617-aef7-49f6506aabf6",
+        "chatSessionId": "sess_045206d4-7a21-4602-a3d7-32af92e5fc10",
+        "timestamp": 1796175551014
+      }
+    ],
+    "17.9 Add the navigation links": [
+      {
+        "executionId": "2b116a8d-678d-4617-aef7-49f6506aabf6",
+        "chatSessionId": "sess_045206d4-7a21-4602-a3d7-32af92e5fc10",
+        "timestamp": 1796175471192
+      },
+      {
+        "executionId": "2b116a8d-678d-4617-aef7-49f6506aabf6",
+        "chatSessionId": "sess_045206d4-7a21-4602-a3d7-32af92e5fc10",
+        "timestamp": 1796175551847
+      }
+    ],
+    "17.4 Write the property test and the examples for the stage display": [
+      {
+        "executionId": "2b116a8d-678d-4617-aef7-49f6506aabf6",
+        "chatSessionId": "sess_045206d4-7a21-4602-a3d7-32af92e5fc10",
+        "timestamp": 1796175556096
+      },
+      {
+        "executionId": "2b116a8d-678d-4617-aef7-49f6506aabf6",
+        "chatSessionId": "sess_045206d4-7a21-4602-a3d7-32af92e5fc10",
+        "timestamp": 1796175674615
+      },
+      {
+        "executionId": "2b116a8d-678d-4617-aef7-49f6506aabf6",
+        "chatSessionId": "sess_045206d4-7a21-4602-a3d7-32af92e5fc10",
+        "timestamp": 1796175688928
+      },
+      {
+        "executionId": "2b116a8d-678d-4617-aef7-49f6506aabf6",
+        "chatSessionId": "sess_045206d4-7a21-4602-a3d7-32af92e5fc10",
+        "timestamp": 1796175727033
+      }
+    ],
+    "17.6 Keep the answer text and hide the cancel message": [
+      {
+        "executionId": "2b116a8d-678d-4617-aef7-49f6506aabf6",
+        "chatSessionId": "sess_045206d4-7a21-4602-a3d7-32af92e5fc10",
+        "timestamp": 1796175556275
+      },
+      {
+        "executionId": "2b116a8d-678d-4617-aef7-49f6506aabf6",
+        "chatSessionId": "sess_045206d4-7a21-4602-a3d7-32af92e5fc10",
+        "timestamp": 1796175672947
+      }
+    ],
+    "17. Follow-up from the manual test (Requirement 16)": [
+      {
+        "executionId": "2b116a8d-678d-4617-aef7-49f6506aabf6",
+        "chatSessionId": "sess_045206d4-7a21-4602-a3d7-32af92e5fc10",
+        "timestamp": 1796175674765
+      }
     ]
   }
 }

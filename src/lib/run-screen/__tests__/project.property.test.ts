@@ -34,7 +34,12 @@ import {
   runScreenLabels,
   type ProjectionDeps,
 } from "../project";
-import { ATTEMPT_STATUS_VALUES, RUN_STATUSES } from "../view";
+import {
+  ATTEMPT_STATUS_VALUES,
+  RUN_STATUSES,
+  STAGE_DISPLAY_STATUS_VALUES,
+  TERMINAL_RUN_STATUSES,
+} from "../view";
 
 const SEED = 20260101; // TEST ONLY
 const NUM_RUNS = 200; // TEST ONLY
@@ -108,15 +113,20 @@ function arbRunView(
 describe("projectRunView stage list properties", () => {
   // Feature: run-screen, Property 2: Stage_List projection and label coverage
   // Validates: Requirements 5.2, 5.4, 5.5, 15.2
-  it("keeps stage order and carries each known status unchanged", () => {
+  it("keeps stage order and carries each non-asked status unchanged", () => {
     fc.assert(
       fc.property(
         arbRunView(fc.array(arbStageRow, { maxLength: 12 })),
         (view) => {
           const out = projectRunView("TEST ONLY run", view, deps);
-          expect(out.stages).toEqual(
-            view.stages.map((s) => ({ name: s.name, status: s.status })),
+          expect(out.stages.map((s) => s.name)).toEqual(
+            view.stages.map((s) => s.name),
           );
+          out.stages.forEach((s, i) => {
+            if (view.stages[i].status !== "asked") {
+              expect(s.status).toBe(view.stages[i].status);
+            }
+          });
         },
       ),
       { seed: SEED, numRuns: NUM_RUNS },
@@ -125,7 +135,7 @@ describe("projectRunView stage list properties", () => {
 
   // Feature: run-screen, Property 2: Stage_List projection and label coverage
   // Validates: Requirements 5.2, 5.4, 5.5, 15.2
-  it("projects every Stage_Order stage with every status in ATTEMPT_STATUS_VALUES", () => {
+  it("projects every Stage_Order stage with a status in STAGE_DISPLAY_STATUS_VALUES", () => {
     const full = fc
       .array(arbStatus, {
         minLength: STAGE_ORDER.length,
@@ -148,8 +158,10 @@ describe("projectRunView stage list properties", () => {
         const out = projectRunView("TEST ONLY run", view, deps);
         expect(out.stages.map((s) => s.name)).toEqual([...STAGE_ORDER]);
         out.stages.forEach((s, i) => {
-          expect(s.status).toBe(view.stages[i].status);
-          expect(ATTEMPT_STATUS_VALUES).toContain(s.status);
+          if (view.stages[i].status !== "asked") {
+            expect(s.status).toBe(view.stages[i].status);
+          }
+          expect(STAGE_DISPLAY_STATUS_VALUES).toContain(s.status);
         });
       }),
       { seed: SEED, numRuns: NUM_RUNS },
@@ -417,6 +429,45 @@ describe("projectRunView terminal display", () => {
           expect(logged).toHaveLength(0);
         }
       }),
+      { seed: SEED, numRuns: NUM_RUNS },
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Property 11 (task 17.4)
+// ---------------------------------------------------------------------------
+describe("projectRunView displayed stage status and current step", () => {
+  // Feature: run-screen, Property 11: Displayed stage status and current step
+  // Validates: Requirements 16.1, 16.2, 16.3, 16.5, 16.14
+  it("derives each slot's status from the attempt status and Run_Status, and nulls currentStage when terminal", () => {
+    fc.assert(
+      fc.property(
+        arbRunView(fc.array(arbStageRow, { maxLength: 12 })),
+        (view) => {
+          const out = projectRunView("TEST ONLY run", view, deps);
+          expect(out.stages).toHaveLength(view.stages.length);
+          out.stages.forEach((s, i) => {
+            const attempt = view.stages[i].status;
+            expect(s.name).toBe(view.stages[i].name);
+            if (attempt !== "asked") {
+              expect(s.status).toBe(attempt);
+            } else if (view.status === "awaiting_input") {
+              expect(s.status).toBe("asked");
+            } else if (view.status === "cancelled") {
+              expect(s.status).toBe("cancelled");
+            } else {
+              expect(s.status).toBe("answered");
+            }
+          });
+          const terminal = (
+            TERMINAL_RUN_STATUSES as readonly string[]
+          ).includes(view.status);
+          expect(out.currentStage).toBe(terminal ? null : view.currentStage);
+          // 16.3: same input, same output (no stored state).
+          expect(projectRunView("TEST ONLY run", view, deps)).toEqual(out);
+        },
+      ),
       { seed: SEED, numRuns: NUM_RUNS },
     );
   });

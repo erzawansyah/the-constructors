@@ -331,52 +331,52 @@ Rules for every task:
   - List every Drafted_Chrome_Key with its committed text for the owner to check against the approved table.
   - _Requirements: 3.8, 10.4, 12.4, 12.6_
 
-- [ ] 17. Follow-up from the manual test (Requirement 16)
+- [x] 17. Follow-up from the manual test (Requirement 16)
   - Rules for this group: the follow-up adds no migration and changes no value in `app-config/pipeline-runtime.yaml`, nor any existing value in `app-config/copy-text.yaml`. The owner has since set every runtime value and written `pipeline_run.stub_run_notice`; no task here changes them. `pipeline_run.early_end_existing_scale` stays `null`. Tests that need a `null` value keep using temporary `TEST ONLY` config directories. The owner approved the three follow-up Drafted_Chrome_Keys; commit exactly the texts in the design table "Copy keys (Requirement 12)" and the follow-up table.
-  - [ ] 17.1 Add the follow-up copy keys
+  - [x] 17.1 Add the follow-up copy keys
     - `app-config/copy-text.yaml`: add `run_page.answered_label` inside the `run_page` section, and a new `nav:` section with `dashboard_link` and `new_run_link`, each with the approved text and a comment `# Follow-up chrome (run-screen). Approved by the owner.`. Change no other line.
     - `src/lib/config/schemas/copy.ts`: add `answered_label: text()` to `run_page` and `nav: z.strictObject({ dashboard_link: text(), new_run_link: text() })`.
     - `src/lib/config/__tests__/arbitraries.ts`: add the three keys to `COPY_LEAVES` with category `"text"`.
     - `src/lib/config/__tests__/run-screen-copy.test.ts`: assert the three committed texts exactly, that `nav` has exactly the two keys, that `run_page.answered_label` is not inside `run_page.attempt_status` and that the `attempt_status` keys still equal `ATTEMPT_STATUS_VALUES`. Keep every other assertion. `copy-text.test.ts` runs unchanged.
     - Run `npx vitest run src/lib/config` and `npm run typecheck`.
     - _Requirements: 16.13, 16.15, 12.5_
-  - [ ] 17.2 Add the Displayed_Stage_Status to `view.ts`
+  - [x] 17.2 Add the Displayed_Stage_Status to `view.ts`
     - `src/lib/run-screen/view.ts` (stay pure and client-safe): export `STAGE_DISPLAY_STATUS_VALUES`, `StageDisplayStatus`, `displayStageStatus(attempt, run)` and `STAGE_STATUS_TONE` as in design.md "Displayed_Stage_Status". `RunScreenView.stages[].status` becomes `StageDisplayStatus`; `RunScreenLabels` gains `answeredLabel`.
     - Extend `src/lib/run-screen/__tests__/view.test.ts`: `displayStageStatus` for every attempt status and run status pair (the table of Requirement 16.1 and 16.2), `STAGE_STATUS_TONE` covers every value with `answered` `neutral` and `asked` `waiting`, and a type-level check that `STAGE_DISPLAY_STATUS_VALUES` equals `ATTEMPT_STATUS_VALUES` plus `"answered"`.
     - Run `npx vitest run src/lib/run-screen/__tests__/view.test.ts`; typecheck errors in files that task 17.3 and 17.5 fix are expected until those tasks finish, so run `npm run typecheck` in 17.5.
     - _Requirements: 16.1, 16.2, 5.5_
-  - [ ] 17.3 Change the projection
+  - [x] 17.3 Change the projection
     - `src/lib/run-screen/project.ts`: map each validated stage status with `displayStageStatus(status, view.status)`; return `currentStage` `null` while the Run_Status is terminal; add `answeredLabel` (`run_page.answered_label`) to `runScreenLabels()`. Read nothing else; change nothing else. `getRunView`, `cancelRun` and `answerInterrupt` stay unchanged.
     - Run `npm run typecheck` once task 17.5 is done; here run `npx vitest run src/lib/run-screen/__tests__/project.property.test.ts` after task 17.4 updates it.
     - _Requirements: 16.1 to 16.5_
-  - [ ] 17.4 Write the property test and the examples for the stage display
+  - [x] 17.4 Write the property test and the examples for the stage display
     - `src/lib/run-screen/__tests__/project.property.test.ts`: update Property 2 as design.md describes (unknown status still throws; pass-through only for non-`asked` stages), and add **Property 11: Displayed stage status and current step** over all Run_Statuses, `currentStage` values and stage statuses.
     - New `src/lib/run-screen/__tests__/project.test.ts` with the examples of design.md "Testing Strategy, Follow-up": run `cancelled` from `awaiting_input` with an `asked` Interview attempt (`cancelled` slot, `currentStage` `null`, same result when projected again), the state right after an answer for Run_Status `queued` and `running` (`answered`), `awaiting_input` (`asked`), and a `failed` run (`answered`).
     - Follow the property-test rules at the top of this file. Report a counterexample; never weaken a property.
     - **Property 11: Displayed stage status and current step**
     - **Validates: Requirements 16.1, 16.2, 16.3, 16.5, 16.14**
-  - [ ] 17.5 Show the `answered` status in the Stage_List
+  - [x] 17.5 Show the `answered` status in the Stage_List
     - `src/components/molecules/StageList.tsx` and `src/components/organisms/RunScreen.tsx`: the icon map gains `answered` with the lucide `MessageCircleReply` (check the name in the installed `lucide-react`); `RunScreen` builds each row's label from `labels.attemptStatus[status]` for the nine values and `labels.answeredLabel` for `answered`, and its tone from `STAGE_STATUS_TONE`. Keep the throw-naming-the-key lookup rule (`Object.hasOwn`).
     - Tests: extend `src/components/molecules/__tests__/run-screen-molecules.test.tsx` (an `answered` row shows its label, a neutral tone class and no amber class; `currentStage` `null` gives no `aria-current`) and `src/components/organisms/__tests__/RunScreen.test.tsx` (labels bundle includes `answeredLabel`). Add an `answered` row to the gallery sample `stageList` in `src/app/dev/components/samples.ts` and keep the gallery test passing.
     - Run `npx vitest run` on those files and `npm run typecheck`.
     - _Requirements: 16.1, 16.5, 16.14_
-  - [ ] 17.6 Keep the answer text and hide the cancel message
+  - [x] 17.6 Keep the answer text and hide the cancel message
     - `src/components/organisms/QuestionPanel.tsx`: add the prop `onAnswered(interruptId: string)`, call it when `answerAction` returns `answered`, and stop rendering `answerSent` inside the panel (it still disables the form).
     - `src/components/organisms/RunScreen.tsx`: add the `answeredQuestionId` state and a polite live region under the Run_Status chip that shows `labels.answerSent` while the state is set and not cleared; clear it as design.md "Run_Page state in RunScreen" says. Render the `cancelRun` message only while the view's status is not terminal.
     - Update the tests that expected `answerSent` inside the panel (`question-panel.test.tsx`) and add to `RunScreen.test.tsx`: the sent text stays after a poll moves the run to `running`, clears on a terminal poll and on a poll with a different question id, and stays on a poll with the same id; the cancel message shows while `running` and is gone after a Terminal_Status poll.
     - Run `npx vitest run` on those files and `npm run typecheck`.
     - _Requirements: 16.6, 16.7, 16.14, 7.7_
-  - [ ] 17.7 Move focus in the cancel confirmation
+  - [x] 17.7 Move focus in the cancel confirmation
     - `src/components/organisms/CancelControl.tsx`: refs and effects as in design.md "CancelControl focus"; check in the installed shadcn `Button` that it forwards `ref`.
     - Extend `src/components/organisms/__tests__/CancelControl.test.tsx` with `@testing-library/user-event` if installed (otherwise `fireEvent` and `document.activeElement`): opening focuses "Keep the run", closing with it focuses "Cancel run", `cancelYes` moves no focus. Keep every existing assertion.
     - Run `npx vitest run src/components/organisms/__tests__/CancelControl.test.tsx`.
     - _Requirements: 16.8, 16.9, 16.14_
-  - [ ] 17.8 Link the Measure_Box message to the topic field
+  - [x] 17.8 Link the Measure_Box message to the topic field
     - `src/components/organisms/MeasureBox.tsx`: give the `FieldError` a stable id from `useId()` and set `aria-describedby` on the topic field only while a message shows.
     - Extend `src/components/organisms/__tests__/measure-box.test.tsx`: after a validation text and after a refusal, the topic field's `aria-describedby` equals the message element's id; with no message the attribute is absent. Keep every existing assertion.
     - Run `npx vitest run src/components/organisms/__tests__/measure-box.test.tsx src/components/organisms/__tests__/form-organisms.test.tsx`.
     - _Requirements: 16.10, 16.14_
-  - [ ] 17.9 Add the navigation links
+  - [x] 17.9 Add the navigation links
     - `src/app/page.tsx`: when `signedIn`, pass a `header` to `PageShell` with a `next/link` to `/dashboard` and the text of `nav.dashboard_link`. `src/app/dashboard/page.tsx`: the `header` shows a `next/link` to `/` with the text of `nav.new_run_link` beside the sign-out control. The text comes from `copy()` on the server. No colour work.
     - Tests: a Landing_Page test that the link exists when signed in and not when signed out, and extend `src/app/dashboard/__tests__/page.test.tsx` for the Dashboard link (mocked `copy` echoes the key; `href` is asserted). Keep every existing assertion.
     - Run `npx vitest run` on those files and `npm run typecheck`.

@@ -35,6 +35,7 @@ function labels(): RunScreenLabels {
   return {
     runStatus,
     attemptStatus,
+    answeredLabel: "TEST ONLY answered",
     stageNames,
     heading: "TEST ONLY heading",
     stagesHeading: "TEST ONLY stages",
@@ -121,6 +122,18 @@ describe("RunScreen", () => {
     expect(document.querySelector("b")).toBeNull();
     expect(p.className).toContain("min-w-0");
     expect(p.className).toContain("[overflow-wrap:anywhere]");
+  });
+
+  it("labels an answered stage row from labels.answeredLabel with the neutral tone", () => {
+    const { container } = setup({
+      initialView: view({
+        status: "running",
+        stages: [{ name: "interviewer", status: "answered" }],
+      }),
+    });
+    expect(screen.getByText("TEST ONLY answered")).toBeTruthy();
+    const chip = container.querySelector('[data-slot="stage-list"] [data-slot="run-state-chip"]');
+    expect(chip?.getAttribute("data-tone")).toBe("neutral");
   });
 
   it("shows the Stub_Notice for isStubRun and after a poll flips it", async () => {
@@ -214,5 +227,85 @@ describe("RunScreen", () => {
     respond(fetchMock, { kind: "view", view: view() });
     await tick();
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  async function answerQuestion() {
+    fireEvent.change(screen.getByLabelText("TEST ONLY answer text"), {
+      target: { value: "TEST ONLY x" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "TEST ONLY submit" }));
+    });
+  }
+  const asking = () => view({ status: "awaiting_input", openQuestion: QUESTION });
+
+  it("keeps the sent text after a poll moves the run to running", async () => {
+    setup({ initialView: asking() });
+    await answerQuestion();
+    expect(screen.getByText("TEST ONLY sent")).toBeTruthy();
+    respond(fetchMock, { kind: "view", view: view() });
+    await tick();
+    expect(screen.getByText("TEST ONLY run running")).toBeTruthy();
+    expect(screen.getByText("TEST ONLY sent")).toBeTruthy();
+  });
+
+  it("keeps the sent text on a poll with the same question id", async () => {
+    setup({ initialView: asking() });
+    await answerQuestion();
+    respond(fetchMock, { kind: "view", view: asking() });
+    await tick();
+    expect(screen.getByText("TEST ONLY sent")).toBeTruthy();
+  });
+
+  it("clears the sent text on a poll with a different question id", async () => {
+    setup({ initialView: asking() });
+    await answerQuestion();
+    respond(fetchMock, {
+      kind: "view",
+      view: view({
+        status: "awaiting_input",
+        openQuestion: { ...QUESTION, id: "TEST ONLY other" },
+      }),
+    });
+    await tick();
+    expect(screen.queryByText("TEST ONLY sent")).toBeNull();
+  });
+
+  it("clears the sent text on a terminal poll", async () => {
+    setup({ initialView: asking() });
+    await answerQuestion();
+    respond(fetchMock, {
+      kind: "view",
+      view: view({
+        status: "succeeded",
+        currentStage: null,
+        terminal: { kind: "succeeded", body: "TEST ONLY done" },
+      }),
+    });
+    await tick();
+    expect(screen.queryByText("TEST ONLY sent")).toBeNull();
+  });
+
+  it("shows the cancel message while running and hides it after a terminal poll", async () => {
+    const cancelAction = vi.fn(async () => ({
+      status: "cancelled" as const,
+      message: "TEST ONLY cancel requested",
+    }));
+    setup({ cancelAction });
+    fireEvent.click(screen.getByRole("button", { name: "TEST ONLY cancel" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "TEST ONLY yes" }));
+    });
+    expect(screen.getByText("TEST ONLY cancel requested")).toBeTruthy();
+    respond(fetchMock, {
+      kind: "view",
+      view: view({
+        status: "cancelled",
+        currentStage: null,
+        terminal: { kind: "cancelled" },
+      }),
+    });
+    await tick();
+    expect(screen.queryByText("TEST ONLY cancel requested")).toBeNull();
   });
 });

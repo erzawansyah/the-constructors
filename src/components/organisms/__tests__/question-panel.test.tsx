@@ -12,7 +12,6 @@ const labels = {
   answerTextLabel: "T-TEXT",
   answerSubmit: "T-SUBMIT",
   answerEmpty: "T-EMPTY",
-  answerSent: "T-SENT",
 };
 
 type Action = (interruptId: string, answer: unknown) => Promise<AnswerResult>;
@@ -20,6 +19,7 @@ type Action = (interruptId: string, answer: unknown) => Promise<AnswerResult>;
 function setup(
   action: Action,
   over: { options?: string[] | null; question?: string } = {},
+  onAnswered: (id: string) => void = () => { },
 ) {
   const options = over.options === undefined ? null : over.options;
   return render(
@@ -30,6 +30,7 @@ function setup(
       options={options}
       interruptId="t-int"
       answerAction={action}
+      onAnswered={onAnswered}
     />,
   );
 }
@@ -65,13 +66,15 @@ describe("QuestionPanel", () => {
     expect(action).toHaveBeenCalledWith("t-int", " T-typed ");
   });
 
-  it("answered shows the sent text and disables the form", async () => {
+  it("answered calls onAnswered, shows no sent text and disables the form", async () => {
     const action = vi.fn<Action>().mockResolvedValue({ status: "answered" });
-    setup(action);
+    const onAnswered = vi.fn();
+    setup(action, {}, onAnswered);
     const input = screen.getByLabelText("T-TEXT") as HTMLInputElement;
     fireEvent.change(input, { target: { value: "T-x" } });
     fireEvent.click(screen.getByRole("button", { name: "T-SUBMIT" }));
-    expect(await screen.findByText("T-SENT")).toBeTruthy();
+    await waitFor(() => expect(onAnswered).toHaveBeenCalledWith("t-int"));
+    expect(screen.queryByRole("status")).toBeNull();
     expect(input.disabled).toBe(true);
     expect((screen.getByRole("button", { name: "T-SUBMIT" }) as HTMLButtonElement).disabled).toBe(true);
   });
@@ -81,7 +84,9 @@ describe("QuestionPanel", () => {
     setup(action, { options: ["T-A"] });
     fireEvent.click(screen.getByRole("radio", { name: "T-A" }));
     fireEvent.click(screen.getByRole("button", { name: "T-SUBMIT" }));
-    await screen.findByText("T-SENT");
+    await waitFor(() =>
+      expect((screen.getByRole("radio", { name: "T-A" }) as HTMLButtonElement).disabled).toBe(true),
+    );
     expect((screen.getByRole("radio", { name: "T-A" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -99,7 +104,6 @@ describe("QuestionPanel", () => {
     expect(input.value).toBe("T-keep");
     // The pending transition clears after the message renders; wait for it.
     await waitFor(() => expect(input.disabled).toBe(false));
-    expect(screen.queryByText("T-SENT")).toBeNull();
   });
 
   it("a refusal keeps the chosen option selected", async () => {

@@ -240,6 +240,11 @@ export const copySchema = z.strictObject({
     early_end_stage_template: template("{stage}"),
     failure_config_file_template: template("{file}"),
     back_to_dashboard: text(),
+    answered_label: text(),
+  }),
+  nav: z.strictObject({
+    dashboard_link: text(),
+    new_run_link: text(),
   }),
   stage_names: z.strictObject({
     interviewer: text(),

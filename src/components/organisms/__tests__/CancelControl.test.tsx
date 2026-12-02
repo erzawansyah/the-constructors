@@ -82,4 +82,20 @@ describe("CancelControl", () => {
     expect(onResult.mock.calls[0][0]).toBe(result);
     expect(cancelAction).toHaveBeenCalledTimes(1);
   });
+
+  it("opening focuses the keep button and closing with it focuses the cancel button", () => {
+    setup(vi.fn());
+    fireEvent.click(screen.getByRole("button", { name: "TEST ONLY cancel" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "TEST ONLY no" }));
+    fireEvent.click(screen.getByRole("button", { name: "TEST ONLY no" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "TEST ONLY cancel" }));
+  });
+
+  it("yes moves no focus to the cancel button", async () => {
+    const onResult = setup(vi.fn().mockResolvedValue({ status: "cancelled", message: "TEST ONLY m" }));
+    fireEvent.click(screen.getByRole("button", { name: "TEST ONLY cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "TEST ONLY yes" }));
+    await waitFor(() => expect(onResult).toHaveBeenCalledTimes(1));
+    expect(document.activeElement).not.toBe(screen.getByRole("button", { name: "TEST ONLY cancel" }));
+  });
 });

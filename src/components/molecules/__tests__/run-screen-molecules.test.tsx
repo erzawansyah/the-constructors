@@ -43,6 +43,22 @@ describe("StageList (Requirements 5.2, 5.7, 5.8)", () => {
   });
 });
 
+describe("StageList answered row (Requirements 16.1, 16.5)", () => {
+  it("shows the answered label with a neutral tone and no amber class", () => {
+    const items: StageListItem[] = [
+      { key: "a", name: "Stage A", statusLabel: "S-answered", tone: "neutral", icon: "answered" },
+    ];
+    const { container } = render(
+      <StageList heading="H" currentStepLabel="NOW" currentStage={null} items={items} />,
+    );
+    expect(screen.getByText("S-answered")).toBeTruthy();
+    const chip = container.querySelector('[data-slot="run-state-chip"]');
+    expect(chip?.getAttribute("data-tone")).toBe("neutral");
+    expect(chip?.className).not.toContain("bg-waiting");
+    expect(container.querySelectorAll("[aria-current]").length).toBe(0);
+  });
+});
+
 describe("TerminalPanel (Requirements 9.1, 9.2, 9.7, 9.8, 9.10)", () => {
   it("succeeded shows the body only", () => {
     const { container } = render(

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { generateRun } from "@/app/actions/generate";
 import { signUpHref } from "@/lib/auth/auth-links";
 import { CatalogSection } from "@/components/organisms/CatalogSection";
@@ -58,6 +59,7 @@ export default async function LandingPage() {
     const session = await createClient();
     const { data: claimsData } = await session.auth.getClaims();
     const signedIn = Boolean(claimsData?.claims);
+    const dashboardLinkLabel = signedIn ? copy("nav.dashboard_link") : "";
 
     const catalog = await loadCatalog();
     const cards: CatalogCardProps[] = catalog.ok
@@ -89,7 +91,15 @@ export default async function LandingPage() {
       : [];
 
     return (
-      <PageShell>
+      <PageShell
+        header={
+          signedIn ? (
+            <Link href="/dashboard" className="text-sm font-medium underline-offset-4 hover:underline">
+              {dashboardLinkLabel}
+            </Link>
+          ) : undefined
+        }
+      >
         <div className="flex flex-col gap-8">
           <MeasureBox
             heading={copy("measure.heading")}

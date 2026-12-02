@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import type { CancelRunResult } from "@/app/actions/pipeline-run";
@@ -29,6 +29,24 @@ export function CancelControl({
   const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
 
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
+  const cancelNoRef = useRef<HTMLButtonElement>(null);
+  const [restoreFocus, setRestoreFocus] = useState(false);
+
+  // Opening the confirmation moves focus to "keep the run" (Requirement 16.8).
+  useEffect(() => {
+    if (confirming) cancelNoRef.current?.focus();
+  }, [confirming]);
+
+  // Closing with "keep the run" returns focus to the cancel button (Requirement 16.9).
+  // "cancelYes" never sets the flag, so it moves no focus.
+  useEffect(() => {
+    if (!confirming && restoreFocus) {
+      cancelButtonRef.current?.focus();
+      setRestoreFocus(false);
+    }
+  }, [confirming, restoreFocus]);
+
   function confirm() {
     startTransition(async () => {
       const result = await cancelAction(runId);
@@ -39,7 +57,12 @@ export function CancelControl({
 
   if (!confirming) {
     return (
-      <Button type="button" variant="outline" onClick={() => setConfirming(true)}>
+      <Button
+        ref={cancelButtonRef}
+        type="button"
+        variant="outline"
+        onClick={() => setConfirming(true)}
+      >
         {cancelButton}
       </Button>
     );
@@ -53,10 +76,14 @@ export function CancelControl({
           {cancelYes}
         </Button>
         <Button
+          ref={cancelNoRef}
           type="button"
           variant="outline"
           disabled={pending}
-          onClick={() => setConfirming(false)}
+          onClick={() => {
+            setRestoreFocus(true);
+            setConfirming(false);
+          }}
         >
           {cancelNo}
         </Button>

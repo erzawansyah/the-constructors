@@ -205,6 +205,36 @@ describe("MeasureBox signed out", () => {
   });
 });
 
+describe("MeasureBox message link (16.10, 16.14)", () => {
+  it("has no aria-describedby without a message", () => {
+    render(<MeasureBox {...base} signedIn generate={vi.fn<Generate>()} />);
+    expect(screen.getByRole("textbox").hasAttribute("aria-describedby")).toBe(false);
+  });
+
+  it("links the validation text to the topic field", async () => {
+    render(<MeasureBox {...base} signedIn generate={vi.fn<Generate>()} />);
+    fill("", "T-SCI");
+    await press();
+    const message = screen.getByText("T-INVALID");
+    expect(message.id).not.toBe("");
+    expect(screen.getByRole("textbox").getAttribute("aria-describedby")).toBe(message.id);
+  });
+
+  it("links a refusal to the topic field and drops the link on the next press", async () => {
+    const generate = vi
+      .fn<Generate>()
+      .mockResolvedValueOnce({ status: "refused", message: "T-REFUSED" } as GenerateResult)
+      .mockImplementationOnce(() => new Promise<GenerateResult>(() => { }));
+    render(<MeasureBox {...base} signedIn generate={generate} />);
+    fill("T-TOPIC", "T-SCI");
+    await press();
+    const message = await screen.findByText("T-REFUSED");
+    expect(screen.getByRole("textbox").getAttribute("aria-describedby")).toBe(message.id);
+    await press();
+    expect(screen.getByRole("textbox").hasAttribute("aria-describedby")).toBe(false);
+  });
+});
+
 describe("sign-up return path", () => {
   it("signInHref carries next=%2F and resolveReturnPath('/') is '/'", () => {
     expect(signInHref("/")).toContain("next=%2F");

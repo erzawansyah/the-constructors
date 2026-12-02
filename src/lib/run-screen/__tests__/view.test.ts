@@ -10,7 +10,10 @@ import {
   ATTEMPT_STATUS_VALUES,
   RUN_STATUS_TONE,
   RUN_STATUSES,
+  STAGE_DISPLAY_STATUS_VALUES,
+  STAGE_STATUS_TONE,
   TERMINAL_RUN_STATUSES,
+  displayStageStatus,
   orderRunList,
 } from "../view";
 
@@ -26,6 +29,12 @@ assertType<
   Equal<
     (typeof ATTEMPT_STATUS_VALUES)[number],
     StageAttemptStatus | "not_started"
+  >
+>();
+assertType<
+  Equal<
+    (typeof STAGE_DISPLAY_STATUS_VALUES)[number],
+    (typeof ATTEMPT_STATUS_VALUES)[number] | "answered"
   >
 >();
 // TERMINAL is a subset of RunStatus (enforced by `satisfies`) and exactly the
@@ -66,6 +75,48 @@ describe("tone maps", () => {
     expect(Object.keys(ATTEMPT_STATUS_TONE).sort()).toEqual(
       [...ATTEMPT_STATUS_VALUES].sort(),
     );
+  });
+});
+
+describe("displayStageStatus (16.1, 16.2)", () => {
+  it("keeps every non-asked attempt status for every run status", () => {
+    for (const attempt of ATTEMPT_STATUS_VALUES) {
+      if (attempt === "asked") continue;
+      for (const run of RUN_STATUSES) {
+        expect(displayStageStatus(attempt, run)).toBe(attempt);
+      }
+    }
+  });
+
+  it("maps an asked slot by run status", () => {
+    const expected = {
+      queued: "answered",
+      running: "answered",
+      awaiting_input: "asked",
+      succeeded: "answered",
+      failed: "answered",
+      cancelled: "cancelled",
+    } as const satisfies Record<RunStatus, string>;
+    for (const run of RUN_STATUSES) {
+      expect(displayStageStatus("asked", run)).toBe(expected[run]);
+    }
+  });
+
+  it("STAGE_DISPLAY_STATUS_VALUES is the attempt values plus answered", () => {
+    expect([...STAGE_DISPLAY_STATUS_VALUES]).toEqual([
+      ...ATTEMPT_STATUS_VALUES,
+      "answered",
+    ]);
+  });
+});
+
+describe("STAGE_STATUS_TONE", () => {
+  it("covers every value; answered neutral, asked waiting", () => {
+    expect(Object.keys(STAGE_STATUS_TONE).sort()).toEqual(
+      [...STAGE_DISPLAY_STATUS_VALUES].sort(),
+    );
+    expect(STAGE_STATUS_TONE.answered).toBe("neutral");
+    expect(STAGE_STATUS_TONE.asked).toBe("waiting");
   });
 });
 

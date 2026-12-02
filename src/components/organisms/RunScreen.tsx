@@ -13,9 +13,10 @@ import { CancelControl } from "@/components/organisms/CancelControl";
 import { QuestionPanel } from "@/components/organisms/QuestionPanel";
 import { useRunPoller } from "@/lib/run-screen/use-run-poller";
 import {
-  ATTEMPT_STATUS_TONE,
+  STAGE_STATUS_TONE,
   RUN_STATUS_TONE,
   type RunScreenLabels,
+  isTerminalStatus,
   type RunScreenView,
 } from "@/lib/run-screen/view";
 
@@ -57,6 +58,19 @@ export function RunScreen({
   });
   const [cancelMessage, setCancelMessage] = useState<string | null>(null);
   const [cancelNotFound, setCancelNotFound] = useState(false);
+  const [answeredQuestionId, setAnsweredQuestionId] = useState<string | null>(
+    null,
+  );
+
+  // Clear the sent text when the run is terminal or a different question opened.
+  if (
+    answeredQuestionId !== null &&
+    (isTerminalStatus(poller.view.status) ||
+      (poller.view.status === "awaiting_input" &&
+        poller.view.openQuestion?.id !== answeredQuestionId))
+  ) {
+    setAnsweredQuestionId(null);
+  }
 
   if (poller.notFound || cancelNotFound) {
     return (
@@ -68,12 +82,11 @@ export function RunScreen({
   const items = view.stages.map((stage) => ({
     key: stage.name,
     name: lookup(labels.stageNames, stage.name, "labels.stageNames"),
-    statusLabel: lookup(
-      labels.attemptStatus,
-      stage.status,
-      "labels.attemptStatus",
-    ),
-    tone: lookup(ATTEMPT_STATUS_TONE, stage.status, "ATTEMPT_STATUS_TONE"),
+    statusLabel:
+      stage.status === "answered"
+        ? labels.answeredLabel
+        : lookup(labels.attemptStatus, stage.status, "labels.attemptStatus"),
+    tone: lookup(STAGE_STATUS_TONE, stage.status, "STAGE_STATUS_TONE"),
     icon: stage.status,
   }));
   const statusLabel = lookup(labels.runStatus, view.status, "labels.runStatus");
@@ -104,6 +117,9 @@ export function RunScreen({
       <div>
         <RunStateChip label={statusLabel} tone={statusTone} />
       </div>
+      <div role="status" aria-live="polite" className="[overflow-wrap:anywhere]">
+        {answeredQuestionId !== null ? labels.answerSent : null}
+      </div>
       {view.isStubRun ? <StubNotice text={labels.stubNotice} /> : null}
       <div aria-live="polite">
         {poller.pollError ? (
@@ -118,12 +134,12 @@ export function RunScreen({
           answerTextLabel={labels.answerTextLabel}
           answerSubmit={labels.answerSubmit}
           answerEmpty={labels.answerEmpty}
-          answerSent={labels.answerSent}
           stageName={lookup(labels.stageNames, question.stage, "labels.stageNames")}
           question={question.question}
           options={question.options}
           interruptId={question.id}
           answerAction={answerAction}
+          onAnswered={setAnsweredQuestionId}
         />
       ) : null}
       <StageList
@@ -149,7 +165,7 @@ export function RunScreen({
           onResult={onCancelResult}
         />
       ) : null}
-      {cancelMessage !== null ? (
+      {cancelMessage !== null && !isTerminalStatus(view.status) ? (
         <p role="status" className="[overflow-wrap:anywhere]">
           {cancelMessage}
         </p>

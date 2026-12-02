@@ -16,6 +16,8 @@ import type { RunStatus } from "@/pipeline/state-machine";
 import {
   ATTEMPT_STATUS_VALUES,
   RUN_STATUSES,
+  displayStageStatus,
+  isTerminalStatus,
   type DisplayAttemptStatus,
   type RunScreenLabels,
   type RunScreenView,
@@ -104,7 +106,7 @@ export function projectRunView(
         `No run_page.attempt_status label for stage status "${String(s.status)}".`,
       );
     }
-    return { name: s.name, status: s.status };
+    return { name: s.name, status: displayStageStatus(s.status, view.status) };
   });
 
   const openQuestion =
@@ -119,7 +121,7 @@ export function projectRunView(
 
   return {
     status: view.status,
-    currentStage: view.currentStage,
+    currentStage: isTerminalStatus(view.status) ? null : view.currentStage,
     isStubRun: view.isStubRun,
     stages,
     openQuestion,
@@ -152,6 +154,7 @@ export function runScreenLabels(): RunScreenLabels {
     attemptStatus: recordOf<DisplayAttemptStatus>(ATTEMPT_STATUS_VALUES, (s) =>
       copy(`run_page.attempt_status.${s}`),
     ),
+    answeredLabel: copy("run_page.answered_label"),
     stageNames: recordOf<StageName>(STAGE_ORDER, (s) =>
       copy(`stage_names.${s}`),
     ),

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Feature: run-screen, task 12.2. Requirements 11.1, 11.2, 11.3, 11.5, 11.6, 11.7, 11.8, 11.9, 11.11.
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -43,7 +43,12 @@ vi.mock("@/lib/run-screen/run-date", () => ({
 }));
 vi.mock("../_lib/sign-out-header", () => ({ SignOutHeader: () => null }));
 vi.mock("@/components/templates/PageShell", () => ({
-  PageShell: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  PageShell: ({ children, header }: { children: ReactNode; header?: ReactNode }) => (
+    <div>
+      <header data-testid="header">{header}</header>
+      <main data-testid="main">{children}</main>
+    </div>
+  ),
 }));
 vi.mock("../_lib/copy-maps", () => ({
   statusLabels: () => ({ draft: "d", published: "p", archived: "a" }),
@@ -62,6 +67,13 @@ describe("DashboardPage run list", () => {
   it("selects exactly the four run columns", async () => {
     render(await DashboardPage());
     expect(state.runSelects).toEqual(["id, status, request_text, created_at"]);
+  });
+
+  it("shows a link to / with the nav.new_run_link text in the header (Requirement 16.12)", async () => {
+    render(await DashboardPage());
+    const link = within(screen.getByTestId("header")).getByRole("link");
+    expect(link.getAttribute("href")).toBe("/");
+    expect(link.textContent).toBe("TEST ONLY nav.new_run_link");
   });
 
   it("rejects with 'Could not load runs:' on a select error", async () => {
@@ -97,7 +109,7 @@ describe("DashboardPage run list", () => {
     };
     render(await DashboardPage());
     expect(screen.queryByText("TEST ONLY dashboard.runs_empty")).toBeNull();
-    const links = screen.getAllByRole("link");
+    const links = within(screen.getByTestId("main")).getAllByRole("link");
     expect(links.map((l) => l.getAttribute("href"))).toEqual(["/runs/new", "/runs/old", "/runs/done"]);
     expect(links[0].textContent).toContain("TEST ONLY pipeline_run.status_awaiting_input");
     expect(links[1].textContent).toContain("TEST ONLY pipeline_run.status_running");

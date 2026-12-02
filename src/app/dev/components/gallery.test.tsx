@@ -73,9 +73,9 @@ describe("run-screen gallery samples (Requirements 13.6, 12.1)", () => {
     expect(notFoundMock).not.toHaveBeenCalled();
   });
 
-  it("covers every tone and all nine stage statuses", () => {
+  it("covers every tone and all ten stage statuses", () => {
     expect(new Set(samples.runStateChips.map((c) => c.tone)).size).toBe(5);
-    expect(samples.stageList.items).toHaveLength(9);
+    expect(samples.stageList.items).toHaveLength(10);
     expect(samples.terminalPanels.map((p) => p.terminal.kind)).toEqual(
       expect.arrayContaining(["succeeded", "early_end", "failed", "cancelled"]),
     );

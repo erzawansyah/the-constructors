@@ -82,6 +82,7 @@ export function GalleryInteractive() {
           options={["TEST ONLY option A", "TEST ONLY option B"]}
           interruptId="TEST-ONLY-interrupt-1"
           answerAction={async () => ({ status: "answered" })}
+          onAnswered={() => { }}
         />
       </GalleryBlock>
       <GalleryBlock title="QuestionPanel free text (organism)">
@@ -90,6 +91,7 @@ export function GalleryInteractive() {
           options={null}
           interruptId="TEST-ONLY-interrupt-2"
           answerAction={async () => ({ status: "answered" })}
+          onAnswered={() => { }}
         />
       </GalleryBlock>
       <GalleryBlock title="CancelControl (organism)">

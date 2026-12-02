@@ -45,6 +45,7 @@ export function MeasureBox({
   generate,
 }: MeasureBoxProps) {
   const headingId = useId();
+  const errorId = useId();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [topic, setTopic] = useState("");
@@ -122,6 +123,9 @@ export function MeasureBox({
         value={topic}
         onChange={(event) => setTopic(event.target.value)}
         aria-labelledby={headingId}
+        aria-describedby={
+          message !== undefined && message !== "" ? errorId : undefined
+        }
       />
       <RoleToggle
         value={role}
@@ -135,7 +139,7 @@ export function MeasureBox({
           <p className="text-sm text-muted-foreground">{restoredNotice}</p>
         ) : null}
       </div>
-      <FieldError message={message} />
+      <FieldError id={errorId} message={message} />
       <div>
         <Button type="submit" disabled={isPending}>
           {generateLabel}

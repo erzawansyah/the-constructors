@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { DashboardList, type DashboardScale } from "@/components/organisms/DashboardList";
 import { RunList, type RunListItem } from "@/components/organisms/RunList";
 import { formatRunDate } from "@/lib/run-screen/run-date";
@@ -25,6 +26,7 @@ export default async function DashboardPage() {
     const rungLabels = rungLabelsByString();
     const badgeTemplate = get("copy", "badge.rung_template");
     const signOutLabel = copy("auth.sign_out_button");
+    const newRunLabel = copy("nav.new_run_link");
 
     // Session_Client: RLS limits the rows to the signed-in Creator's own scales.
     const supabase = await createClient();
@@ -85,7 +87,16 @@ export default async function DashboardPage() {
     }));
 
     return (
-      <PageShell header={<SignOutHeader label={signOutLabel} />}>
+      <PageShell
+        header={
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+            <Link href="/" className="text-sm font-medium underline-offset-4 hover:underline">
+              {newRunLabel}
+            </Link>
+            <SignOutHeader label={signOutLabel} />
+          </div>
+        }
+      >
         <div className="flex min-w-0 flex-col gap-8">
           <RunList
             heading={copy("dashboard.runs_heading")}
