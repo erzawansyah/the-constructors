@@ -84,14 +84,21 @@ rewrite: # PRD FR-ITEM-9
   max_rounds_scientist: null
 
 interview:
-  max_iterations: null
-  # Provisional; to be finalized in the interviewer-agent spec.
+  max_iterations: null # positive integer; counts Interview_Questions only, not the clinical gate question (OD-2)
+  # Approved checklist (interviewer-agent requirements, Appendix A, OD-4). One list for both roles.
   checklist_items:
     - construct_definition
     - target_population
     - intended_dimensions
-    - response_format
+    - time_frame
     - context_of_use
+  # When each checklist item counts as known. Approved wording (Appendix A).
+  completeness_criteria:
+    construct_definition: "The conversation gives a name for the construct and a description in the Creator's own words that is specific enough to tell it apart from a neighbouring idea."
+    target_population: "The conversation says who will answer the scale, in enough detail to choose everyday wording for them."
+    intended_dimensions: "The conversation says whether the construct is meant as one broad idea or several named parts, and, if several, what each part covers."
+    time_frame: "The conversation says whether the construct describes how people feel right now, over a recent period, or as a lasting tendency."
+    context_of_use: "The conversation says what the scale will be used for and in what setting."
 
 literature:
   max_iterations: null

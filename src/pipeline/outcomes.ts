@@ -31,6 +31,8 @@ export const stageOutcomeSchema = z.discriminatedUnion("kind", [
     kind: z.literal("ask"),
     question: z.string().min(1),
     options: z.array(z.string().min(1)).min(1).nullable(),
+    /** Machine-readable purpose of the question, stored on the interrupt row. */
+    purpose: z.string().min(1).optional(),
   }),
   z.strictObject({
     kind: z.literal("end_early"),
@@ -58,6 +60,31 @@ export interface StageContext {
   boundReached?: { reason: LoopReason };
   /** Read-only view for the stage. */
   resumeState: Readonly<ResumeState>;
+  /** Id of the current Stage_Attempt (the attempt id the orchestrator started). */
+  stageResultId?: string;
+}
+
+/**
+ * Thrown by a stage to end the run `failed` without a retry. The orchestrator
+ * maps it to the run's failure reason: `{ code, copy_key: copyKey, stage, ...details }`.
+ */
+export class NonRetryableStageFailure extends Error {
+  readonly code: string;
+  readonly copyKey: string;
+  readonly details: Readonly<Record<string, string>>;
+
+  constructor(args: {
+    code: string;
+    copyKey: string;
+    details?: Readonly<Record<string, string>>;
+    message?: string;
+  }) {
+    super(args.message ?? `Non-retryable stage failure: ${args.code}`);
+    this.name = "NonRetryableStageFailure";
+    this.code = args.code;
+    this.copyKey = args.copyKey;
+    this.details = args.details ?? {};
+  }
 }
 
 export interface StageImplementation {
@@ -68,5 +95,7 @@ export interface StageImplementation {
   readonly modelKey: StageModelKey | null;
   /** True for a Stub_Stage; recorded on every attempt. Real stages set false. */
   readonly isStub: boolean;
+  /** True when the validated `completed` output is stored in `stage_results.metrics.output`. */
+  readonly persistOutput?: true;
   run(ctx: StageContext): Promise<StageOutcome>;
 }

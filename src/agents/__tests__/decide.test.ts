@@ -10,7 +10,7 @@
  * call is made.
  */
 import { Agent, ModelError, Uncertain } from "@strands-agents/sdk";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import YAML from "yaml";
 
 import { ConfigError, type LoadOptions } from "@/lib/config";
@@ -32,6 +32,10 @@ import {
   type CallContext,
   type Clock,
 } from "../decision/decide";
+import {
+  isRejectedPair,
+  resetRejectedPairsForTests,
+} from "../decision/rejected-pairs";
 import type { BuiltModel, ModelTarget } from "../models/targets";
 import {
   STRUCTURED_OUTPUT_ATTEMPTS_KEY,
@@ -130,6 +134,10 @@ describe("decide", () => {
     writeConfigFile(dir, "model", config);
     return { configDir: dir };
   }
+
+  beforeEach(() => {
+    resetRejectedPairsForTests();
+  });
 
   afterEach(() => {
     vi.restoreAllMocks();
@@ -313,8 +321,10 @@ describe("decide", () => {
       expect(vi.mocked(runStructuredCall)).not.toHaveBeenCalled();
     });
 
-    it("rethrows a ModelError with no fallback call and fallbackUsed false (5.11, 6.1)", async () => {
-      const cause = new ModelError("test-only model error");
+    it("rethrows a ModelError whose cause has a status other than 400, with no fallback and no remembered pair (1.12)", async () => {
+      const cause = new ModelError("test-only model error", {
+        cause: { status: 500 },
+      });
       const fake = new FakeModel([step.error(cause)]);
       const sink = new MemorySink();
 
@@ -335,6 +345,26 @@ describe("decide", () => {
       const record = onlyRecord(sink);
       expect(record.fallbackUsed).toBe(false);
       expect(record.errorMessage).toContain("test-only model error");
+      expect(isRejectedPair("anthropic", "test-only-model-id")).toBe(false);
+    });
+
+    it("rethrows a ModelError with no status and no cause unchanged (1.12)", async () => {
+      const cause = new ModelError("test-only plain model error");
+      const fake = new FakeModel([step.error(cause)]);
+
+      const error = await rejection(
+        decide({
+          built: builtFor(fake),
+          prompt: PROMPT,
+          input: INPUT,
+          criterion: TUPLE_CRITERION,
+          context: CONTEXT,
+          sink: new MemorySink(),
+        }),
+      );
+
+      expect(error).toBe(cause);
+      expect(vi.mocked(runStructuredCall)).not.toHaveBeenCalled();
     });
 
     it("keeps the outcome in TraceWriteError when the sink throws (7.8)", async () => {
@@ -527,6 +557,221 @@ describe("decide", () => {
       expect(record.fallbackUsed).toBe(true);
       expect(record.answer).toBeNull();
       expect(record.errorMessage).not.toBeNull();
+    });
+  });
+
+  describe("Provider_Rejection", () => {
+    const PROVIDER_MESSAGE = "test-only provider refused the forced tool";
+    const rejectionStep = () =>
+      step.error(new ModelError(PROVIDER_MESSAGE, { cause: { status: 400 } }));
+
+    it("runs the fallback and records the rejection message (1.6)", async () => {
+      const fake = new FakeModel([
+        rejectionStep(),
+        step.tool({ answer: "beta" }),
+      ]);
+      const sink = new MemorySink();
+
+      const result = await decide({
+        built: builtFor(fake),
+        prompt: PROMPT,
+        input: INPUT,
+        criterion: TUPLE_CRITERION,
+        context: CONTEXT,
+        sink,
+        config: configWith(TEST_ATTEMPTS),
+      });
+
+      expect(result.answer).toBe("beta");
+      expect(result.fallbackUsed).toBe(true);
+      expect(vi.mocked(runStructuredCall)).toHaveBeenCalledTimes(1);
+      expect(fake.streamCount).toBe(2);
+      const record = onlyRecord(sink);
+      expect(record.fallbackUsed).toBe(true);
+      expect(record.errorMessage).toBe(
+        `Forced tool choice rejected by the provider (status 400): ${PROVIDER_MESSAGE}`,
+      );
+      // The scripted stream throws before any usage event, so primary is null.
+      expect(record.tokenUsage).toEqual({
+        primary: null,
+        fallback: {
+          inputTokens: FAKE_USAGE.inputTokens,
+          outputTokens: FAKE_USAGE.outputTokens,
+          totalTokens: FAKE_USAGE.totalTokens,
+        },
+      });
+      expect(isRejectedPair("anthropic", "test-only-model-id")).toBe(true);
+    });
+
+    it("sends no primary request for a remembered pair and writes the skip message (1.8)", async () => {
+      const first = new FakeModel([
+        rejectionStep(),
+        step.tool({ answer: "alpha" }),
+      ]);
+      await decide({
+        built: builtFor(first),
+        prompt: PROMPT,
+        input: INPUT,
+        criterion: TUPLE_CRITERION,
+        context: CONTEXT,
+        sink: new MemorySink(),
+        config: configWith(TEST_ATTEMPTS),
+      });
+
+      // Only one scripted step: a primary request would consume it as a
+      // tool answer for the decision tool and not as the fallback answer.
+      const second = new FakeModel([step.tool({ answer: "beta" })]);
+      const sink = new MemorySink();
+      const result = await decide({
+        built: builtFor(second),
+        prompt: PROMPT,
+        input: INPUT,
+        criterion: TUPLE_CRITERION,
+        context: CONTEXT,
+        sink,
+        config: configWith(TEST_ATTEMPTS),
+      });
+
+      expect(second.streamCount).toBe(1);
+      expect(result.answer).toBe("beta");
+      expect(result.fallbackUsed).toBe(true);
+      const record = onlyRecord(sink);
+      expect(record.errorMessage).toBe(
+        "Forced tool choice skipped: vendor 'anthropic' and model 'test-only-model-id' rejected it earlier in this process.",
+      );
+      expect(record.tokenUsage?.primary).toBeNull();
+    });
+
+    it("still sends the forced call for a different pair (1.8)", async () => {
+      const first = new FakeModel([
+        rejectionStep(),
+        step.tool({ answer: "alpha" }),
+      ]);
+      await decide({
+        built: builtFor(first),
+        prompt: PROMPT,
+        input: INPUT,
+        criterion: TUPLE_CRITERION,
+        context: CONTEXT,
+        sink: new MemorySink(),
+        config: configWith(TEST_ATTEMPTS),
+      });
+      vi.mocked(runStructuredCall).mockClear();
+
+      const other = new FakeModel([answerStep(TUPLE_CRITERION, "beta")]);
+      const result = await decide({
+        built: { ...builtFor(other), modelId: "test-only-other-model-id" },
+        prompt: PROMPT,
+        input: INPUT,
+        criterion: TUPLE_CRITERION,
+        context: CONTEXT,
+        sink: new MemorySink(),
+      });
+
+      expect(result.fallbackUsed).toBe(false);
+      expect(result.answer).toBe("beta");
+      expect(vi.mocked(runStructuredCall)).not.toHaveBeenCalled();
+      expect(isRejectedPair("anthropic", "test-only-other-model-id")).toBe(
+        false,
+      );
+    });
+
+    it("rethrows an error with a non-400 status and remembers nothing (1.12)", async () => {
+      const failure = new ModelError("test-only server error", {
+        cause: { status: 503 },
+      });
+      const fake = new FakeModel([step.error(failure)]);
+      const sink = new MemorySink();
+
+      const error = await rejection(
+        decide({
+          built: builtFor(fake),
+          prompt: PROMPT,
+          input: INPUT,
+          criterion: TUPLE_CRITERION,
+          context: CONTEXT,
+          sink,
+        }),
+      );
+
+      expect(error).toBe(failure);
+      expect(vi.mocked(runStructuredCall)).not.toHaveBeenCalled();
+      expect(onlyRecord(sink).fallbackUsed).toBe(false);
+      expect(isRejectedPair("anthropic", "test-only-model-id")).toBe(false);
+    });
+
+    it("keeps the pair and throws DecisionFallbackError when the fallback fails (1.11)", async () => {
+      const fake = new FakeModel(
+        [rejectionStep(), step.tool({ answer: "not-a-choice" })],
+        { repeatLast: true },
+      );
+      const sink = new MemorySink();
+
+      const error = await rejection(
+        decide({
+          built: builtFor(fake),
+          prompt: PROMPT,
+          input: INPUT,
+          criterion: TUPLE_CRITERION,
+          context: CONTEXT,
+          sink,
+          config: configWith(TEST_ATTEMPTS),
+        }),
+      );
+
+      expect(error).toBeInstanceOf(DecisionFallbackError);
+      const record = onlyRecord(sink);
+      expect(record.fallbackUsed).toBe(true);
+      expect(record.answer).toBeNull();
+      expect(record.errorMessage).not.toBeNull();
+      expect(isRejectedPair("anthropic", "test-only-model-id")).toBe(true);
+    });
+
+    it("resetRejectedPairsForTests empties the memory (1.9)", async () => {
+      const fake = new FakeModel([
+        rejectionStep(),
+        step.tool({ answer: "alpha" }),
+      ]);
+      await decide({
+        built: builtFor(fake),
+        prompt: PROMPT,
+        input: INPUT,
+        criterion: TUPLE_CRITERION,
+        context: CONTEXT,
+        sink: new MemorySink(),
+        config: configWith(TEST_ATTEMPTS),
+      });
+      expect(isRejectedPair("anthropic", "test-only-model-id")).toBe(true);
+
+      resetRejectedPairsForTests();
+
+      expect(isRejectedPair("anthropic", "test-only-model-id")).toBe(false);
+    });
+
+    it("passes the configured temperature to the fallback unchanged (1.14)", async () => {
+      const fake = new FakeModel([
+        rejectionStep(),
+        step.tool({ answer: "alpha" }),
+      ]);
+      const built: BuiltModel = {
+        ...builtFor(fake),
+        // TEST ONLY temperature.
+        settings: { temperature: 0.7, maxTokens: 1, timeoutSeconds: 1 },
+      };
+
+      await decide({
+        built,
+        prompt: PROMPT,
+        input: INPUT,
+        criterion: TUPLE_CRITERION,
+        context: CONTEXT,
+        sink: new MemorySink(),
+        config: configWith(TEST_ATTEMPTS),
+      });
+
+      const call = vi.mocked(runStructuredCall).mock.calls[0]?.[0];
+      expect(call?.built.settings.temperature).toBe(0.7);
+      expect(call?.built).toBe(built);
     });
   });
 

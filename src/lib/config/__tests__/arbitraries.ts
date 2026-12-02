@@ -46,7 +46,8 @@ export type NullableCategory =
   | "methodName"
   | "optionList"
   | "enumOf"
-  | "openText";
+  | "openText"
+  | "openTemplate"; // nullable; when set, contains the required placeholders
 
 /** Required categories: never a Null_Value in a valid file. */
 export type RequiredCategory =
@@ -97,6 +98,7 @@ const NULLABLE: ReadonlySet<LeafCategory> = new Set<LeafCategory>([
   "optionList",
   "enumOf",
   "openText",
+  "openTemplate",
 ]);
 
 function baseTypeOf(category: LeafCategory): BaseType {
@@ -112,6 +114,7 @@ function baseTypeOf(category: LeafCategory): BaseType {
     case "methodName":
     case "enumOf":
     case "openText":
+    case "openTemplate":
     case "text":
     case "template":
       return "string";
@@ -206,6 +209,11 @@ const PROCEDURE_LEAVES = table([
   ["rewrite.max_rounds_scientist", "positiveInt"],
   ["interview.max_iterations", "positiveInt"],
   ["interview.checklist_items", "nameList"],
+  ["interview.completeness_criteria.construct_definition", "openText"],
+  ["interview.completeness_criteria.target_population", "openText"],
+  ["interview.completeness_criteria.intended_dimensions", "openText"],
+  ["interview.completeness_criteria.time_frame", "openText"],
+  ["interview.completeness_criteria.context_of_use", "openText"],
   ["literature.max_iterations", "positiveInt"],
   ["literature.min_citations_per_decision", "positiveInt"],
 ]);
@@ -244,11 +252,20 @@ const COPY_LEAVES = table([
   ["consent.data_policy_private", "text"],
   ["consent.decline_closing", "text"],
   ["clinical_warning.scientist.title", "text"],
-  ["clinical_warning.scientist.body", "openText"],
+  [
+    "clinical_warning.scientist.body",
+    { category: "openTemplate", requiredPlaceholders: ["{construct_name}"] },
+  ],
   ["clinical_warning.scientist.proceed_button", "text"],
   ["clinical_warning.scientist.cancel_button", "text"],
   ["clinical_warning.scientist.placeholders", "placeholderList"],
-  ["clinical_warning.business.redirect_message", "openText"],
+  [
+    "clinical_warning.business.redirect_message",
+    {
+      category: "openTemplate",
+      requiredPlaceholders: ["{construct_name}", "{alternative_construct}"],
+    },
+  ],
   ["clinical_warning.business.accept_button", "text"],
   ["clinical_warning.business.revise_button", "text"],
   ["clinical_warning.business.placeholders", "placeholderList"],
@@ -373,9 +390,14 @@ const COPY_LEAVES = table([
   ["pipeline_run.cancel_refused", "text"],
   ["pipeline_run.answer_refused_invalid_option", "text"],
   ["pipeline_run.answer_refused_not_awaiting", "text"],
+  [
+    "pipeline_run.answer_refused_too_long",
+    { category: "openTemplate", requiredPlaceholders: ["{limit}"] },
+  ],
   ["pipeline_run.answer_error", "text"],
   ["pipeline_run.failed_generic", "text"],
   ["pipeline_run.failed_stale", "text"],
+  ["pipeline_run.failed_interview_incomplete", "openText"],
   [
     "pipeline_run.failed_attempts",
     { category: "template", requiredPlaceholders: ["{stage}"] },
@@ -394,6 +416,7 @@ const COPY_LEAVES = table([
   ["pipeline_run.stub_question_option_continue", "text"],
   ["pipeline_run.stub_run_notice", "openText"],
   ["pipeline_run.early_end_existing_scale", "openText"],
+  ["interview.revise_request_question", "openText"],
   ["run_page.heading", "text"],
   ["run_page.stages_heading", "text"],
   ["run_page.current_step_label", "text"],
@@ -452,6 +475,7 @@ const RUNTIME_LEAVES = table([
   ["stages.attempt_timeout_seconds", "positiveNumber"],
   ["runs.max_active_per_creator", "positiveInt"],
   ["runs.max_request_chars", "positiveInt"],
+  ["runs.max_answer_chars", "positiveInt"],
   ["ui.poll_interval_seconds", "positiveNumber"],
 ]);
 
@@ -695,6 +719,7 @@ export function arbValidValue(
         fc.array(arbPlaceholder, { maxLength: 4 }),
       );
     case "template":
+    case "openTemplate":
       return arbTemplate(spec.requiredPlaceholders ?? []);
     case "judgeList":
       return arbJudgeList(options);

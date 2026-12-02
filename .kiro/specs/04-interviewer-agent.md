@@ -1,6 +1,6 @@
 # Spec 04 — Interviewer Agent
 
-> **Note (steering restructure):** The Strands API examples in this draft are wrong: static `LLMDecisionModel.ask({...})`, `'Uncertain'` as a string option, `decision.choice`, and an exported `interrupt()`. They will be rewritten in the interviewer spec. Use `.kiro/steering/strands-agents.md` for the current API.
+> **Superseded:** the active spec is `.kiro/specs/interviewer-agent/`; implement from it only, not from this draft.
 
 **Status:** Draft  
 **Priority:** P0 (first agent, Strands SDK smoke test)  

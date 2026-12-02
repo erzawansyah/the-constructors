@@ -85,6 +85,13 @@ const embeddingSchema = z.strictObject({
 // `satisfies` rejects a missing or extra stage, so the keys equal PROMPT_STAGES.
 const promptVersionsShape = {
   interviewer: nonEmptyString(),
+  interviewer_guidance_scientist: nonEmptyString(),
+  interviewer_guidance_business: nonEmptyString(),
+  interviewer_known: nonEmptyString(),
+  interviewer_clinical: nonEmptyString(),
+  interviewer_clinical_question: nonEmptyString(),
+  interviewer_nearby: nonEmptyString(),
+  interviewer_brief: nonEmptyString(),
   literature: nonEmptyString(),
   item_writer: nonEmptyString(),
   language_reviewer: nonEmptyString(),

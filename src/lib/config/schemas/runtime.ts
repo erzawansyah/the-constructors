@@ -23,6 +23,7 @@ export const runtimeSchema = z.strictObject({
   runs: z.strictObject({
     max_active_per_creator: positiveInt(),
     max_request_chars: positiveInt(),
+    max_answer_chars: positiveInt(),
   }),
   ui: z.strictObject({
     poll_interval_seconds: positiveNumber(),

@@ -24,6 +24,7 @@ import {
 } from "./config-snapshot";
 import {
   stageOutcomeSchema,
+  NonRetryableStageFailure,
   type EarlyEndOutcome,
   type LoopReason,
   type StageContext,
@@ -56,6 +57,8 @@ export interface EndAttemptParams {
   resumeState: ResumeState | null;
   /** Set only with status `looped_back` (the RPC's `p_loop_reason`). */
   loopReason: LoopReason | null;
+  /** Validated stage output for a `persistOutput` stage; null otherwise (`p_output`). */
+  output: unknown | null;
 }
 
 export interface OpenInterruptParams {
@@ -63,6 +66,8 @@ export interface OpenInterruptParams {
   stage: StageName;
   question: string;
   options: readonly string[] | null;
+  /** Machine-readable question purpose; null when the stage gave none (`p_purpose`). */
+  purpose: string | null;
   resumeState: ResumeState;
 }
 
@@ -251,6 +256,14 @@ export async function runClaimedRun(
         config_key: err.key,
       };
     }
+    if (err instanceof NonRetryableStageFailure) {
+      return {
+        ...err.details,
+        code: err.code,
+        copy_key: err.copyKey,
+        stage: currentStage,
+      };
+    }
     return {
       code: "unexpected_error",
       copy_key: "pipeline_run.failed_generic",
@@ -336,6 +349,7 @@ export async function runClaimedRun(
           runId: run.runId,
           creatorRole: run.creatorRole,
           input: impl.inputSchema.parse(resume.stageInput),
+          stageResultId: started.attemptId,
           resumeState: resume,
           ...(pending !== null ? { answer: pending.answer } : {}),
           ...(boundReached !== undefined ? { boundReached } : {}),
@@ -366,6 +380,7 @@ export async function runClaimedRun(
           return;
         }
         if (err instanceof ConfigError) throw err; // no retry
+        if (err instanceof NonRetryableStageFailure) throw err; // no retry
         if (err instanceof InvalidLoopBack) throw err; // no retry
         const message = err instanceof Error ? err.message : String(err);
         const attemptId = openAttemptId;
@@ -377,6 +392,7 @@ export async function runClaimedRun(
             errorMessage: message,
             resumeState: null,
             loopReason: null,
+            output: null,
           }),
         );
         history.push({
@@ -453,6 +469,7 @@ export async function runClaimedRun(
             errorMessage: null,
             resumeState: advanced,
             loopReason: null,
+            output: impl.persistOutput ? outcome.output : null,
           }),
         );
         record("succeeded");
@@ -471,6 +488,7 @@ export async function runClaimedRun(
             stage: currentStage,
             question: outcome.question,
             options: outcome.options,
+            purpose: outcome.purpose ?? null,
             resumeState: serializeResumeState({
               ...resume,
               pendingInterruptId: null, // the RPC sets the new interrupt id
@@ -533,6 +551,7 @@ export async function runClaimedRun(
             errorMessage: null,
             resumeState: null,
             loopReason: null,
+            output: null,
           }),
         );
         record("succeeded");
@@ -564,6 +583,7 @@ export async function runClaimedRun(
           errorMessage: null,
           resumeState: looped,
           loopReason: reason,
+          output: null,
         }),
       );
       record("looped_back");

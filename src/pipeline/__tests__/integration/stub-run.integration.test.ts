@@ -16,6 +16,9 @@ import { getConfigHashes } from "@/lib/config/hash";
 
 import { PER_RUN_KEYS } from "../../config-snapshot";
 import { runClaimedRun } from "../../orchestrator";
+import { STAGE_REGISTRY, type StageName } from "../../registry";
+import type { StageImplementation } from "../../outcomes";
+import { stubInterviewerVariant } from "../../stages/test-variants";
 import { createWorker } from "../../worker";
 import {
   createLocalServiceClient,
@@ -35,7 +38,12 @@ const RUNTIME = {
     shutdown_grace_seconds: 1,
   },
   stages: { max_attempts: 2, attempt_timeout_seconds: 20 },
-  runs: { max_active_per_creator: 5, max_request_chars: 500 },
+  runs: {
+    max_active_per_creator: 5,
+    max_request_chars: 500,
+    max_answer_chars: 500, // TEST ONLY
+  },
+  ui: { poll_interval_seconds: 1 }, // TEST ONLY
 };
 
 describe("stub run against the local stack", () => {
@@ -45,7 +53,14 @@ describe("stub run against the local stack", () => {
   let previousConfigDir: string | undefined;
   const runIds: string[] = [];
 
+  const registry = STAGE_REGISTRY as unknown as Record<
+    StageName,
+    StageImplementation
+  >;
+  const realInterviewer = STAGE_REGISTRY.interviewer;
   beforeAll(async () => {
+    // The real interviewer calls a model; these tests use the one-question stub.
+    registry.interviewer = stubInterviewerVariant();
     tmp = writeTempConfigDir(RUNTIME);
     previousConfigDir = process.env.APP_CONFIG_DIR;
     process.env.APP_CONFIG_DIR = tmp.dir;
@@ -64,6 +79,7 @@ describe("stub run against the local stack", () => {
   });
 
   afterAll(async () => {
+    registry.interviewer = realInterviewer;
     if (previousConfigDir === undefined) delete process.env.APP_CONFIG_DIR;
     else process.env.APP_CONFIG_DIR = previousConfigDir;
     tmp?.remove();
@@ -144,6 +160,7 @@ describe("stub run against the local stack", () => {
     const answered = await creator.client.rpc("answer_interrupt", {
       p_interrupt_id: interrupt.id,
       p_answer: interrupt.options![0],
+      p_max_answer_chars: 500, // TEST ONLY
     });
     expect(answered.error).toBeNull();
     expect((answered.data as { result?: string }).result).toBe("answered");

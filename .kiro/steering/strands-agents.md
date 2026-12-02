@@ -83,7 +83,7 @@ log({
 - **`Uncertain` is a class.** Check it with `instanceof Uncertain`; it can carry a `reason`.
 - `LLMDecisionModel` returns no confidence or probabilities (`metadata.confidence` / `probabilities` stay empty). Do not invent a confidence.
 - In SDK 1.26.0 `LLMDecisionModel` sets neither `metadata.modelId` nor `metadata.providerName`; take vendor and model id from the Built_Model.
-- The `AnthropicModel`, `OpenAIModel` and `GoogleModel` classes have no strict tool mode in SDK 1.26.0, so there is nothing to enable. The Fallback_Path applies only to a Forced_Tool_Choice_Rejection, recognised by error class and response shape (the provider completed its reply without calling the forced tool). A provider HTTP error that rejects the forced tool choice is a failed call: the Trace_Record records it and `npm run smoke:models` reports it. The owner chooses models that honor the forced tool choice.
+- The `AnthropicModel`, `OpenAIModel` and `GoogleModel` classes have no strict tool mode in SDK 1.26.0, so there is nothing to enable. The Fallback_Path applies only to a Forced_Tool_Choice_Rejection, recognised by error class and response shape (the provider completed its reply without calling the forced tool). A Provider_Rejection also runs the Fallback_Path: status 400 in a status field of the thrown error or of an error in its `cause` chain, on a request that forced a tool, runs the Fallback_Path once per vendor and model pair per process, and later calls for that pair skip the forced call. No error message text is read. Any other provider HTTP error is a failed call: the Trace_Record records it and `npm run smoke:models` reports it.
 
 ## Structured output (Zod)
 

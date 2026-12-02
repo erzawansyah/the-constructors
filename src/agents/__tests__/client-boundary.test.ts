@@ -99,7 +99,16 @@ describe("client boundary on the real tree", () => {
       .filter((p) => p.startsWith("src/agents/"))
       .sort();
     const violations = findViolations(files, agentFiles, AGENTS_FORBIDDEN);
-    expect(violations.map(formatViolation)).toEqual([]);
+    // interviewer-agent design, "Stage adapter / real deps": real-deps.ts uses
+    // the worker-safe createServiceRoleClient (not admin.ts, which imports
+    // server-only). Exactly this one edge to service-role.ts is allowed;
+    // server-only and admin.ts stay forbidden for it.
+    const allowed = new Set([
+      "src/agents/interviewer/real-deps.ts -> src/lib/supabase/service-role.ts",
+    ]);
+    expect(
+      violations.map(formatViolation).filter((v) => !allowed.has(v)),
+    ).toEqual([]);
   });
 });
 

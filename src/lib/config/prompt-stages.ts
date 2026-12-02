@@ -8,6 +8,13 @@
  */
 export const PROMPT_STAGES = Object.freeze([
   "interviewer",
+  "interviewer_guidance_scientist",
+  "interviewer_guidance_business",
+  "interviewer_known",
+  "interviewer_clinical",
+  "interviewer_clinical_question",
+  "interviewer_nearby",
+  "interviewer_brief",
   "literature",
   "item_writer",
   "language_reviewer",

@@ -210,6 +210,56 @@ const FORBIDDEN_PATHS: ReadonlyArray<{ label: string; pattern: RegExp }> = [
   { label: "SUPABASE_SECRET_KEY", pattern: /SUPABASE_SECRET_KEY/ },
 ];
 
+// ---- Requirements 1.9 / 1.16 ----------------------------------------------
+
+const SRC_DIR = path.resolve(AGENTS_DIR, "..");
+const RESET_NAME = "resetRejectedPairsForTests";
+
+function listAllFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...listAllFiles(full));
+    else if (entry.isFile()) out.push(full);
+  }
+  return out;
+}
+
+/** A test file lives in a `__tests__` folder or has a `.test.` / `.spec.` name. */
+export function isTestFile(rel: string): boolean {
+  return /(^|\/)__tests__\//.test(rel) || /\.(test|spec)\.[tj]sx?$/.test(rel);
+}
+
+/** Lines that call the reset function; the declaration `function <name>(` is not a call. */
+export function findResetCalls(text: string): string[] {
+  const hits: string[] = [];
+  const re = new RegExp(`(?<!function\\s)\\b${RESET_NAME}\\s*\\(`);
+  blankComments(text)
+    .split(/\r?\n/)
+    .forEach((line, i) => {
+      if (re.test(line)) hits.push(`line ${i + 1} ${line.trim()}`);
+    });
+  return hits;
+}
+
+/**
+ * Blanks the VENDOR_KEY_MAP body (the one place a vendor key spelling is
+ * allowed) and the module specifier of imports (the SDK fixes the provider
+ * subpath name). Offsets and newlines are kept.
+ */
+export function blankVendorKeyMapAndImports(factoryText: string): string {
+  const start = factoryText.indexOf("const VENDOR_KEY_MAP = {");
+  const end = factoryText.indexOf("} as const satisfies", start);
+  expect(start).toBeGreaterThanOrEqual(0);
+  expect(end).toBeGreaterThan(start);
+  const blank = (m: string): string => m.replace(/[^\n]/g, " ");
+  const withoutBody =
+    factoryText.slice(0, start) +
+    blank(factoryText.slice(start, end)) +
+    factoryText.slice(end);
+  return withoutBody.replace(/from\s+["'][^"']*["']/g, blank);
+}
+
 describe("src/agents source scan: real tree", () => {
   const files = loadFiles();
   const factory = files.find((f) => f.rel === FACTORY);
@@ -242,15 +292,30 @@ describe("src/agents source scan: real tree", () => {
     expect(violations).toEqual([]);
   });
 
-  it("12.3: no committed model-config.yaml vendor/model/provider value in any file", () => {
+  it("12.3: no committed model-config.yaml model id or vendor value in any file (vendor keys allowed only in the VENDOR_KEY_MAP body)", () => {
     const yamlText = fs.readFileSync(
       path.join(REPO_ROOT, "app-config", "model-config.yaml"),
       "utf8",
     );
     const values = [...collectNameValues(parse(yamlText))];
     const violations = files.flatMap((f) =>
-      findWholeWords(f.text, values).map((h) => `${f.rel}: ${h}`),
+      findWholeWords(
+        f.rel === FACTORY ? blankVendorKeyMapAndImports(f.text) : f.text,
+        values,
+      ).map((h) => `${f.rel}: ${h}`),
     );
+    expect(violations).toEqual([]);
+  });
+
+  it("1.9: resetRejectedPairsForTests is called only from test files", () => {
+    const violations = listAllFiles(SRC_DIR)
+      .filter((full) => full.endsWith(".ts") || full.endsWith(".tsx"))
+      .map((full) => ({
+        rel: path.relative(SRC_DIR, full).split(path.sep).join("/"),
+        text: fs.readFileSync(full, "utf8"),
+      }))
+      .filter((f) => !isTestFile(f.rel))
+      .flatMap((f) => findResetCalls(f.text).map((h) => `${f.rel}: ${h}`));
     expect(violations).toEqual([]);
   });
 
@@ -291,6 +356,107 @@ describe("src/agents source scan: real tree", () => {
       .map((f) => f.rel);
     expect(constructors).toEqual([STRUCTURED_CALL]);
     expect(invokers).toEqual([STRUCTURED_CALL]);
+  });
+});
+
+// ---- interviewer-agent Requirements 7.11, 9.5, 9.7, 11.15 ------------------
+
+const INTERVIEWER_DIR = "interviewer/";
+const LIVE_MAIN = "src/agents/interviewer/live/main.ts";
+const INTERVIEWER_TABLE_NAMES = [
+  "agent_decisions",
+  "scales",
+  "validity_tier",
+] as const;
+
+/** Lines that call `runStructuredCall(` (declarations and imports excluded). */
+export function findRunStructuredCalls(text: string): string[] {
+  const hits: string[] = [];
+  const re = /(?<![\w.])runStructuredCall\s*\(/;
+  blankComments(text)
+    .split(/\r?\n/)
+    .forEach((line, i) => {
+      if (re.test(line) && !/function\s+runStructuredCall/.test(line))
+        hits.push(`line ${i + 1} ${line.trim()}`);
+    });
+  return hits;
+}
+
+/** Lines that name `agent_decisions`, `scales` or `validity_tier` as a whole word (comments skipped). */
+export function findInterviewerTableNames(text: string): string[] {
+  const re = new RegExp(
+    `(?<![\\w-])(?:${INTERVIEWER_TABLE_NAMES.join("|")})(?![\\w-])`,
+  );
+  const hits: string[] = [];
+  blankComments(text)
+    .split(/\r?\n/)
+    .forEach((line, i) => {
+      if (re.test(line)) hits.push(`line ${i + 1} ${line.trim()}`);
+    });
+  return hits;
+}
+
+describe("src/agents/interviewer source scan", () => {
+  const files = loadFiles().filter((f) => f.rel.startsWith(INTERVIEWER_DIR));
+
+  it("scans the interviewer files", () => {
+    expect(files.length).toBeGreaterThan(5);
+  });
+
+  it("9.5: runStructuredCall is not called under src/agents/interviewer/ (only runTracedStructuredCall)", () => {
+    const violations = files
+      .filter((f) => f.rel.endsWith(".ts"))
+      .flatMap((f) =>
+        findRunStructuredCalls(f.text).map((h) => `${f.rel}: ${h}`),
+      );
+    expect(violations).toEqual([]);
+  });
+
+  it("7.11 / 9.7: no interviewer file writes agent_decisions, scales or validity_tier", () => {
+    const violations = files
+      .filter((f) => f.rel.endsWith(".ts"))
+      .flatMap((f) =>
+        findInterviewerTableNames(f.text).map((h) => `${f.rel}: ${h}`),
+      );
+    expect(violations).toEqual([]);
+  });
+
+  it("11.15: no test or hook file references src/agents/interviewer/live/main.ts", () => {
+    const candidates = [
+      ...listAllFiles(SRC_DIR).map((full) => path.relative(REPO_ROOT, full)),
+      ...(fs.existsSync(path.join(REPO_ROOT, ".kiro", "hooks"))
+        ? listAllFiles(path.join(REPO_ROOT, ".kiro", "hooks")).map((full) =>
+            path.relative(REPO_ROOT, full),
+          )
+        : []),
+    ]
+      .map((rel) => rel.split(path.sep).join("/"))
+      .filter((rel) => rel.startsWith(".kiro/hooks/") || isTestFile(rel))
+      // This scan names the path to forbid it.
+      .filter(
+        (rel) => rel !== "src/agents/__tests__/agents-source-scan.test.ts",
+      );
+    const violations = candidates.filter((rel) =>
+      fs.readFileSync(path.join(REPO_ROOT, rel), "utf8").includes(LIVE_MAIN),
+    );
+    expect(violations).toEqual([]);
+  });
+
+  it("mechanisms: the call and table scans flag samples and skip lookalikes", () => {
+    expect(findRunStructuredCalls("await runStructuredCall({})")).toHaveLength(
+      1,
+    );
+    expect(findRunStructuredCalls("await runTracedStructuredCall({})")).toEqual(
+      [],
+    );
+    expect(findRunStructuredCalls("// runStructuredCall({})")).toEqual([]);
+    expect(findInterviewerTableNames(`from("scales")`)).toHaveLength(1);
+    expect(findInterviewerTableNames("const validity_tier = 1;")).toHaveLength(
+      1,
+    );
+    expect(
+      findInterviewerTableNames("const scaleCount = 1; // scales"),
+    ).toEqual([]);
   });
 });
 
@@ -365,6 +531,29 @@ describe("src/agents source scan: mechanisms on injected samples", () => {
     ];
     for (const src of good)
       expect(findConfigReadFallbacks(src), src).toEqual([]);
+  });
+
+  it("1.9 / 1.16 helpers: reset calls and vendor-map blanking behave", () => {
+    expect(findResetCalls(`${RESET_NAME}();`)).toHaveLength(1);
+    expect(findResetCalls(`export function ${RESET_NAME}(): void {}`)).toEqual(
+      [],
+    );
+    expect(findResetCalls(`// ${RESET_NAME}()`)).toEqual([]);
+    expect(isTestFile("decision/__tests__/a.ts")).toBe(true);
+    expect(isTestFile("x/a.test.ts")).toBe(true);
+    expect(isTestFile("decision/decide.ts")).toBe(false);
+    const factory = [
+      `import { M } from "@x/zzvendor";`,
+      "const VENDOR_KEY_MAP = {",
+      "  zzvendor: { k: 1 },",
+      "} as const satisfies Record<string, unknown>;",
+      "const other = 'zzvendor';",
+    ].join("\n");
+    const hits = findWholeWords(blankVendorKeyMapAndImports(factory), [
+      "zzvendor",
+    ]);
+    expect(hits).toHaveLength(1);
+    expect(hits[0]).toContain("line 5");
   });
 
   it("agent-construction and provider-import patterns match what they should", () => {

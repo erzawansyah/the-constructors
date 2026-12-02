@@ -125,3 +125,44 @@ export function isForcedToolChoiceRejection(
   if (obs.toolUseNames.includes(obs.forcedToolName)) return false;
   return obs.stopReason === "endTurn" || obs.stopReason === "toolUse";
 }
+
+/** HTTP status code 400 (a protocol constant, not a config value). */
+const HTTP_BAD_REQUEST = 400;
+
+/**
+ * True when `value` or any error in its `cause` chain has an own or inherited
+ * numeric `status` equal to `status`. Cycle-safe. Reads no other field and no
+ * message text.
+ */
+export function hasStatusInCauseChain(value: unknown, status: number): boolean {
+  const visited = new Set<object>();
+  let node: unknown = value;
+  while (typeof node === "object" && node !== null && !visited.has(node)) {
+    visited.add(node);
+    const record = node as { status?: unknown; cause?: unknown };
+    if (typeof record.status === "number" && record.status === status) {
+      return true;
+    }
+    node = record.cause;
+  }
+  return false;
+}
+
+/**
+ * True when the provider refused the forced tool choice: a tool was forced,
+ * the stream never completed, no stop reason and no tool use were observed,
+ * and the error or a cause carries status 400. Reads no message text.
+ * Disjoint from isForcedToolChoiceRejection (`completed` versus `!completed`).
+ */
+export function isProviderRejection(
+  error: unknown,
+  obs: StreamObservation,
+): boolean {
+  return (
+    obs.forcedToolName !== null &&
+    !obs.completed &&
+    obs.stopReason === null &&
+    obs.toolUseNames.length === 0 &&
+    hasStatusInCauseChain(error, HTTP_BAD_REQUEST)
+  );
+}

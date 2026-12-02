@@ -1,5 +1,7 @@
 # Requirements Document
 
+> **Superseded in part:** Requirement 5.11, the Provider_Error sentence of the Forced_Tool_Choice_Rejection glossary entry, and test requirement 11.14 are superseded by Requirement 1 of `.kiro/specs/interviewer-agent/requirements.md`. A provider rejection of the forced tool choice now follows that requirement, not the "failed call, no Fallback_Path" rule written below.
+
 ## Introduction
 
 Agent-foundation is the base layer that every pipeline agent of The Constructors uses. It contains no pipeline agent; the interviewer gets its own spec next.

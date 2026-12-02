@@ -30,7 +30,12 @@ const RUNTIME = {
     shutdown_grace_seconds: 1,
   },
   stages: { max_attempts: 2, attempt_timeout_seconds: 20 },
-  runs: { max_active_per_creator: 3, max_request_chars: 500 },
+  runs: {
+    max_active_per_creator: 3,
+    max_request_chars: 500,
+    max_answer_chars: 500, // TEST ONLY
+  },
+  ui: { poll_interval_seconds: 1 }, // TEST ONLY
 };
 // TEST ONLY: rounds of the concurrent-claim race, parallel claimers per round,
 // and how many starts beyond the limit each Creator issues.
@@ -166,7 +171,9 @@ describe("concurrency against the local stack", () => {
       const data = own.map(
         (r) => r.res.data as { run_id?: string; refusal?: string },
       );
-      expect(data.filter((d) => d.run_id !== undefined)).toHaveLength(maxActive);
+      expect(data.filter((d) => d.run_id !== undefined)).toHaveLength(
+        maxActive,
+      );
       expect(data.filter((d) => d.refusal === "active_limit")).toHaveLength(
         EXTRA_STARTS,
       );

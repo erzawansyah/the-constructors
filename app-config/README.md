@@ -29,7 +29,22 @@ All values are owner decisions and `null` until the owner sets them. Reading a `
 | `stages.attempt_timeout_seconds`    | positive number                                                          |
 | `runs.max_active_per_creator`       | positive integer                                                         |
 | `runs.max_request_chars`            | positive integer                                                         |
+| `runs.max_answer_chars`             | positive integer; longest free-text answer in characters, checked by `answer_interrupt` |
 | `ui.poll_interval_seconds`          | positive number (seconds)                                                |
+
+## Interviewer keys (interviewer-agent)
+
+All start as `null` (or absent) and stop the run at the point they are read until the owner sets them.
+
+| File                          | Key                                                | Allowed values                                                                                  |
+| ----------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `psychometric-procedure.yaml` | `interview.completeness_criteria.<id>` (five ids)  | Non-empty text. The section is optional; an absent section or key reads as unset. The owner pastes it. |
+| `pipeline-runtime.yaml`     | `runs.max_answer_chars`                           | Positive integer                                                                                |
+| `copy-text.yaml`            | `interview.revise_request_question`               | Non-empty text                                                                                  |
+| `copy-text.yaml`            | `pipeline_run.answer_refused_too_long`            | Non-empty text that contains `{limit}`                                                        |
+| `copy-text.yaml`            | `pipeline_run.failed_interview_incomplete`        | Non-empty text                                                                                  |
+| `copy-text.yaml`            | `clinical_warning.scientist.body`                 | Non-empty text that contains `{construct_name}`                                               |
+| `copy-text.yaml`            | `clinical_warning.business.redirect_message`      | Non-empty text that contains `{construct_name}` and `{alternative_construct}`                |
 
 ## How the owner decides a value
 

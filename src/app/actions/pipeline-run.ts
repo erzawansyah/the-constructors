@@ -200,11 +200,21 @@ export async function answerInterrupt(
     status: "refused",
     message: copy("pipeline_run.answer_error"),
   });
+  let maxAnswerChars: number;
+  try {
+    maxAnswerChars = get("runtime", "runs.max_answer_chars");
+  } catch (error) {
+    if (error instanceof ConfigError) {
+      return { status: "refused", message: configErrorMessage(error) };
+    }
+    throw error;
+  }
   try {
     const supabase = await createSessionClient();
     const { data, error } = await supabase.rpc("answer_interrupt", {
       p_interrupt_id: interruptId,
       p_answer: answer,
+      p_max_answer_chars: maxAnswerChars,
     });
     if (error) {
       console.error(`[pipeline-run] answer_interrupt failed: ${error.message}`);
@@ -218,8 +228,19 @@ export async function answerInterrupt(
         message: copy("pipeline_run.answer_refused_invalid_option"),
       };
     }
+    if (result.refusal === "answer_refused_too_long") {
+      return {
+        status: "refused",
+        message: copy("pipeline_run.answer_refused_too_long", {
+          limit: maxAnswerChars,
+        }),
+      };
+    }
     return notAwaiting;
   } catch (error) {
+    if (error instanceof ConfigError) {
+      return { status: "refused", message: configErrorMessage(error) };
+    }
     console.error("[pipeline-run] answerInterrupt threw", error);
     return answerError();
   }

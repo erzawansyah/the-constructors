@@ -1,5 +1,7 @@
 # Design Document: agent-foundation
 
+> **Superseded in part:** Requirement 5.11, the Provider_Error part of the Forced_Tool_Choice_Rejection glossary entry, test requirement 11.14, and the `ModelError` clause of Property 9 (including its sentence on a Provider_Error that rejects the forced tool choice) are superseded by Requirement 1 of `.kiro/specs/interviewer-agent/requirements.md`. Where this design describes a provider rejection of the forced tool choice as a failed call without a Fallback_Path call, follow that requirement.
+
 ## Overview
 
 Agent-foundation is the shared base layer for every pipeline agent. It contains no pipeline agent. It provides:

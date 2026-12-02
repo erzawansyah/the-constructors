@@ -102,6 +102,29 @@ export function methodName() {
   );
 }
 
+/** Owner-written text: non-empty string, or a Null_Value until the owner writes it. */
+export function ownerText() {
+  return emptyToNull(
+    z.string().min(1, { error: "must be a non-empty string" }),
+  );
+}
+
+/**
+ * Owner-written template: a Null_Value until the owner writes it. When set,
+ * the string must contain every listed placeholder, so wording without one
+ * fails at load and names the key.
+ */
+export function openTemplate(...required: readonly string[]) {
+  return emptyToNull(
+    z
+      .string()
+      .min(1, { error: "must be a non-empty string" })
+      .refine((s) => required.every((p) => s.includes(p)), {
+        error: `must contain the placeholder(s) ${required.join(", ")}`,
+      }),
+  );
+}
+
 /** Array of non-empty strings with at least one element (panel option lists). */
 export function optionList() {
   return emptyToNull(

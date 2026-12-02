@@ -33,13 +33,20 @@ const ALL_KEYS = [
   "stages.attempt_timeout_seconds",
   "runs.max_active_per_creator",
   "runs.max_request_chars",
+  "runs.max_answer_chars",
   "ui.poll_interval_seconds",
 ] as const;
+
+/** Keys the owner has not decided yet: `null` in the committed file (interviewer-agent 8.1). */
+const COMMITTED_NULL_KEYS: ReadonlySet<string> = new Set([
+  "runs.max_answer_chars",
+]);
 
 const INTEGER_KEYS: ReadonlySet<string> = new Set([
   "stages.max_attempts",
   "runs.max_active_per_creator",
   "runs.max_request_chars",
+  "runs.max_answer_chars",
 ]);
 
 function parse(text: string) {
@@ -74,6 +81,7 @@ function doc(overrides: Record<string, string> = {}): string {
     "runs:",
     `  max_active_per_creator: ${values["runs.max_active_per_creator"]}`,
     `  max_request_chars: ${values["runs.max_request_chars"]}`,
+    `  max_answer_chars: ${values["runs.max_answer_chars"]}`,
     "ui:",
     `  poll_interval_seconds: ${values["ui.poll_interval_seconds"]}`,
     "",
@@ -87,6 +95,7 @@ describe("committed pipeline-runtime.yaml", () => {
       Record<string, unknown>
     >;
     for (const key of ALL_KEYS) {
+      if (COMMITTED_NULL_KEYS.has(key)) continue;
       const [section, name] = key.split(".") as [string, string];
       const value = parsed[section]?.[name];
       expect(typeof value, key).toBe("number");
@@ -95,6 +104,13 @@ describe("committed pipeline-runtime.yaml", () => {
         expect(Number.isInteger(value), key).toBe(true);
       }
     }
+  });
+
+  it("parses with runs.max_answer_chars null (owner decision, interviewer-agent 8.1)", () => {
+    const parsed = parse(readCommittedConfigText("runtime")) as {
+      runs: { max_answer_chars?: unknown };
+    };
+    expect(parsed.runs.max_answer_chars ?? null).toBeNull();
   });
 
   it("is registered under the file name pipeline-runtime.yaml", () => {
@@ -157,6 +173,36 @@ describe("runtime schema", () => {
         }),
       ),
     ).not.toThrow();
+  });
+});
+
+describe("runs.max_answer_chars (interviewer-agent Requirements 8.1, 8.7)", () => {
+  const temp = useTempDirs();
+
+  it("get throws unset naming the key and the file on the committed file", () => {
+    const dir = temp.copyCommittedConfig();
+    const error = catchError(() =>
+      get("runtime", "runs.max_answer_chars", { configDir: dir }),
+    );
+    expect(error.reason).toBe("unset");
+    expect(error.key).toBe("runs.max_answer_chars");
+    expect(error.message).toContain("runs.max_answer_chars");
+    expect(error.message).toContain("pipeline-runtime.yaml");
+  });
+
+  it("accepts a TEST ONLY positive integer", () => {
+    const dir = temp.makeTempDir();
+    writeConfigText(dir, "runtime", doc({ "runs.max_answer_chars": "7" })); // TEST ONLY
+    expect(get("runtime", "runs.max_answer_chars", { configDir: dir })).toBe(7);
+  });
+
+  it("rejects zero, a negative number and a non-integer (TEST ONLY values)", () => {
+    for (const bad of ["0", "-3", "2.5"]) {
+      expect(
+        catchError(() => parse(doc({ "runs.max_answer_chars": bad }))).reason,
+        `max_answer_chars ${bad}`,
+      ).toBe("invalid_value");
+    }
   });
 });
 

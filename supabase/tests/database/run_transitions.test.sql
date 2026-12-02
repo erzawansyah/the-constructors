@@ -141,7 +141,7 @@ begin
     set local role authenticated;
     perform set_config('request.jwt.claims',
       '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}', true);
-    select public.answer_interrupt('00000000-0000-0000-0000-0000000000c2', '"continue"'::jsonb)
+    select public.answer_interrupt('00000000-0000-0000-0000-0000000000c2', '"continue"'::jsonb, 100)
       into v_ret;
     select status::text into v_status from public.pipeline_runs
       where id = '00000000-0000-0000-0000-0000000000c1';

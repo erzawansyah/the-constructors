@@ -67,6 +67,7 @@ export function createStageRunners(
         p_error_message: params.errorMessage,
         p_resume_state: params.resumeState,
         p_loop_reason: params.loopReason,
+        p_output: params.output,
       });
     },
 
@@ -78,6 +79,7 @@ export function createStageRunners(
         p_stage: params.stage,
         p_question: params.question,
         p_options: params.options === null ? null : [...params.options],
+        p_purpose: params.purpose,
         p_resume_state: params.resumeState,
       });
     },

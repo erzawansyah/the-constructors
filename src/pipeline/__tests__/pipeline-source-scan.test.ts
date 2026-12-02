@@ -34,10 +34,14 @@ import {
   findViolations,
   formatViolation,
 } from "../../agents/__tests__/import-graph";
+import { STAGE_REGISTRY } from "../registry";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
-function walk(dir: string, skip: (rel: string, isDir: boolean) => boolean): string[] {
+function walk(
+  dir: string,
+  skip: (rel: string, isDir: boolean) => boolean,
+): string[] {
   const out: string[] = [];
   if (!existsSync(dir)) return out;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -55,7 +59,10 @@ const isTestPath = (rel: string): boolean =>
 
 function loadSrc(): FileMap {
   const files = new Map<string, string>();
-  for (const rel of walk(join(ROOT, "src"), (r, d) => !d && !/\.(ts|tsx)$/.test(r))) {
+  for (const rel of walk(
+    join(ROOT, "src"),
+    (r, d) => !d && !/\.(ts|tsx)$/.test(r),
+  )) {
     files.set(rel, readFileSync(join(ROOT, rel), "utf8"));
   }
   return files;
@@ -75,15 +82,35 @@ const FORBIDDEN_EXACT: readonly string[] = [
 const R_CLIENT_PREFIX = "src/lib/r-service/";
 
 /** Forbidden set for a graph: exact names plus every R client file and SDK models subpath in it. */
-function forbiddenFor(files: FileMap, extra: readonly string[] = []): Set<string> {
+function forbiddenFor(
+  files: FileMap,
+  extra: readonly string[] = [],
+): Set<string> {
   const graph = buildGraph(files);
   const nodes = new Set<string>(graph.keys());
   for (const edges of graph.values()) for (const e of edges) nodes.add(e);
   const set = new Set<string>([...FORBIDDEN_EXACT, ...extra]);
   for (const n of nodes) {
-    if (n.startsWith(SDK_MODELS_PREFIX) || n.startsWith(R_CLIENT_PREFIX)) set.add(n);
+    if (n.startsWith(SDK_MODELS_PREFIX) || n.startsWith(R_CLIENT_PREFIX))
+      set.add(n);
   }
   return set;
+}
+
+/**
+ * Real stage modules (interviewer-agent Decision D11). Each may reach the agent
+ * helpers; the walk from the worker, orchestrator and stubs stops at them, and
+ * a second walk from each one checks the narrower forbidden set below.
+ */
+export const REAL_STAGE_MODULES: readonly string[] = [
+  "src/pipeline/stages/interviewer.ts",
+];
+
+/** Copy of the file map in which each real stage module has no imports (the walk stops there). */
+function withRealStagesAsLeaves(files: FileMap): FileMap {
+  const out = new Map(files);
+  for (const p of REAL_STAGE_MODULES) if (out.has(p)) out.set(p, "");
+  return out;
 }
 
 function pipelineStarts(files: FileMap): string[] {
@@ -97,7 +124,28 @@ function pipelineStarts(files: FileMap): string[] {
     .sort();
 }
 
-const STUB_TABLES = ["scales", "dropped_items", "agent_calls", "share_links"] as const;
+/** Forbidden for a real stage module: no `server-only`, admin client, server-only copy, surface error, R client. */
+function forbiddenForRealStage(files: FileMap): Set<string> {
+  const graph = buildGraph(files);
+  const set = new Set<string>([
+    "server-only",
+    "src/lib/supabase/admin.ts",
+    "src/lib/copy/copy.ts",
+    "src/lib/config/surface-config-error.ts",
+  ]);
+  for (const [node, edges] of graph) {
+    if (node.startsWith(R_CLIENT_PREFIX)) set.add(node);
+    for (const e of edges) if (e.startsWith(R_CLIENT_PREFIX)) set.add(e);
+  }
+  return set;
+}
+
+const STUB_TABLES = [
+  "scales",
+  "dropped_items",
+  "agent_calls",
+  "share_links",
+] as const;
 
 /** Quoted table names, `.from("<table>")`, or SQL write verbs followed by a table name. */
 export function findTableWrites(source: string): string[] {
@@ -110,7 +158,8 @@ export function findTableWrites(source: string): string[] {
   );
   source.split(/\r?\n/).forEach((line, i) => {
     if (/^\s*(\/\/|\*|\/\*)/.test(line)) return;
-    if (quoted.test(line) || sql.test(line)) hits.push(`line ${i + 1}: ${line.trim()}`);
+    if (quoted.test(line) || sql.test(line))
+      hits.push(`line ${i + 1}: ${line.trim()}`);
   });
   return hits;
 }
@@ -119,7 +168,9 @@ const TRANSITION_CAUSE = ["pipeline", "transition_cause"].join(".");
 
 function scanTransitionCause(files: ReadonlyMap<string, string>): string[] {
   return [...files]
-    .filter(([rel]) => !rel.startsWith("supabase/migrations/") && !isTestPath(rel))
+    .filter(
+      ([rel]) => !rel.startsWith("supabase/migrations/") && !isTestPath(rel),
+    )
     .filter(([, text]) => text.includes(TRANSITION_CAUSE))
     .map(([rel]) => rel)
     .sort();
@@ -133,28 +184,59 @@ describe("src/pipeline source scan: real tree", () => {
     expect(files.size).toBeGreaterThan(0);
     expect(starts).toContain("src/pipeline/worker.ts");
     expect(starts).toContain("src/pipeline/orchestrator.ts");
-    expect(starts.filter((p) => p.startsWith("src/pipeline/stages/")).length).toBeGreaterThanOrEqual(8);
+    expect(
+      starts.filter((p) => p.startsWith("src/pipeline/stages/")).length,
+    ).toBeGreaterThanOrEqual(8);
   });
 
   it("nothing reachable from worker, orchestrator or stages reaches a forbidden module (4.6, 4.7)", () => {
-    const violations = findViolations(files, starts, forbiddenFor(files));
+    // The walk stops at real stage modules; they get their own walk below.
+    // Their dynamic `import("../outcomes")` is an edge like any other and
+    // the walk tolerates the cycle through the registry.
+    const stubStarts = starts.filter((p) => !REAL_STAGE_MODULES.includes(p));
+    const violations = findViolations(
+      withRealStagesAsLeaves(files),
+      stubStarts,
+      forbiddenFor(files),
+    );
     expect(violations.map(formatViolation)).toEqual([]);
   });
 
   it("nothing reachable from worker, orchestrator or stages reaches surface-config-error.ts", () => {
     const violations = findViolations(
-      files,
-      starts,
+      withRealStagesAsLeaves(files),
+      starts.filter((p) => !REAL_STAGE_MODULES.includes(p)),
       new Set(["src/lib/config/surface-config-error.ts"]),
     );
     expect(violations.map(formatViolation)).toEqual([]);
   });
 
+  it("each real stage module exists and reaches no server-only, admin client, copy.ts, surface-config-error.ts or R client (D11)", () => {
+    for (const p of REAL_STAGE_MODULES) expect(files.has(p), p).toBe(true);
+    const violations = findViolations(
+      files,
+      REAL_STAGE_MODULES,
+      forbiddenForRealStage(files),
+    );
+    expect(violations.map(formatViolation)).toEqual([]);
+  });
+
+  it("REAL_STAGE_MODULES names exactly the registry stages whose isStub is false", () => {
+    const real = Object.values(STAGE_REGISTRY)
+      .filter((s) => !s.isStub)
+      .map((s) => `src/pipeline/stages/${s.name}.ts`)
+      .sort();
+    expect([...REAL_STAGE_MODULES].sort()).toEqual(real);
+  });
+
   it("no Stub_Stage module writes to scales, dropped_items, agent_calls or share_links (4.6)", () => {
     const stubFiles = [...files].filter(
-      ([p]) => p.startsWith("src/pipeline/stages/") && !isTestPath(p),
+      ([p]) =>
+        p.startsWith("src/pipeline/stages/") &&
+        !isTestPath(p) &&
+        !REAL_STAGE_MODULES.includes(p),
     );
-    expect(stubFiles.length).toBeGreaterThanOrEqual(8);
+    expect(stubFiles.length).toBeGreaterThanOrEqual(7);
     const violations = stubFiles.flatMap(([p, text]) =>
       findTableWrites(text).map((h) => `${p}: ${h}`),
     );
@@ -196,14 +278,22 @@ describe("src/pipeline client boundary (1.10, 15.4)", () => {
   });
 
   it('no "use client" module reaches traceability, claim, worker, admin or service-role', () => {
-    const violations = findViolations(files, findClientModules(files), PRIVILEGED);
+    const violations = findViolations(
+      files,
+      findClientModules(files),
+      PRIVILEGED,
+    );
     expect(violations.map(formatViolation)).toEqual([]);
   });
 
   it("pipeline-run.ts keeps its privileged imports on the server side", () => {
     const action = "src/app/actions/pipeline-run.ts";
     expect(files.has(action)).toBe(true);
-    const chain = findChain(buildGraph(files), action, new Set(["src/pipeline/worker.ts"]));
+    const chain = findChain(
+      buildGraph(files),
+      action,
+      new Set(["src/pipeline/worker.ts"]),
+    );
     expect(chain).toBeNull();
   });
 });
@@ -211,8 +301,14 @@ describe("src/pipeline client boundary (1.10, 15.4)", () => {
 describe("failure path on in-memory graphs with known violations", () => {
   const files: FileMap = new Map([
     ["src/pipeline/worker.ts", 'import "./helper";\n'],
-    ["src/pipeline/helper.ts", 'import { b } from "@/agents/models/factory";\n'],
-    ["src/agents/models/factory.ts", `import { M } from "${SDK_MODELS_PREFIX}zz";\nimport "server-only";\n`],
+    [
+      "src/pipeline/helper.ts",
+      'import { b } from "@/agents/models/factory";\n',
+    ],
+    [
+      "src/agents/models/factory.ts",
+      `import { M } from "${SDK_MODELS_PREFIX}zz";\nimport "server-only";\n`,
+    ],
     ["src/pipeline/orchestrator.ts", 'import "./clean";\n'],
     ["src/pipeline/clean.ts", "export const c = 1;\n"],
     ["src/pipeline/stages/s.ts", 'import "@/lib/r-service/client";\n'],
@@ -234,7 +330,9 @@ describe("failure path on in-memory graphs with known violations", () => {
     const forbidden = forbiddenFor(files);
     expect(forbidden.has(`${SDK_MODELS_PREFIX}zz`)).toBe(true);
     expect(
-      findViolations(files, ["src/pipeline/stages/s.ts"], forbidden).map(formatViolation),
+      findViolations(files, ["src/pipeline/stages/s.ts"], forbidden).map(
+        formatViolation,
+      ),
     ).toEqual(["src/pipeline/stages/s.ts -> src/lib/r-service/client.ts"]);
   });
 
@@ -247,14 +345,21 @@ describe("failure path on in-memory graphs with known violations", () => {
     ]) {
       expect(findTableWrites(line), line).not.toEqual([]);
     }
-    for (const line of ["// writes no scales", "const scaleCount = 1;", `from("stage_results")`]) {
+    for (const line of [
+      "// writes no scales",
+      "const scaleCount = 1;",
+      `from("stage_results")`,
+    ]) {
       expect(findTableWrites(line), line).toEqual([]);
     }
   });
 
   it("transition-cause scan flags a file outside migrations only", () => {
     const sample = new Map<string, string>([
-      ["supabase/migrations/20260101_x.sql", `select set_config('${TRANSITION_CAUSE}', 'x', true);`],
+      [
+        "supabase/migrations/20260101_x.sql",
+        `select set_config('${TRANSITION_CAUSE}', 'x', true);`,
+      ],
       ["src/pipeline/bad.ts", `const k = "${TRANSITION_CAUSE}";`],
       ["src/pipeline/__tests__/ok.test.ts", `"${TRANSITION_CAUSE}"`],
     ]);
@@ -266,7 +371,13 @@ describe("failure path on in-memory graphs with known violations", () => {
       ["src/app/w.tsx", '"use client";\nimport "@/pipeline/claim";\n'],
       ["src/pipeline/claim.ts", "export const c = 1;\n"],
     ]);
-    const v = findViolations(g, findClientModules(g), new Set(["src/pipeline/claim.ts"]));
-    expect(v.map(formatViolation)).toEqual(["src/app/w.tsx -> src/pipeline/claim.ts"]);
+    const v = findViolations(
+      g,
+      findClientModules(g),
+      new Set(["src/pipeline/claim.ts"]),
+    );
+    expect(v.map(formatViolation)).toEqual([
+      "src/app/w.tsx -> src/pipeline/claim.ts",
+    ]);
   });
 });

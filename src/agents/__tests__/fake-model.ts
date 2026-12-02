@@ -69,13 +69,18 @@ export interface FakeModelOptions {
 
 /** Step builders, so tests read as a script. */
 export const step = {
-  tool: (input: unknown, extra: Omit<ToolStep, "kind" | "input"> = {}): ToolStep => ({
+  tool: (
+    input: unknown,
+    extra: Omit<ToolStep, "kind" | "input"> = {},
+  ): ToolStep => ({
     kind: "tool",
     input,
     ...extra,
   }),
   text: (text: string, usage?: Usage): TextStep =>
-    usage === undefined ? { kind: "text", text } : { kind: "text", text, usage },
+    usage === undefined
+      ? { kind: "text", text }
+      : { kind: "text", text, usage },
   error: (error: Error): ErrorStep => ({ kind: "error", error }),
   hang: (): HangStep => ({ kind: "hang" }),
 };
@@ -90,7 +95,9 @@ export class FakeModel extends Model<BaseModelConfig> {
     super();
     this.steps = steps;
     this.repeatLast = options.repeatLast === true;
-    this.config = { modelId: options.modelId === undefined ? FAKE_MODEL_ID : options.modelId };
+    this.config = {
+      modelId: options.modelId === undefined ? FAKE_MODEL_ID : options.modelId,
+    };
   }
 
   updateConfig(modelConfig: BaseModelConfig): void {
@@ -177,12 +184,20 @@ function* toolEvents(
   options: StreamOptions,
   index: number,
 ): Generator<ModelStreamEvent> {
-  const name = scripted.toolName === undefined ? toolNameFrom(options) : scripted.toolName;
-  const rawInput = scripted.rawInput === undefined ? JSON.stringify(scripted.input) : scripted.rawInput;
+  const name =
+    scripted.toolName === undefined ? toolNameFrom(options) : scripted.toolName;
+  const rawInput =
+    scripted.rawInput === undefined
+      ? JSON.stringify(scripted.input)
+      : scripted.rawInput;
   yield { type: "modelMessageStartEvent", role: "assistant" };
   yield {
     type: "modelContentBlockStartEvent",
-    start: { type: "toolUseStart", name, toolUseId: `test-only-tool-use-${index + 1}` },
+    start: {
+      type: "toolUseStart",
+      name,
+      toolUseId: `test-only-tool-use-${index + 1}`,
+    },
   };
   yield {
     type: "modelContentBlockDeltaEvent",
@@ -206,7 +221,8 @@ function toolNameFrom(options: StreamOptions): string {
   const choice = options.toolChoice;
   if (choice !== undefined && "tool" in choice) return choice.tool.name;
   const specs = options.toolSpecs;
-  if (specs !== undefined && specs.length === 1 && specs[0] !== undefined) return specs[0].name;
+  if (specs !== undefined && specs.length === 1 && specs[0] !== undefined)
+    return specs[0].name;
   throw new Error(
     "FakeModel tool step needs a forced toolChoice or exactly one tool spec, or an explicit toolName",
   );

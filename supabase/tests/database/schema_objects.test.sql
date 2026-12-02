@@ -32,7 +32,7 @@ select columns_are('public', v.t, v.c, 'columns of public.' || v.t)
     ('dropped_items', array['id','run_id','item_ref','stage','reason','metric_values',
       'threshold_value','config_hash','created_at']),
     ('interrupts', array['id','run_id','stage','target_role','question','options','answer',
-      'created_at','answered_at']),
+      'created_at','answered_at','purpose']),
     ('item_edits', array['id','scale_id','run_id','item_id','edit_type','previous_text',
       'new_text','created_at']),
     ('sim_personas', array['id','run_id','latent_params','sampling_seed','created_at']),

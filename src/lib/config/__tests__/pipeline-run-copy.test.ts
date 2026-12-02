@@ -51,6 +51,9 @@ const DRAFTED_PIPELINE_RUN: Readonly<Record<string, string>> = {
 const OWNER_WORDING_KEYS = [
   "stub_run_notice",
   "early_end_existing_scale",
+  // interviewer-agent Owner_Wording keys, null until the owner writes them
+  "answer_refused_too_long",
+  "failed_interview_incomplete",
 ] as const;
 
 const DRAFTED_STAGE_NAMES: Readonly<Record<string, string>> = {
@@ -119,6 +122,13 @@ describe("pipeline_run copy keys", () => {
     expect(committed().pipeline_run.early_end_existing_scale).toBeNull();
   });
 
+  it.each(["answer_refused_too_long", "failed_interview_incomplete"])(
+    "%s is null (Owner_Wording)",
+    (key) => {
+      expect(committed().pipeline_run[key]).toBeNull();
+    },
+  );
+
   it("holds exactly the drafted keys and the two Owner_Wording keys", () => {
     expect(Object.keys(committed().pipeline_run).sort()).toEqual(
       [...Object.keys(DRAFTED_PIPELINE_RUN), ...OWNER_WORDING_KEYS].sort(),
@@ -151,6 +161,28 @@ describe("copy schema for the new sections", () => {
     expect(error.message).toContain(`pipeline_run.${key}`);
   });
 
+  it("rejects answer_refused_too_long wording without {limit}, naming the key (TEST ONLY wording)", () => {
+    const error = catchError(() =>
+      parseCopy(
+        mutate(
+          "  answer_refused_too_long: null",
+          '  answer_refused_too_long: "TEST ONLY wording without the placeholder"',
+        ),
+      ),
+    );
+    expect(error.message).toContain("pipeline_run.answer_refused_too_long");
+  });
+
+  it("accepts answer_refused_too_long wording with {limit} (TEST ONLY wording)", () => {
+    const doc = parseCopy(
+      mutate(
+        "  answer_refused_too_long: null",
+        '  answer_refused_too_long: "TEST ONLY limit {limit}"',
+      ),
+    );
+    expect(doc.pipeline_run.answer_refused_too_long).toBe("TEST ONLY limit {limit}");
+  });
+
   it("rejects an unknown key in pipeline_run", () => {
     const error = catchError(() =>
       parseCopy(
@@ -173,5 +205,73 @@ describe("copy schema for the new sections", () => {
 describe("labels section is unchanged", () => {
   it("has the same keys and values as before task 2.1", () => {
     expect(committed().labels).toEqual(LABELS_BEFORE_2_1);
+  });
+});
+
+describe("interviewer-agent copy keys (Requirements 6.5, 6.6, 6.8, 6.12, 6.13)", () => {
+  const committedAny = () =>
+    parseConfigText("copy", readCommittedConfigText("copy"), COPY_PATH) as {
+      interview: Record<string, unknown>;
+      clinical_warning: {
+        scientist: Record<string, unknown>;
+        business: Record<string, unknown>;
+      };
+    };
+
+  it("interview.revise_request_question is null (Owner_Wording)", () => {
+    expect(committedAny().interview.revise_request_question).toBeNull();
+  });
+
+  it("clinical_warning wording is null in the committed file (Owner_Wording)", () => {
+    const doc = committedAny();
+    expect(doc.clinical_warning.scientist.body).toBeNull();
+    expect(doc.clinical_warning.business.redirect_message).toBeNull();
+  });
+
+  it("rejects scientist body wording without {construct_name}, naming the key (TEST ONLY wording)", () => {
+    const error = catchError(() =>
+      parseCopy(
+        mutate(
+          "    body: null # open question",
+          '    body: "TEST ONLY wording without the placeholder" # open question',
+        ),
+      ),
+    );
+    expect(error.message).toContain("clinical_warning.scientist.body");
+  });
+
+  it.each([
+    ["TEST ONLY {construct_name} only"],
+    ["TEST ONLY {alternative_construct} only"],
+  ])("rejects business redirect wording missing a placeholder: %s", (wording) => {
+    const error = catchError(() =>
+      parseCopy(
+        mutate(
+          "    redirect_message: null",
+          `    redirect_message: "${wording}"`,
+        ),
+      ),
+    );
+    expect(error.message).toContain("clinical_warning.business.redirect_message");
+  });
+
+  it("accepts wording that holds every required placeholder (TEST ONLY wording)", () => {
+    const text = mutate(
+      "    redirect_message: null",
+      '    redirect_message: "TEST ONLY {construct_name} {alternative_construct}"',
+    ).replace(
+      "    body: null # open question",
+      '    body: "TEST ONLY {construct_name}" # open question',
+    );
+    const doc = parseConfigText("copy", text, COPY_PATH) as {
+      clinical_warning: {
+        scientist: { body: string };
+        business: { redirect_message: string };
+      };
+    };
+    expect(doc.clinical_warning.scientist.body).toBe("TEST ONLY {construct_name}");
+    expect(doc.clinical_warning.business.redirect_message).toBe(
+      "TEST ONLY {construct_name} {alternative_construct}",
+    );
   });
 });

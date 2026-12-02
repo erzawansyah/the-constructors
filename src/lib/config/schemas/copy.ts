@@ -16,7 +16,7 @@
  * (Requirement 8.4).
  */
 import { z } from "zod";
-import { emptyToNull } from "./fields";
+import { emptyToNull, openTemplate } from "./fields";
 
 const PLACEHOLDER_PATTERN = /^\{[a-z_]+\}$/;
 
@@ -64,13 +64,16 @@ export const copySchema = z.strictObject({
   clinical_warning: z.strictObject({
     scientist: z.strictObject({
       title: text(),
-      body: openText(),
+      body: openTemplate("{construct_name}"),
       proceed_button: text(),
       cancel_button: text(),
       placeholders: placeholderList(),
     }),
     business: z.strictObject({
-      redirect_message: openText(),
+      redirect_message: openTemplate(
+        "{construct_name}",
+        "{alternative_construct}",
+      ),
       accept_button: text(),
       revise_button: text(),
       placeholders: placeholderList(),
@@ -192,9 +195,11 @@ export const copySchema = z.strictObject({
     cancel_refused: text(),
     answer_refused_invalid_option: text(),
     answer_refused_not_awaiting: text(),
+    answer_refused_too_long: openTemplate("{limit}"),
     answer_error: text(),
     failed_generic: text(),
     failed_stale: text(),
+    failed_interview_incomplete: openText(),
     failed_attempts: template("{stage}"),
     failed_config: template("{key}"),
     status_queued: text(),
@@ -207,6 +212,9 @@ export const copySchema = z.strictObject({
     stub_question_option_continue: text(),
     stub_run_notice: openText(),
     early_end_existing_scale: openText(),
+  }),
+  interview: z.strictObject({
+    revise_request_question: openText(),
   }),
   run_page: z.strictObject({
     heading: text(),

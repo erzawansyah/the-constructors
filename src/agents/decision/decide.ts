@@ -25,8 +25,10 @@ import { runFallback } from "./fallback";
 import {
   RecordingModel,
   isForcedToolChoiceRejection,
+  isProviderRejection,
   type StreamObservation,
 } from "./observe";
+import { isRejectedPair, rememberRejectedPair } from "./rejected-pairs";
 
 export type DecisionPrompt =
   | RenderedPrompt
@@ -181,6 +183,59 @@ export async function decide(args: {
     }
   };
 
+  // Fallback_Path: shared by the skip, Provider_Rejection and no-tool-call branches.
+  const runFallbackPath = async (
+    primaryUsage: Usage3 | null,
+    messageOnSuccess: string,
+  ): Promise<DecisionResult> => {
+    try {
+      const fallback = await runFallback({
+        built,
+        systemPrompt: prompt.text,
+        input,
+        criterion,
+        ...(config === undefined ? {} : { config }),
+      });
+      const trace = buildRecord({
+        answer: fallback.answer,
+        fallbackUsed: true,
+        errorMessage: messageOnSuccess,
+        primary: primaryUsage,
+        fallback: toUsage3(fallback.usage),
+      });
+      await write(trace, { kind: "answer", answer: fallback.answer });
+      return { answer: fallback.answer, trace, fallbackUsed: true };
+    } catch (fallbackError) {
+      if (fallbackError instanceof TraceWriteError) throw fallbackError;
+      const trace = buildRecord({
+        answer: null,
+        fallbackUsed: true,
+        errorMessage: messageOf(fallbackError),
+        primary: primaryUsage,
+        fallback: null,
+      });
+      // A ConfigError (missing owner decision) is rethrown unchanged.
+      const thrown =
+        fallbackError instanceof ConfigError
+          ? fallbackError
+          : new DecisionFallbackError(
+              built.target,
+              criterion.key,
+              fallbackError,
+            );
+      await write(trace, { kind: "error", error: thrown });
+      throw thrown;
+    }
+  };
+
+  // Skip (requirement 1.8): the pair rejected the forced tool choice earlier.
+  if (isRejectedPair(built.vendor, built.modelId)) {
+    return runFallbackPath(
+      null,
+      `Forced tool choice skipped: vendor '${built.vendor}' and model '${built.modelId}' rejected it earlier in this process.`,
+    );
+  }
+
   // Step 2.
   const recording = new RecordingModel(built.model);
   const decisionModel = new LLMDecisionModel({
@@ -222,8 +277,13 @@ export async function decide(args: {
   const observation: StreamObservation = recording.observation;
   const primaryUsage = toUsage3(observation.usage);
 
-  // Step 6: any other error is recorded and rethrown unchanged.
-  if (!isForcedToolChoiceRejection(primaryError, observation)) {
+  // Classify the primary failure (requirement 1.12).
+  const noToolCall = isForcedToolChoiceRejection(primaryError, observation);
+  const providerRejection =
+    !noToolCall && isProviderRejection(primaryError, observation);
+
+  // Any other error is recorded and rethrown unchanged.
+  if (!noToolCall && !providerRejection) {
     const trace = buildRecord({
       answer: null,
       fallbackUsed: false,
@@ -235,40 +295,18 @@ export async function decide(args: {
     throw primaryError;
   }
 
-  // Step 5: classified Forced_Tool_Choice_Rejection.
-  try {
-    const fallback = await runFallback({
-      built,
-      systemPrompt: prompt.text,
-      input,
-      criterion,
-      ...(config === undefined ? {} : { config }),
-    });
-    const names = observation.toolUseNames.join(", ");
-    const trace = buildRecord({
-      answer: fallback.answer,
-      fallbackUsed: true,
-      errorMessage: `Forced tool choice not honored (stopReason=${observation.stopReason}, tool calls=[${names}]): ${messageOf(primaryError)}`,
-      primary: primaryUsage,
-      fallback: toUsage3(fallback.usage),
-    });
-    await write(trace, { kind: "answer", answer: fallback.answer });
-    return { answer: fallback.answer, trace, fallbackUsed: true };
-  } catch (fallbackError) {
-    if (fallbackError instanceof TraceWriteError) throw fallbackError;
-    const trace = buildRecord({
-      answer: null,
-      fallbackUsed: true,
-      errorMessage: messageOf(fallbackError),
-      primary: primaryUsage,
-      fallback: null,
-    });
-    // A ConfigError (missing owner decision) is rethrown unchanged.
-    const thrown =
-      fallbackError instanceof ConfigError
-        ? fallbackError
-        : new DecisionFallbackError(built.target, criterion.key, fallbackError);
-    await write(trace, { kind: "error", error: thrown });
-    throw thrown;
+  if (providerRejection) {
+    // Remember before the fallback so the pair stays remembered if it fails.
+    rememberRejectedPair(built.vendor, built.modelId);
+    return runFallbackPath(
+      primaryUsage,
+      `Forced tool choice rejected by the provider (status 400): ${messageOf(primaryError)}`,
+    );
   }
+
+  const names = observation.toolUseNames.join(", ");
+  return runFallbackPath(
+    primaryUsage,
+    `Forced tool choice not honored (stopReason=${observation.stopReason}, tool calls=[${names}]): ${messageOf(primaryError)}`,
+  );
 }

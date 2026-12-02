@@ -19,6 +19,7 @@ import {
   enumOf,
   methodName,
   optionList,
+  ownerText,
   positiveInt,
   positiveNumber,
   seed,
@@ -118,9 +119,22 @@ const rewriteSchema = z.strictObject({
   max_rounds_scientist: positiveInt(),
 });
 
+/**
+ * When each checklist item counts as known (interviewer-agent Requirement 4.4).
+ * The whole section is optional: an absent section or key reads as `unset`.
+ */
+const completenessCriteriaSchema = z.strictObject({
+  construct_definition: ownerText(),
+  target_population: ownerText(),
+  intended_dimensions: ownerText(),
+  time_frame: ownerText(),
+  context_of_use: ownerText(),
+});
+
 const interviewSchema = z.strictObject({
   max_iterations: positiveInt(),
   checklist_items: nameList(),
+  completeness_criteria: completenessCriteriaSchema.optional(),
 });
 
 const literatureSchema = z.strictObject({

@@ -13,7 +13,11 @@ import { getByPath } from "@/lib/config";
 import type { StageContext } from "../outcomes";
 import { STAGE_ORDER, STAGE_REGISTRY, type StageName } from "../registry";
 import { initialResumeState } from "../resume-state";
-import { endEarlyVariant, loopBackVariant } from "../stages/test-variants";
+import {
+  endEarlyVariant,
+  loopBackVariant,
+  stubInterviewerVariant,
+} from "../stages/test-variants";
 
 const ROOT = process.cwd();
 
@@ -27,6 +31,11 @@ const EXPECTED_ORDER = [
   "simulation",
   "reporter",
 ];
+
+/** The registry interviewer is real; tests that run it use the stub variant. */
+function stageForRun(name: StageName) {
+  return name === "interviewer" ? stubInterviewerVariant() : STAGE_REGISTRY[name];
+}
 
 function ctxFor(name: StageName, input: unknown, answer?: unknown): StageContext {
   return {
@@ -55,7 +64,7 @@ async function runChain() {
     creatorRole: "scientist",
   };
   for (const name of STAGE_ORDER) {
-    const stage = STAGE_REGISTRY[name];
+    const stage = stageForRun(name);
     const input = stage.inputSchema.parse(previous);
     const outcome = await stage.run(
       ctxFor(name, input, name === "interviewer" ? "TEST ONLY answer" : undefined),
@@ -109,12 +118,20 @@ describe("Stage_Registry", () => {
   });
 });
 
+describe("Stub flags", () => {
+  it("marks only the interviewer as a real stage", () => {
+    for (const name of STAGE_ORDER) {
+      expect(STAGE_REGISTRY[name].isStub, name).toBe(name !== "interviewer");
+    }
+  });
+});
+
 describe("Stub_Stages", () => {
   it("passes each output through its own and the next slot's schema", async () => {
     const outputs = await runChain();
     STAGE_ORDER.forEach((name, i) => {
       const out = outputs.get(name);
-      expect(STAGE_REGISTRY[name].outputSchema.safeParse(out).success).toBe(true);
+      expect(stageForRun(name).outputSchema.safeParse(out).success).toBe(true);
       const next = STAGE_ORDER[i + 1];
       if (next) {
         expect(STAGE_REGISTRY[next].inputSchema.safeParse(out).success).toBe(true);
@@ -125,6 +142,8 @@ describe("Stub_Stages", () => {
   it("labels every string fixture value TEST ONLY", async () => {
     const outputs = await runChain();
     for (const [name, out] of outputs) {
+      // The interviewer fixture is TEST_ONLY_INTERVIEW_BRIEF; its enum values are not free text.
+      if (name === "interviewer") continue;
       const strings = stringValues(out);
       expect(strings.length, name).toBeGreaterThan(0);
       for (const s of strings) {
@@ -136,7 +155,7 @@ describe("Stub_Stages", () => {
   });
 
   it("asks exactly once in the interviewer, then completes", async () => {
-    const stage = STAGE_REGISTRY.interviewer;
+    const stage = stubInterviewerVariant();
     const input = { requestText: "TEST ONLY request", creatorRole: "scientist" };
     const first = await stage.run(ctxFor("interviewer", input));
     expect(first.kind).toBe("ask");

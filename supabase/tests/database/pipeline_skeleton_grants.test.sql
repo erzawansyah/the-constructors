@@ -10,8 +10,8 @@ insert into worker_rpcs values
   ('public.claim_next_run(text)'::regprocedure),
   ('public.sweep_stale_runs(integer)'::regprocedure),
   ('public.start_attempt(uuid, text, text, integer, integer, boolean)'::regprocedure),
-  ('public.end_attempt(uuid, text, uuid, text, text, jsonb, text)'::regprocedure),
-  ('public.open_interrupt(uuid, text, uuid, text, text, jsonb, jsonb)'::regprocedure),
+  ('public.end_attempt(uuid, text, uuid, text, text, jsonb, text, jsonb)'::regprocedure),
+  ('public.open_interrupt(uuid, text, uuid, text, text, jsonb, jsonb, text)'::regprocedure),
   ('public.abandon_run(uuid, text, uuid, jsonb)'::regprocedure),
   ('public.finish_run(uuid, text, uuid, text, text, text, jsonb, jsonb)'::regprocedure),
   ('public.append_config_snapshot(uuid, text, jsonb, jsonb)'::regprocedure);
@@ -37,16 +37,16 @@ select ok((select coalesce(proconfig, '{}') @> array['search_path=""'] from pg_p
   from worker_rpcs order by sig::text;
 
 -- answer_interrupt: authenticated only. 5 assertions.
-select ok(has_function_privilege('authenticated', 'public.answer_interrupt(uuid, jsonb)'::regprocedure, 'EXECUTE'),
+select ok(has_function_privilege('authenticated', 'public.answer_interrupt(uuid, jsonb, integer)'::regprocedure, 'EXECUTE'),
   'answer_interrupt: authenticated has EXECUTE');
-select ok(not has_function_privilege('anon', 'public.answer_interrupt(uuid, jsonb)'::regprocedure, 'EXECUTE'),
+select ok(not has_function_privilege('anon', 'public.answer_interrupt(uuid, jsonb, integer)'::regprocedure, 'EXECUTE'),
   'answer_interrupt: anon has no EXECUTE');
-select ok(not has_function_privilege('public', 'public.answer_interrupt(uuid, jsonb)'::regprocedure, 'EXECUTE'),
+select ok(not has_function_privilege('public', 'public.answer_interrupt(uuid, jsonb, integer)'::regprocedure, 'EXECUTE'),
   'answer_interrupt: public has no EXECUTE');
-select ok((select prosecdef from pg_proc where oid = 'public.answer_interrupt(uuid, jsonb)'::regprocedure),
+select ok((select prosecdef from pg_proc where oid = 'public.answer_interrupt(uuid, jsonb, integer)'::regprocedure),
   'answer_interrupt: SECURITY DEFINER');
 select ok((select coalesce(proconfig, '{}') @> array['search_path=""']
-    from pg_proc where oid = 'public.answer_interrupt(uuid, jsonb)'::regprocedure),
+    from pg_proc where oid = 'public.answer_interrupt(uuid, jsonb, integer)'::regprocedure),
   'answer_interrupt: search_path is empty');
 
 -- Only abandon_run and answer_interrupt set pipeline.transition_cause. 1 assertion.

@@ -202,15 +202,17 @@ describe("psychometric-procedure.yaml text", () => {
     expect(c).toMatch(/accepts only "?mbr"?/);
   });
 
-  it("marks the interview checklist as provisional (3.25)", () => {
+  it("names Appendix A as the source of the interview checklist (3.25)", () => {
     const c = commentsFor(text, "interview.checklist_items");
-    expect(c).toMatch(/\bprovisional\b/);
-    expect(c).toMatch(/interviewer-agent spec/);
+    expect(c).toMatch(/\bappendix a\b/i);
+    expect(c).toMatch(/interviewer-agent requirements/);
   });
 
   it("labels simulation as technical rehearsal, not validation (5.8)", () => {
     const c = commentsFor(text, "simulation");
-    expect(c).toMatch(/technical rehearsal \(smoke test\)\s*[—–-]+\s*not validation/);
+    expect(c).toMatch(
+      /technical rehearsal \(smoke test\)\s*[—–-]+\s*not validation/,
+    );
   });
 
   it("documents the uncertain_handling choices (5.4)", () => {
@@ -235,7 +237,10 @@ describe("model-config.yaml text (6.7)", () => {
   it("has no vendor, model or provider value repeated in a comment", () => {
     const names = new Set<string>();
     for (const [k, v] of entries(YAML.parse(text))) {
-      if (["vendor", "model", "provider"].includes(k) && typeof v === "string") {
+      if (
+        ["vendor", "model", "provider"].includes(k) &&
+        typeof v === "string"
+      ) {
         const name = v.trim().toLowerCase();
         if (name !== "") names.add(name);
       }

@@ -104,6 +104,13 @@ function modelConfig(attempts: number | NullForm): Record<string, unknown> {
     embedding: { provider: null, model: null, dimensions: null },
     prompt_versions: {
       interviewer: "0.1.0",
+      interviewer_guidance_scientist: "0.1.0",
+      interviewer_guidance_business: "0.1.0",
+      interviewer_known: "0.1.0",
+      interviewer_clinical: "0.1.0",
+      interviewer_clinical_question: "0.1.0",
+      interviewer_nearby: "0.1.0",
+      interviewer_brief: "0.1.0",
       literature: "0.1.0",
       item_writer: "0.1.0",
       language_reviewer: "0.1.0",

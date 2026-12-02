@@ -151,7 +151,12 @@ export interface TestRuntimeConfig {
     shutdown_grace_seconds: number;
   };
   stages: { max_attempts: number; attempt_timeout_seconds: number };
-  runs: { max_active_per_creator: number; max_request_chars: number };
+  runs: {
+    max_active_per_creator: number;
+    max_request_chars: number;
+    max_answer_chars: number;
+  };
+  ui: { poll_interval_seconds: number };
 }
 
 export interface TempConfigDir {

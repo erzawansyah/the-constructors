@@ -34,6 +34,7 @@ import { UNCERTAIN_VALUE, type Criterion } from "../decision/criterion";
 import { buildFallbackSchema } from "../decision/fallback";
 import {
   isForcedToolChoiceRejection,
+  isProviderRejection,
   type StreamObservation,
 } from "../decision/observe";
 import { ModelTimeoutError } from "../models/bounded-model";
@@ -46,6 +47,12 @@ const PARAMS = { seed: SEED, numRuns: NUM_RUNS } as const;
 describe("agent-foundation decision helper properties", () => {
   // Feature: agent-foundation, Property 9: Forced_Tool_Choice_Rejection is recognised by class and shape only
   // **Validates: Requirements 5.11, 5.12, 6.1**
+  // Superseded in part by interviewer-agent Requirement 1 (see Property 1
+  // below): a ModelError is still never a Forced_Tool_Choice_Rejection (the
+  // reply-completed shape), but a ModelError whose cause chain carries status
+  // 400 on an incomplete forced-tool stream is a Provider_Rejection, which
+  // also runs the Fallback_Path. The clauses below cover the first classifier
+  // only; the two classifiers are disjoint.
   describe("Property 9: Forced_Tool_Choice_Rejection is recognised by class and shape only", () => {
     const STOP_REASONS: readonly StopReason[] = [
       "endTurn",
@@ -318,6 +325,215 @@ describe("agent-foundation decision helper properties", () => {
           }
         }),
         PARAMS,
+      );
+    });
+  });
+
+  // Feature: interviewer-agent, Property 1: Provider_Rejection is recognised by structure only
+  // **Validates: Requirements 1.2, 1.3, 1.4, 1.12**
+  // fast-check names used: fc.record, fc.array, fc.oneof, fc.constant,
+  // fc.constantFrom, fc.option, fc.integer, fc.double, fc.string, fc.boolean,
+  // fc.assert, fc.property (verified against the installed fast-check API).
+  describe("Property 1: Provider_Rejection is recognised by structure only", () => {
+    const toolName = fc.constantFrom("tool_a", "tool_b", "tool_c"); // TEST ONLY
+    const STOPS: readonly StopReason[] = ["endTurn", "toolUse", "maxTokens"];
+
+    const observation: fc.Arbitrary<StreamObservation> = fc.record({
+      forcedToolName: fc.option(toolName, { nil: null }),
+      toolUseNames: fc.array(toolName, { maxLength: 2 }),
+      stopReason: fc.option(fc.constantFrom(...STOPS), { nil: null }),
+      usage: fc.constant(null),
+      completed: fc.boolean(),
+    });
+
+    // Status field values: 400 often, other numbers, and non-numbers.
+    const statusValue: fc.Arbitrary<unknown> = fc.oneof(
+      { weight: 3, arbitrary: fc.constant(400) },
+      fc.integer({ min: 100, max: 599 }),
+      fc.constant(Number.NaN),
+      fc.constant("400"),
+      fc.constant(null),
+      fc.constant(undefined),
+    );
+
+    type Kind =
+      | "plain"
+      | "error"
+      | "model"
+      | "timeout"
+      | "maxTokens"
+      | "inherited";
+    interface NodeSpec {
+      kind: Kind;
+      status: unknown;
+      hasStatus: boolean;
+    }
+    const nodeSpec: fc.Arbitrary<NodeSpec> = fc.record({
+      kind: fc.constantFrom<Kind>(
+        "plain",
+        "error",
+        "model",
+        "timeout",
+        "maxTokens",
+        "inherited",
+      ),
+      status: statusValue,
+      hasStatus: fc.boolean(),
+    });
+
+    function makeNode(spec: NodeSpec, message: string): object {
+      let node: object;
+      switch (spec.kind) {
+        case "plain":
+          node = { message };
+          break;
+        case "error":
+          node = new Error(message);
+          break;
+        case "model":
+          node = new ModelError(message);
+          break;
+        case "timeout":
+          node = new ModelTimeoutError(
+            { kind: "stage", stage: "interviewer" },
+            message,
+            1,
+          );
+          break;
+        case "maxTokens":
+          node = new MaxTokensError(
+            message,
+            new Message({ role: "assistant", content: [] }),
+          );
+          break;
+        case "inherited": {
+          const proto = spec.hasStatus ? { status: spec.status } : {};
+          node = Object.create(proto, {
+            message: { value: message, enumerable: true },
+          }) as object;
+          return node;
+        }
+      }
+      if (spec.hasStatus) {
+        Object.defineProperty(node, "status", {
+          value: spec.status,
+          enumerable: true,
+          configurable: true,
+          writable: true,
+        });
+      }
+      return node;
+    }
+
+    interface ErrorSpec {
+      nodes: NodeSpec[];
+      cyclic: boolean;
+      root: unknown; // used when nodes is empty
+    }
+    const errorSpec: fc.Arbitrary<ErrorSpec> = fc.record({
+      nodes: fc.array(nodeSpec, { maxLength: 5 }),
+      cyclic: fc.boolean(),
+      root: fc.constantFrom<unknown>("text", 42, null, undefined),
+    });
+
+    function build(spec: ErrorSpec, message: string): unknown {
+      if (spec.nodes.length === 0) return spec.root;
+      const built = spec.nodes.map((n, i) => makeNode(n, `${message}${i}`));
+      built.forEach((node, i) => {
+        const next = built[i + 1] ?? (spec.cyclic ? built[0] : undefined);
+        if (next !== undefined) {
+          Object.defineProperty(node, "cause", {
+            value: next,
+            enumerable: true,
+            configurable: true,
+            writable: true,
+          });
+        }
+      });
+      return built[0];
+    }
+
+    function expected(spec: ErrorSpec, obs: StreamObservation): boolean {
+      const has400 = spec.nodes.some((n) => n.hasStatus && n.status === 400);
+      return (
+        obs.forcedToolName !== null &&
+        !obs.completed &&
+        obs.stopReason === null &&
+        obs.toolUseNames.length === 0 &&
+        has400
+      );
+    }
+
+    it("is true exactly when the structural condition holds", () => {
+      fc.assert(
+        fc.property(errorSpec, fc.string(), observation, (spec, msg, obs) => {
+          expect(isProviderRejection(build(spec, msg), obs)).toBe(
+            expected(spec, obs),
+          );
+        }),
+        { ...PARAMS, verbose: true },
+      );
+    });
+
+    it("is true for every qualifying observation with a 400 anywhere in the chain", () => {
+      fc.assert(
+        fc.property(
+          fc.array(nodeSpec, { maxLength: 3 }),
+          fc.array(nodeSpec, { maxLength: 3 }),
+          fc.boolean(),
+          fc.string(),
+          toolName,
+          (before, after, cyclic, msg, forced) => {
+            const spec: ErrorSpec = {
+              nodes: [
+                ...before,
+                { kind: "error", status: 400, hasStatus: true },
+                ...after,
+              ],
+              cyclic,
+              root: null,
+            };
+            const obs: StreamObservation = {
+              forcedToolName: forced,
+              toolUseNames: [],
+              stopReason: null,
+              usage: null,
+              completed: false,
+            };
+            expect(isProviderRejection(build(spec, msg), obs)).toBe(true);
+          },
+        ),
+        { ...PARAMS, verbose: true },
+      );
+    });
+
+    it("does not change when every message text changes", () => {
+      fc.assert(
+        fc.property(
+          errorSpec,
+          fc.string(),
+          fc.string(),
+          observation,
+          (spec, a, b, obs) => {
+            expect(isProviderRejection(build(spec, a), obs)).toBe(
+              isProviderRejection(build(spec, b), obs),
+            );
+          },
+        ),
+        { ...PARAMS, verbose: true },
+      );
+    });
+
+    it("is never true together with isForcedToolChoiceRejection", () => {
+      fc.assert(
+        fc.property(errorSpec, fc.string(), observation, (spec, msg, obs) => {
+          const error = build(spec, msg);
+          expect(
+            isProviderRejection(error, obs) &&
+              isForcedToolChoiceRejection(error, obs),
+          ).toBe(false);
+        }),
+        { ...PARAMS, verbose: true },
       );
     });
   });

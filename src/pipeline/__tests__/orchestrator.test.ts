@@ -30,6 +30,7 @@ import {
   type StartAttemptParams,
   type WriteResult,
 } from "../orchestrator";
+import { NonRetryableStageFailure } from "../outcomes";
 import type {
   EarlyEndOutcome,
   StageContext,
@@ -613,6 +614,104 @@ describe("resume after an ask", () => {
     expect(rec.starts[0]).toMatchObject({ stage: "interviewer", attempt: 2 });
     expect(rec.starts.map((s) => s.stage)).toEqual([...STAGE_ORDER]);
     expect(rec.finishes[0].status).toBe("succeeded");
+  });
+});
+
+describe("purpose, stageResultId, output and non-retryable failure", () => {
+  it("passes the ask purpose to openInterrupt, and null when absent", async () => {
+    installFakes({
+      interviewer: async () => ({
+        kind: "ask",
+        question: "TEST ONLY?",
+        options: null,
+        purpose: "TEST ONLY purpose",
+      }),
+    });
+    const rec = recorder();
+    await go(makeRun(makeConfigDir()), rec);
+    expect(rec.interrupts).toHaveLength(1);
+    expect(rec.interrupts[0].purpose).toBe("TEST ONLY purpose");
+
+    installFakes({
+      interviewer: async () => ({
+        kind: "ask",
+        question: "TEST ONLY?",
+        options: ["a"],
+      }),
+    });
+    const rec2 = recorder();
+    await go(makeRun(makeConfigDir()), rec2);
+    expect(rec2.interrupts[0].purpose).toBeNull();
+  });
+
+  it("sets stageResultId to the id of the started attempt", async () => {
+    const seen: Array<string | undefined> = [];
+    installFakes({
+      interviewer: async (ctx) => {
+        seen.push(ctx.stageResultId);
+        return { kind: "completed", output: {} };
+      },
+      literature: async (ctx) => {
+        seen.push(ctx.stageResultId);
+        return { kind: "completed", output: {} };
+      },
+    });
+    const rec = recorder();
+    await go(makeRun(makeConfigDir()), rec);
+    expect(seen).toEqual(["attempt-0", "attempt-1"]);
+  });
+
+  it("passes the output to endAttempt only for a persistOutput stage", async () => {
+    installFakes({
+      literature: async () => ({
+        kind: "completed",
+        output: { note: "TEST ONLY persisted" },
+      }),
+      item_writer: async () => ({
+        kind: "completed",
+        output: { note: "TEST ONLY not persisted" },
+      }),
+    });
+    registry.literature = { ...registry.literature, persistOutput: true };
+    const rec = recorder();
+    await go(
+      makeRun(makeConfigDir(), { resumeState: resumeAt("literature") }),
+      rec,
+    );
+    expect(rec.ends[0].output).toEqual({ note: "TEST ONLY persisted" });
+    expect(rec.ends[1].output).toBeNull();
+  });
+
+  it("a NonRetryableStageFailure fails the run with its code, copy key and details, no retry", async () => {
+    const calls = installFakes({
+      literature: async () => {
+        throw new NonRetryableStageFailure({
+          code: "TEST_ONLY_code",
+          copyKey: "pipeline_run.failed_generic",
+          details: { items: "a,b" },
+          message: SECRET_MESSAGE,
+        });
+      },
+    });
+    const rec = recorder();
+    await go(
+      makeRun(makeConfigDir({ maxAttempts: 3 }), {
+        resumeState: resumeAt("literature"),
+      }),
+      rec,
+    );
+    expect(calls.literature).toBe(1);
+    expect(rec.starts).toHaveLength(1);
+    expect(rec.ends).toHaveLength(0);
+    expect(rec.finishes).toHaveLength(1);
+    expect(rec.finishes[0].status).toBe("failed");
+    expect(rec.finishes[0].failureReason).toEqual({
+      code: "TEST_ONLY_code",
+      copy_key: "pipeline_run.failed_generic",
+      stage: "literature",
+      items: "a,b",
+    });
+    expectNoLeak(rec.finishes[0].failureReason);
   });
 });
 

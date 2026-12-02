@@ -50,13 +50,21 @@ For each called vendor and model pair the script prints one block:
 - `Target`: the stage key, or `content_panel:<judge id>`, that was used for the call.
 - `vendor` and `model`: the exact configured strings.
 - `covers`: later targets with the same pair, or `none`.
-- `decision`: `honored` (forced tool choice worked), `fallback` (the fallback path was used) or `failed`, followed by the `answer` and the `latency` in ms.
+- `decision`: `honored` (forced tool choice worked), `fallback` (the fallback path was used, including after a Provider_Rejection) or `failed`, followed by the `answer` and the `latency` in ms.
 - `decision error`: the error text, only when the decision probe failed.
 - `structured output`: `ok` or `failed`, with `latency` in ms.
 - `structured output error`: the error text, only when that probe failed. An attempts-limit stop is `failed` and the text names `limitStructuredOutputAttempts`.
 - `pair`: `succeeded` or `failed`. A pair fails when either probe failed. `fallback` counts as success. The structured output probe runs even when the decision probe failed. A model build error (unsupported vendor, missing API key) marks both probes `failed`.
 
 After the blocks, the script lists the skipped targets with their null keys.
+
+## Rejected_Pair_Memory
+
+When a forced-tool request fails with status 400 in the error or its `cause` chain (a Provider_Rejection; no message text is read), the Decision_Helper runs the Fallback_Path once and remembers the vendor and model pair for the rest of the process. Later decisions for that pair skip the forced call and go straight to the fallback. The memory is per process and is not persisted. In the smoke test, such a pair reports `decision: fallback`.
+
+## Live interview script
+
+`npm run interview:live -- --confirm-billable` runs the Interviewer in process against real config and real models, for "Sunday scaries" once as Scientist and once as Business. It makes billable calls, so it exits non-zero without `--confirm-billable`. Only the owner runs it: no test, hook or agent starts it.
 
 ## Exit codes
 

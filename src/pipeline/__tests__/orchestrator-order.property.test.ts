@@ -33,6 +33,7 @@ import type { LoopReason, StageImplementation } from "../outcomes";
 import { STAGE_ORDER, STAGE_REGISTRY, type StageName } from "../registry";
 import { initialResumeState } from "../resume-state";
 import { stubOutput } from "../stages/stub-common";
+import { TEST_ONLY_INTERVIEW_BRIEF } from "../stages/test-variants";
 
 const SEED = 20260101; // TEST ONLY
 const NUM_RUNS = 200; // TEST ONLY
@@ -172,7 +173,13 @@ describe("orchestrator stage order (Property 2)", () => {
                   pointer += 1;
                   return { kind: "loop_back", reason: next.reason };
                 }
-                return { kind: "completed", output: stubOutput(name) };
+                return {
+                  kind: "completed",
+                  output:
+                    name === "interviewer"
+                      ? TEST_ONLY_INTERVIEW_BRIEF
+                      : stubOutput(name),
+                };
               },
             };
           }

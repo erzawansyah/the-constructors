@@ -2,6 +2,7 @@
 -- Synthetic fixtures only. interrupts.options is a nullable jsonb column (a JSON array of
 -- allowed answers when set), so the option tests store options as a jsonb array.
 begin;
+-- TEST ONLY: the length limit passed as the third argument (100) is a test value, not an owner decision.
 select plan(14);
 
 insert into auth.users (id, email) values
@@ -26,7 +27,7 @@ insert into public.interrupts (id, run_id, stage, target_role, question, options
 -- 1. anon is denied EXECUTE.
 set local role anon;
 select throws_ok(
-  $$select public.answer_interrupt('00000000-0000-0000-0000-0000000000b1', '"yes"'::jsonb)$$,
+  $$select public.answer_interrupt('00000000-0000-0000-0000-0000000000b1', '"yes"'::jsonb, 100)$$,
   '42501', null, 'anon cannot call answer_interrupt');
 reset role;
 
@@ -34,9 +35,9 @@ reset role;
 select set_config('request.jwt.claims',
   json_build_object('sub', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'role', 'authenticated')::text, true);
 set local role authenticated;
-select is(public.answer_interrupt('00000000-0000-0000-0000-0000000000b1', '"yes"'::jsonb),
+select is(public.answer_interrupt('00000000-0000-0000-0000-0000000000b1', '"yes"'::jsonb, 100),
   '{"refusal":"answer_refused_not_awaiting"}'::jsonb, 'Creator B gets the not-awaiting result for a foreign interrupt');
-select is(public.answer_interrupt('99999999-9999-9999-9999-999999999999', '"yes"'::jsonb),
+select is(public.answer_interrupt('99999999-9999-9999-9999-999999999999', '"yes"'::jsonb, 100),
   '{"refusal":"answer_refused_not_awaiting"}'::jsonb, 'an unknown interrupt id gives the same result as Creator B''s call');
 reset role;
 select results_eq(
@@ -49,11 +50,11 @@ select results_eq(
 select set_config('request.jwt.claims',
   json_build_object('sub', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'role', 'authenticated')::text, true);
 set local role authenticated;
-select is(public.answer_interrupt('00000000-0000-0000-0000-0000000000b3', '"x"'::jsonb),
+select is(public.answer_interrupt('00000000-0000-0000-0000-0000000000b3', '"x"'::jsonb, 100),
   '{"refusal":"answer_refused_not_awaiting"}'::jsonb, 'an answer on a run that is not awaiting_input is refused');
-select is(public.answer_interrupt('00000000-0000-0000-0000-0000000000b4', '"x"'::jsonb),
+select is(public.answer_interrupt('00000000-0000-0000-0000-0000000000b4', '"x"'::jsonb, 100),
   '{"refusal":"answer_refused_not_awaiting"}'::jsonb, 'an answer on an already answered interrupt is refused');
-select is(public.answer_interrupt('00000000-0000-0000-0000-0000000000b1', '"maybe"'::jsonb),
+select is(public.answer_interrupt('00000000-0000-0000-0000-0000000000b1', '"maybe"'::jsonb, 100),
   '{"refusal":"answer_refused_invalid_option"}'::jsonb, 'an answer outside the set options is refused');
 reset role;
 select results_eq(
@@ -69,7 +70,7 @@ select results_eq(
 
 -- Creator A success with a set option.
 set local role authenticated;
-select is(public.answer_interrupt('00000000-0000-0000-0000-0000000000b1', '"yes"'::jsonb),
+select is(public.answer_interrupt('00000000-0000-0000-0000-0000000000b1', '"yes"'::jsonb, 100),
   '{"result":"answered"}'::jsonb, 'Creator A answers an open interrupt with a listed option');
 reset role;
 select results_eq(
@@ -81,7 +82,7 @@ select results_eq(
 
 -- A second answer to the same interrupt is refused and keeps the first answer.
 set local role authenticated;
-select is(public.answer_interrupt('00000000-0000-0000-0000-0000000000b1', '"no"'::jsonb),
+select is(public.answer_interrupt('00000000-0000-0000-0000-0000000000b1', '"no"'::jsonb, 100),
   '{"refusal":"answer_refused_not_awaiting"}'::jsonb, 'a second answer to the same interrupt is refused');
 reset role;
 select is((select answer from public.interrupts where id = '00000000-0000-0000-0000-0000000000b1'),
@@ -89,7 +90,7 @@ select is((select answer from public.interrupts where id = '00000000-0000-0000-0
 
 -- Free text when options is null.
 set local role authenticated;
-select is(public.answer_interrupt('00000000-0000-0000-0000-0000000000b2', '"any free text"'::jsonb),
+select is(public.answer_interrupt('00000000-0000-0000-0000-0000000000b2', '"any free text"'::jsonb, 100),
   '{"result":"answered"}'::jsonb, 'a free-text answer is accepted when options is null');
 reset role;
 select results_eq(

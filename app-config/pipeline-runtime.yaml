@@ -12,6 +12,7 @@ stages:
 runs:
   max_active_per_creator: 2 # positive integer
   max_request_chars: 2000 # positive integer
+  max_answer_chars: null # positive integer; longest free-text answer in characters, checked by answer_interrupt
 ui:
   poll_interval_seconds: 3 # positive number, seconds; Run_Page status poll interval
 # graph.* keys are intentionally omitted: the pipeline does not use the Strands Graph.

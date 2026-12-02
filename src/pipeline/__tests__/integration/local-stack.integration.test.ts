@@ -33,7 +33,10 @@ describe("local stack harness", () => {
     const { data, error } = await creator.client.auth.getUser();
     expect(error).toBeNull();
     expect(data.user?.id).toBe(creator.id);
-    const { error: svcError } = await createLocalServiceClient().from("pipeline_runs").select("id").limit(1);
+    const { error: svcError } = await createLocalServiceClient()
+      .from("pipeline_runs")
+      .select("id")
+      .limit(1);
     expect(svcError).toBeNull();
   });
 
@@ -46,7 +49,12 @@ describe("local stack harness", () => {
         shutdown_grace_seconds: 1, // TEST ONLY
       },
       stages: { max_attempts: 2, attempt_timeout_seconds: 5 }, // TEST ONLY
-      runs: { max_active_per_creator: 2, max_request_chars: 500 }, // TEST ONLY
+      runs: {
+        max_active_per_creator: 2,
+        max_request_chars: 500,
+        max_answer_chars: 500,
+      }, // TEST ONLY
+      ui: { poll_interval_seconds: 1 }, // TEST ONLY
     });
     try {
       expect(fs.readdirSync(tmp.dir).sort()).toEqual([

@@ -74,6 +74,7 @@ beforeEach(() => {
   getMock.mockImplementation((_file: string, key: string) => {
     if (key === "runs.max_active_per_creator") return MAX_ACTIVE;
     if (key === "runs.max_request_chars") return MAX_CHARS;
+    if (key === "runs.max_answer_chars") return 654; // TEST ONLY
     throw new Error(`unexpected key ${key}`);
   });
   adminRpcMock.mockResolvedValue({ data: { run_id: RUN }, error: null });
@@ -250,6 +251,7 @@ describe("answerInterrupt", () => {
     expect(sessionRpcMock).toHaveBeenCalledWith("answer_interrupt", {
       p_interrupt_id: IID,
       p_answer: { choice: "a" },
+      p_max_answer_chars: 654, // TEST ONLY
     });
     expect(adminRpcMock).not.toHaveBeenCalled();
   });
@@ -288,6 +290,53 @@ describe("answerInterrupt", () => {
     });
     expect(log).toHaveBeenCalled();
     log.mockRestore();
+  });
+
+  it("returns errors.page_config naming runs.max_answer_chars and calls no RPC when the limit is null", async () => {
+    getMock.mockImplementation((_file: string, key: string) => {
+      throw new ConfigError(key, "unset", `'${key}' has not been set`);
+    });
+    expect(await answerInterrupt(IID, "x")).toEqual({
+      status: "refused",
+      message: 'TEST ONLY errors.page_config {"key":"runs.max_answer_chars"}',
+    });
+    expect(getMock).toHaveBeenCalledWith("runtime", "runs.max_answer_chars");
+    expect(sessionRpcMock).not.toHaveBeenCalled();
+    expect(adminRpcMock).not.toHaveBeenCalled();
+  });
+
+  it("passes the exact limit read from the loader as p_max_answer_chars", async () => {
+    const limit = 1234; // TEST ONLY
+    getMock.mockImplementation((_file: string, key: string) => {
+      if (key === "runs.max_answer_chars") return limit;
+      throw new Error(`unexpected key ${key}`);
+    });
+    sessionRpcMock.mockResolvedValue({
+      data: { result: "answered" },
+      error: null,
+    });
+    await answerInterrupt(IID, "x");
+    expect(sessionRpcMock).toHaveBeenCalledWith("answer_interrupt", {
+      p_interrupt_id: IID,
+      p_answer: "x",
+      p_max_answer_chars: limit,
+    });
+  });
+
+  it("maps answer_refused_too_long to its copy key filled with {limit}", async () => {
+    const limit = 1234; // TEST ONLY
+    getMock.mockImplementation((_file: string, key: string) => {
+      if (key === "runs.max_answer_chars") return limit;
+      throw new Error(`unexpected key ${key}`);
+    });
+    sessionRpcMock.mockResolvedValue({
+      data: { refusal: "answer_refused_too_long" },
+      error: null,
+    });
+    expect(await answerInterrupt(IID, "x")).toEqual({
+      status: "refused",
+      message: `TEST ONLY pipeline_run.answer_refused_too_long {"limit":${limit}}`,
+    });
   });
 
   it("maps a thrown transport error to answer_error", async () => {
