@@ -6,12 +6,16 @@
  * or starts this module (Requirement 11.15). It has no side effect at import
  * time and holds no configured value.
  */
+import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline/promises";
 
 import { ConfigError, get, type LoadOptions } from "@/lib/config";
 
 import type { Clock } from "../../decision/decide";
-import { apiKeySecretsForRedaction, buildStageModel } from "../../models/factory";
+import {
+  apiKeySecretsForRedaction,
+  buildStageModel,
+} from "../../models/factory";
 import { loadPrompt } from "../../prompt-registry/registry";
 import { redactSecrets } from "../../smoke/plan";
 import { MemorySink } from "../../trace/sink";
@@ -72,10 +76,13 @@ class MemoryConversation implements ConversationSource {
   private rows: InterruptRow[] = [];
   private counter = 0;
 
-  constructor(private readonly clock: Clock) {}
+  constructor(
+    private readonly clock: Clock,
+    private readonly runId: string,
+  ) {}
 
-  async listInterviewerRows(): Promise<readonly InterruptRow[]> {
-    return [...this.rows];
+  async listInterviewerRows(runId: string): Promise<readonly InterruptRow[]> {
+    return runId === this.runId ? [...this.rows] : [];
   }
 
   open(
@@ -124,7 +131,9 @@ export async function runLiveInterview(deps: LiveDeps): Promise<number> {
     for (const role of ROLES) {
       print(`\n=== Interview as ${role} ===`);
       const sink = new MemorySink();
-      const conversation = new MemoryConversation(deps.clock);
+      const runId = randomUUID();
+      print(`Run id: ${runId}`);
+      const conversation = new MemoryConversation(deps.clock, runId);
       const interviewer = createInterviewer({
         buildModel: (config) => buildStageModel("interviewer", config),
         loadPrompt: (stage, config) =>
@@ -135,7 +144,6 @@ export async function runLiveInterview(deps: LiveDeps): Promise<number> {
         ...(deps.config === undefined ? {} : { config: deps.config }),
       });
 
-      const runId = `live-${role}`;
       let answer: string | undefined;
       let result: TurnResult;
       for (;;) {
