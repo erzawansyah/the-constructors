@@ -19,13 +19,13 @@ consent:
 clinical_warning:
   scientist:
     title: "Clinical construct warning"
-    body: null # open question, PRD §14 #6; must contain {construct_name}
+    body: "You asked about: \"{construct_name}\". This topic is close to a clinical condition. The committee can draft a research scale for it, but the draft is a screening aid, not a diagnosis, and must not be used to label anyone. Proceed, or revise your request?"
     proceed_button: "Proceed"
     cancel_button: "Revise request"
     placeholders:
       - "{construct_name}"
   business:
-    redirect_message: null # open question, PRD §14 #6; must contain {construct_name} and {alternative_construct}
+    redirect_message: "You asked about: \"{construct_name}\". This topic is close to a health condition, which a workplace assessment should not measure. A nearby work-related topic you could measure instead: {alternative_construct}. Use the suggested construct, or revise your request?"
     accept_button: "Use the suggested construct"
     revise_button: "Revise request"
     placeholders:
@@ -153,11 +153,11 @@ pipeline_run:
   cancel_refused: "This run has already ended, so it cannot be cancelled."
   answer_refused_invalid_option: "That answer is not one of the available options. Choose one of the listed options."
   answer_refused_not_awaiting: "This question is no longer waiting for an answer."
-  answer_refused_too_long: null # Owner wording; must contain {limit}.
+  answer_refused_too_long: "Your answer is longer than {limit} characters. Shorten it and send it again."
   answer_error: "Your answer could not be saved. Please try again."
   failed_generic: "The run stopped because of an unexpected problem. You can start a new run."
   failed_stale: "The run stopped because the background worker stopped responding. You can start a new run."
-  failed_interview_incomplete: null # Owner wording. Shown when the interview reaches interview.max_iterations.
+  failed_interview_incomplete: "The interview ended before every needed detail was clear, so the run stopped. You can start a new run and describe what you want to measure in more detail."
   failed_attempts: "The {stage} step did not finish after repeated tries, so the run stopped. You can start a new run."
   failed_config: "The run stopped because a required setting has no value: {key}. The setting must be filled in before a run can continue."
   status_queued: "Waiting to start"
@@ -173,7 +173,7 @@ pipeline_run:
 
 # Interviewer (interviewer-agent). Owner_Wording stays null until the owner writes it.
 interview:
-  revise_request_question: null # Owner wording. Free-text question after a Creator declines the clinical construct.
+  revise_request_question: "Describe again what you want to measure, in your own words. Focus on everyday experiences, attitudes or work behaviour rather than a health condition."
 
 # Run page chrome (run-screen). Approved by the owner.
 run_page:

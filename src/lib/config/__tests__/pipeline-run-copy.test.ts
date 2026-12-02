@@ -51,7 +51,7 @@ const DRAFTED_PIPELINE_RUN: Readonly<Record<string, string>> = {
 const OWNER_WORDING_KEYS = [
   "stub_run_notice",
   "early_end_existing_scale",
-  // interviewer-agent Owner_Wording keys, null until the owner writes them
+  // interviewer-agent Owner_Wording keys, written by the owner
   "answer_refused_too_long",
   "failed_interview_incomplete",
 ] as const;
@@ -105,6 +105,27 @@ function mutate(needle: string, replacement: string): string {
   return text.replace(needle, replacement);
 }
 
+/** Replaces the whole line that starts with `linePrefix`; fails if absent. */
+function mutateLine(linePrefix: string, newLine: string): string {
+  const text = readCommittedConfigText("copy");
+  const lines = text.split("\n");
+  const index = lines.findIndex((line) => line.startsWith(linePrefix));
+  expect(index, linePrefix).toBeGreaterThanOrEqual(0);
+  lines[index] = newLine;
+  return lines.join("\n");
+}
+const OWNER_TEXT = {
+  scientistBody:
+    'You asked about: "{construct_name}". This topic is close to a clinical condition. The committee can draft a research scale for it, but the draft is a screening aid, not a diagnosis, and must not be used to label anyone. Proceed, or revise your request?',
+  businessRedirect:
+    'You asked about: "{construct_name}". This topic is close to a health condition, which a workplace assessment should not measure. A nearby work-related topic you could measure instead: {alternative_construct}. Use the suggested construct, or revise your request?',
+  answerTooLong:
+    "Your answer is longer than {limit} characters. Shorten it and send it again.",
+  failedInterviewIncomplete:
+    "The interview ended before every needed detail was clear, so the run stopped. You can start a new run and describe what you want to measure in more detail.",
+  reviseRequestQuestion:
+    "Describe again what you want to measure, in your own words. Focus on everyday experiences, attitudes or work behaviour rather than a health condition.",
+} as const;
 describe("pipeline_run copy keys", () => {
   it.each(Object.entries(DRAFTED_PIPELINE_RUN))(
     "%s equals the drafted text",
@@ -122,12 +143,16 @@ describe("pipeline_run copy keys", () => {
     expect(committed().pipeline_run.early_end_existing_scale).toBeNull();
   });
 
-  it.each(["answer_refused_too_long", "failed_interview_incomplete"])(
-    "%s is null (Owner_Wording)",
-    (key) => {
-      expect(committed().pipeline_run[key]).toBeNull();
-    },
-  );
+  it("answer_refused_too_long equals the owner's text", () => {
+    expect(committed().pipeline_run.answer_refused_too_long).toBe(
+      OWNER_TEXT.answerTooLong,
+    );
+  });
+  it("failed_interview_incomplete equals the owner's text", () => {
+    expect(committed().pipeline_run.failed_interview_incomplete).toBe(
+      OWNER_TEXT.failedInterviewIncomplete,
+    );
+  });
 
   it("holds exactly the drafted keys and the two Owner_Wording keys", () => {
     expect(Object.keys(committed().pipeline_run).sort()).toEqual(
@@ -164,8 +189,8 @@ describe("copy schema for the new sections", () => {
   it("rejects answer_refused_too_long wording without {limit}, naming the key (TEST ONLY wording)", () => {
     const error = catchError(() =>
       parseCopy(
-        mutate(
-          "  answer_refused_too_long: null",
+        mutateLine(
+          "  answer_refused_too_long:",
           '  answer_refused_too_long: "TEST ONLY wording without the placeholder"',
         ),
       ),
@@ -175,8 +200,8 @@ describe("copy schema for the new sections", () => {
 
   it("accepts answer_refused_too_long wording with {limit} (TEST ONLY wording)", () => {
     const doc = parseCopy(
-      mutate(
-        "  answer_refused_too_long: null",
+      mutateLine(
+        "  answer_refused_too_long:",
         '  answer_refused_too_long: "TEST ONLY limit {limit}"',
       ),
     );
@@ -218,22 +243,26 @@ describe("interviewer-agent copy keys (Requirements 6.5, 6.6, 6.8, 6.12, 6.13)",
       };
     };
 
-  it("interview.revise_request_question is null (Owner_Wording)", () => {
-    expect(committedAny().interview.revise_request_question).toBeNull();
+  it("interview.revise_request_question equals the owner's text", () => {
+    expect(committedAny().interview.revise_request_question).toBe(
+      OWNER_TEXT.reviseRequestQuestion,
+    );
   });
 
-  it("clinical_warning wording is null in the committed file (Owner_Wording)", () => {
+  it("clinical_warning wording equals the owner's text in the committed file", () => {
     const doc = committedAny();
-    expect(doc.clinical_warning.scientist.body).toBeNull();
-    expect(doc.clinical_warning.business.redirect_message).toBeNull();
+    expect(doc.clinical_warning.scientist.body).toBe(OWNER_TEXT.scientistBody);
+    expect(doc.clinical_warning.business.redirect_message).toBe(
+      OWNER_TEXT.businessRedirect,
+    );
   });
 
   it("rejects scientist body wording without {construct_name}, naming the key (TEST ONLY wording)", () => {
     const error = catchError(() =>
       parseCopy(
-        mutate(
-          "    body: null # open question",
-          '    body: "TEST ONLY wording without the placeholder" # open question',
+        mutateLine(
+          "    body:",
+          '    body: "TEST ONLY wording without the placeholder"',
         ),
       ),
     );
@@ -246,8 +275,8 @@ describe("interviewer-agent copy keys (Requirements 6.5, 6.6, 6.8, 6.12, 6.13)",
   ])("rejects business redirect wording missing a placeholder: %s", (wording) => {
     const error = catchError(() =>
       parseCopy(
-        mutate(
-          "    redirect_message: null",
+        mutateLine(
+          "    redirect_message:",
           `    redirect_message: "${wording}"`,
         ),
       ),
@@ -256,13 +285,17 @@ describe("interviewer-agent copy keys (Requirements 6.5, 6.6, 6.8, 6.12, 6.13)",
   });
 
   it("accepts wording that holds every required placeholder (TEST ONLY wording)", () => {
-    const text = mutate(
-      "    redirect_message: null",
+    const text = mutateLine(
+      "    redirect_message:",
       '    redirect_message: "TEST ONLY {construct_name} {alternative_construct}"',
-    ).replace(
-      "    body: null # open question",
-      '    body: "TEST ONLY {construct_name}" # open question',
-    );
+    )
+      .split("\n")
+      .map((line) =>
+        line.startsWith("    body:")
+          ? '    body: "TEST ONLY {construct_name}"'
+          : line,
+      )
+      .join("\n");
     const doc = parseConfigText("copy", text, COPY_PATH) as {
       clinical_warning: {
         scientist: { body: string };

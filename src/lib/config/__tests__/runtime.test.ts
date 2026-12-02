@@ -37,10 +37,8 @@ const ALL_KEYS = [
   "ui.poll_interval_seconds",
 ] as const;
 
-/** Keys the owner has not decided yet: `null` in the committed file (interviewer-agent 8.1). */
-const COMMITTED_NULL_KEYS: ReadonlySet<string> = new Set([
-  "runs.max_answer_chars",
-]);
+/** Keys the owner has not decided yet: `null` in the committed file. None at present. */
+const COMMITTED_NULL_KEYS: ReadonlySet<string> = new Set<string>();
 
 const INTEGER_KEYS: ReadonlySet<string> = new Set([
   "stages.max_attempts",
@@ -106,11 +104,11 @@ describe("committed pipeline-runtime.yaml", () => {
     }
   });
 
-  it("parses with runs.max_answer_chars null (owner decision, interviewer-agent 8.1)", () => {
+  it("parses with runs.max_answer_chars set to the owner's 2000 (interviewer-agent 8.1)", () => {
     const parsed = parse(readCommittedConfigText("runtime")) as {
       runs: { max_answer_chars?: unknown };
     };
-    expect(parsed.runs.max_answer_chars ?? null).toBeNull();
+    expect(parsed.runs.max_answer_chars).toBe(2000);
   });
 
   it("is registered under the file name pipeline-runtime.yaml", () => {
@@ -179,8 +177,9 @@ describe("runtime schema", () => {
 describe("runs.max_answer_chars (interviewer-agent Requirements 8.1, 8.7)", () => {
   const temp = useTempDirs();
 
-  it("get throws unset naming the key and the file on the committed file", () => {
-    const dir = temp.copyCommittedConfig();
+  it("get throws unset naming the key and the file when the key is null (TEST ONLY config directory)", () => {
+    const dir = temp.makeTempDir();
+    writeConfigText(dir, "runtime", doc({ "runs.max_answer_chars": "null" })); // TEST ONLY
     const error = catchError(() =>
       get("runtime", "runs.max_answer_chars", { configDir: dir }),
     );

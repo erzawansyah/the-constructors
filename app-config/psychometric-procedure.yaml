@@ -84,7 +84,7 @@ rewrite: # PRD FR-ITEM-9
   max_rounds_scientist: null
 
 interview:
-  max_iterations: null # positive integer; counts Interview_Questions only, not the clinical gate question (OD-2)
+  max_iterations: 10 # positive integer; counts Interview_Questions only, not the clinical gate question (OD-2)
   # Approved checklist (interviewer-agent requirements, Appendix A, OD-4). One list for both roles.
   checklist_items:
     - construct_definition
