@@ -600,6 +600,77 @@ ui:
 
 `app-config/README.md`: the file-table row for `pipeline-runtime.yaml` mentions the Run_Page poll interval, and the key table gains `ui.poll_interval_seconds | positive number (seconds)`. No recommended value is written anywhere (6.12).
 
+## Follow-up changes after the manual test (Requirement 16)
+
+These changes refine the sections above. They add no database object and no config key. They change `view.ts`, `project.ts`, five components, the Landing_Page and the Dashboard, and add three Drafted_Chrome_Keys (approved by the owner).
+
+### Displayed_Stage_Status (Requirements 16.1 to 16.5)
+
+**Cause.** `cancelRun` changes only `pipeline_runs.status`. The `stage_attempts` row of the Interview stays `asked`, so `getRunView` keeps returning `asked` for it, also after a reload. `answerInterrupt` likewise leaves the attempt `asked` until the worker resumes the stage. The projection must therefore read the Run_Status together with the attempt status. No database change is needed (Requirement 14).
+
+`view.ts` (pure, client-safe) gains:
+
+```ts
+export const STAGE_DISPLAY_STATUS_VALUES = [...ATTEMPT_STATUS_VALUES, "answered"] as const;
+export type StageDisplayStatus = (typeof STAGE_DISPLAY_STATUS_VALUES)[number];
+
+/** 16.1, 16.2: only an `asked` slot depends on the Run_Status. */
+export function displayStageStatus(attempt: DisplayAttemptStatus, run: RunStatus): StageDisplayStatus;
+//  attempt !== "asked"            -> attempt
+//  run === "awaiting_input"       -> "asked"
+//  run === "cancelled"            -> "cancelled"
+//  any other run status           -> "answered"
+
+export const STAGE_STATUS_TONE: Record<StageDisplayStatus, Tone>; // ATTEMPT_STATUS_TONE plus answered: "neutral"
+```
+
+- `RunScreenView.stages[].status` becomes `StageDisplayStatus`. `ATTEMPT_STATUS_VALUES` stays the nine values, so Requirement 5.5 and the nine `run_page.attempt_status` keys are unchanged.
+- `RunScreenLabels` gains `answeredLabel: string` (`run_page.answered_label`). The Run_Page builds a row's label from `labels.attemptStatus[status]` for the nine values and from `labels.answeredLabel` for `answered`.
+- `cancelled` for an `asked` slot in a `cancelled` run reuses `run_page.attempt_status.cancelled`, so no second key is needed (16.1).
+- `answered` is neutral: the user's part is done and the run is not waiting on them. The `asked` amber tone appears only while the run waits (Requirement 5.7 holds).
+- The `StageList` icon for `answered` is the lucide `MessageCircleReply` (the name is checked against the installed `lucide-react` in the task).
+
+`projectRunView` changes:
+
+1. **Stages (5.2 to 5.6, 16.1, 16.2).** Each stage's status is validated against `ATTEMPT_STATUS_VALUES` as before (an unknown status still throws naming it), then mapped with `displayStageStatus(status, view.status)`.
+2. **Current step (16.5).** `currentStage` is `view.currentStage` while the Run_Status is not terminal and `null` while it is terminal. `StageList` already shows no mark when `currentStage` is `null`, so it needs no logic change.
+3. **Not changed:** open question, terminal display and the "never copied" list.
+
+Because the projection runs on every page render and every poll, a reload of a cancelled run produces `cancelled` again without stored state (16.3).
+
+### Run_Page state in `RunScreen` (Requirements 16.6, 16.7)
+
+`RunScreen` keeps two more pieces of state:
+
+- `answeredQuestionId: string | null`. `QuestionPanel` gets a prop `onAnswered(interruptId: string)`, called when `answerAction` returns `answered`. `RunScreen` sets the state and renders `labels.answerSent` in a polite live region directly under the Run_Status chip (the live region is always mounted; its content changes). `QuestionPanel` no longer renders `answerSent` itself; it still disables its form on `answered` (7.7 is refined by 16.6). The state clears when the current view is terminal, or when `view.status === "awaiting_input"` and `view.openQuestion.id !== answeredQuestionId`.
+- The `cancelRun` message (existing state) is rendered only while `isTerminalStatus(view.status)` is false (16.7). The state is not cleared, only not rendered, so there is no extra effect.
+
+Both rules read the current view, so a poll that shows a terminal status changes the screen with no extra request.
+
+### CancelControl focus (Requirements 16.8, 16.9)
+
+Two refs: one on the `cancelButton` and one on the `cancelNo` button. An effect that runs when the confirmation opens calls `cancelNoRef.current?.focus()`. `cancelNo` closes the confirmation and sets a `restoreFocus` flag; an effect after the render in which the cancel button is mounted again calls `cancelButtonRef.current?.focus()` and clears the flag. After `cancelYes` the flag is not set, so no focus is moved (the control disappears on a terminal status or the message shows). The shadcn `Button` forwards refs; the task checks this in the installed component.
+
+### Measure_Box message link (Requirement 16.10)
+
+The message already renders in a `FieldError`. The `FieldError` gets a stable `id` (`useId()` with a suffix) and the topic `Textarea`/`Input` gets `aria-describedby={message ? thatId : undefined}`. The same id serves the validation text and every refusal text, because one message state holds all of them (1.3, 1.6). The restored notice is not part of this rule.
+
+### Navigation links (Requirements 16.11, 16.12)
+
+- Landing_Page (`src/app/page.tsx`): when `signedIn`, it passes a `header` to `PageShell` with a `next/link` to `/dashboard` and the text of `nav.dashboard_link`, resolved on the server with `copy()`. A signed-out visitor sees no link.
+- Dashboard (`src/app/dashboard/page.tsx`): the page `header` shows, next to the sign-out control, a `next/link` to `/` with the text of `nav.new_run_link`. `SignOutHeader` keeps its props; the page composes both in the `header` slot.
+- Both links use the same link style as the existing Run_Page back link (`run_page.back_to_dashboard`); colours are left to the visual redesign.
+
+### Copy keys added (Requirement 16.13)
+
+`src/lib/config/schemas/copy.ts` gains `nav: z.strictObject({ dashboard_link: text(), new_run_link: text() })` and `run_page.answered_label: text()`. `arbitraries.ts` gains the three keys as `"text"`. The YAML values are the texts the owner approved, as in this table, character for character.
+
+| Key | Text committed (approved by the owner) |
+| --- | --- |
+| `run_page.answered_label` | Answered |
+| `nav.dashboard_link` | Your runs |
+| `nav.new_run_link` | Start a new run |
+
 ## Data Models
 
 ### Copy keys (Requirement 12)
@@ -685,6 +756,9 @@ run_page: z.strictObject({
 | `dashboard.runs_heading` | Runs |
 | `dashboard.runs_empty` | No runs yet. |
 | `dashboard.run_created_template` | Requested {date} |
+| `run_page.answered_label` | Answered |
+| `nav.dashboard_link` | Your runs |
+| `nav.new_run_link` | Start a new run |
 
 ### Texts that are not Copy_Keys (Requirements 5.11, 7.10, 12.1)
 
@@ -767,6 +841,14 @@ Every property below is about a pure function: `orderRunList`, `projectRunView`,
 
 **Validates: Requirements 7.2, 7.3, 7.4, 7.5**
 
+### Property 11: Displayed stage status and current step
+
+*For any* Run_Status, any `currentStage` (a Stage_Name or `null`) and any eight stage statuses drawn from `not_started` and the eight Stage_Attempt_Status values, `projectRunView` returns for each stage the same status when it is not `asked`; when it is `asked`, `asked` if the Run_Status is `awaiting_input`, `cancelled` if it is `cancelled`, and `answered` for every other Run_Status; and it returns `currentStage` unchanged when the Run_Status is not terminal and `null` when it is terminal.
+
+**Validates: Requirements 16.1, 16.2, 16.3, 16.5, 16.14**
+
+The Stage_List projection property (number 2) is refined: for a stage that is not `asked`, or for any stage while the Run_Status is `awaiting_input`, the projected status equals the input status; the unknown-status throw is unchanged. Its test file expects Requirement 16.1 and 16.2 through Property 11, so Property 2's generator no longer asserts that `asked` is always passed through.
+
 Reflection: Property 3 is kept separate from Property 4 because the stop decision is also used by the page to decide whether to start the loop at all, and it is the direct check of Requirement 15.2. Property 2 (stage statuses) and Property 6 (terminal variant) both test `projectRunView` but cover disjoint fields; Property 5 covers the absence of fields and subsumes a separate "no basis" check. A per-field "label exists" property was dropped because the strict schema plus the key-set test already gives it.
 
 ## Error Handling
@@ -836,6 +918,15 @@ Each property is one test, tagged with a comment `Feature: run-screen, Property 
 - **Gallery (13.6):** samples (TEST ONLY) for `RunStateChip` in every tone, a `StageList` with all nine statuses, a `QuestionPanel` with options and with free text (in `GalleryInteractive.tsx`, with a no-op action), each `TerminalPanel` variant, `StubNotice`, `RunNotFound` and `RunList` (empty and filled). The existing gallery test asserts the TEST ONLY marker on the new samples.
 - **Layout at 360 px (11.8, 13.4):** checked by hand in the gallery and on the three pages, and recorded in the task report; the classes `min-w-0` and `[overflow-wrap:anywhere]` on the Request_Text are asserted in component tests.
 
+- **Follow-up (Requirement 16).**
+  - **Projection examples** in `project.property.test.ts`'s neighbour `project.test.ts`: a run `cancelled` whose Interview attempt is `asked` shows `cancelled` for that slot and `currentStage` `null`; the same `RunView` projected again (as after a reload) gives the same result; a run `queued` and a run `running` with an `asked` attempt show `answered`; `awaiting_input` with `asked` shows `asked`; a `failed` run with an `asked` attempt shows `answered`.
+  - **StageList:** a row with status `answered` shows `run_page.answered_label` text (TEST ONLY label), the neutral tone class and no amber class; with `currentStage` `null` no row has `aria-current`.
+  - **RunScreen:** after `answered`, `answerSent` shows under the Run_Status; it stays after a poll moves the run to `running` (the Question_Panel is gone); it clears on a terminal poll and on a poll with `awaiting_input` and a new question id, and stays when the poll shows the same question id; the `cancelRun` message shows while `running` and is gone after a poll returns a Terminal_Status.
+  - **CancelControl:** with `@testing-library/user-event`, opening moves focus to the "no" button; closing with "no" returns focus to the cancel button; `cancelYes` moves no focus.
+  - **Measure_Box:** with a refusal or validation message shown, the topic field's `aria-describedby` equals the message element's id; with no message the attribute is absent.
+  - **Navigation:** the signed-in Landing_Page shows a link with `href="/dashboard"` and the TEST ONLY `nav.dashboard_link` text; the signed-out Landing_Page shows none; the Dashboard shows a link with `href="/"` and the `nav.new_run_link` text.
+  - **Copy:** `run-screen-copy.test.ts` gains the three approved texts exactly, the `nav` section and `answered_label` in the schema, and `copy-text.test.ts` runs unchanged.
+
 ### Not property-tested
 
 The proxy wiring, the Route Handler wiring, Supabase reads, `router.refresh()` behavior and page layout have no meaningful "for all inputs" statement and are covered by example tests, mocks and the manual checks above.
@@ -851,6 +942,8 @@ The proxy wiring, the Route Handler wiring, Supabase reads, `router.refresh()` b
 - **`requestText: string | null`.** The column is nullable for older rows; `null` keeps existing fixtures valid and the page omits the paragraph instead of showing invented text.
 - **Succeeded runs use a neutral tone.** Green would suggest a finished scale for Stub_Runs and early ends.
 - **Owner decided: Run_List date format.** `{date}` in `dashboard.run_created_template` is the date and time in UTC, in English, with an explicit ` UTC` suffix, for example `2 Dec 2026, 14:05 UTC`. `formatRunDate` uses `Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" })` and appends ` UTC`. It runs on the server only, in the server-only module `src/lib/run-screen/run-date.ts`; `RunList` receives the finished string. A fixed zone and locale give the same output on any server, whatever its own zone and default locale, and formatting on the server means no browser code depends on the Creator's zone.
+- **Owner decided (manual test): fix the stage display in the projection only.** The Stage_List shows an `asked` slot as `asked` only while the run is `awaiting_input`, as `cancelled` in a cancelled run and as `answered` in any other state. The alternative of updating the attempt row in `cancelRun` was rejected because it needs a database change (Requirement 14.3). `answered` is a Displayed_Stage_Status outside `ATTEMPT_STATUS_VALUES`, so the nine attempt labels stay the exact set of Requirement 5.5.
+- **Owner confirmed:** the retained answer text clears on a different question or a Terminal_Status, not on the first poll; `answerSent` moves out of the Question_Panel so it shows once; focus returns to the cancel button only when the Creator keeps the run.
 
 ## Open questions for the owner
 

@@ -47,6 +47,7 @@ New terms:
 - **sessionStorage**: the browser's per-tab Web Storage area, cleared by the browser when the tab's session ends. The app signs a new user in directly after sign-up, so sign-up and sign-in return in the same tab.
 - **Run_List**: the list of the Creator's own Pipeline_Runs on the Dashboard.
 - **Early_End_Copy_Map**: the one mapping in code from an Early_End_Outcome `code` to the Copy_Key whose text the Terminal_Panel shows.
+- **Displayed_Stage_Status**: the status the Stage_List shows for a Stage_Slot: one of the nine values of Requirement 5.5 or `answered` (Requirement 16.1). It is derived in the projection from the Stage_Attempt_Status and the Run_Status.
 
 ## Requirements
 
@@ -288,9 +289,33 @@ New terms:
 7. THE Web_App SHALL include a test that the Pending_Request is written only to sessionStorage (no cookie and no localStorage entry) and is deleted after `startRun` returns `started` and after sign-out (Requirements 2.7, 2.9 and 2.11).
 8. THE Web_App SHALL include a test that `getRunView` returns the run's `request_text` as `requestText`, and a test that the Run_Page shows a Request_Text containing HTML-like content (for example `<b>TEST ONLY</b>`) literally as text (Requirements 5.9 to 5.11).
 
+### Requirement 16: Follow-up from the manual test
+
+**User Story:** As a Creator, I want the run screen to show a truthful stage state after I answer or cancel, and to be reachable and usable by keyboard and screen reader, so that the page matches what happened to my run.
+
+This requirement records the problems found in the owner's manual test of Requirements 1 to 15. It changes no database object (Requirement 14). Where it refines a criterion above, the criterion here wins: 5.8 (current-step mark), 5.4 (the label of an `asked` slot), 7.7 (where `run_page.answer_sent` shows) and 8.6 (how long the cancel message shows).
+
+#### Acceptance Criteria
+
+1. WHEN the latest Stage_Attempt_Status of a Stage_Slot is `asked`, THE projection SHALL choose the Displayed_Stage_Status from the Run_Status: WHILE the Run_Status is `awaiting_input`, `asked` (label `run_page.attempt_status.asked`, amber tone); WHILE the Run_Status is `cancelled`, `cancelled` (label `run_page.attempt_status.cancelled`, neutral tone); IN any other Run_Status, `answered` (label `run_page.answered_label`, neutral tone).
+2. FOR ALL Stage_Slots whose latest Stage_Attempt_Status is not `asked`, THE projection SHALL show the Stage_Attempt_Status unchanged, as before.
+3. THE Displayed_Stage_Status SHALL be computed from the Run_Read_Model's current values on every render and every poll, so that a run cancelled from `awaiting_input` shows the `cancelled` label also after the page is reloaded.
+4. THE Web_App SHALL meet criteria 1 to 3 in the projection only: `cancelRun`, `answerInterrupt`, `getRunView` and the database stay unchanged (Requirement 14).
+5. WHILE the Run_Status is a Terminal_Status, THE Stage_List SHALL mark no Stage_Slot as the current step: THE projection SHALL return `currentStage` `null` and THE Stage_List SHALL show no `aria-current="step"` and no `run_page.current_step_label`.
+6. WHEN `answerInterrupt` returns `status` `answered`, THE Run_Page SHALL show the text `run_page.answer_sent` under the Run_Status, outside the Question_Panel, and SHALL keep showing it after the Question_Panel is removed, until a poll returns the Run_Status `awaiting_input` with a Stage_Question other than the answered one, or a Terminal_Status.
+7. WHEN a poll returns a Terminal_Status, THE Run_Page SHALL hide the message that `cancelRun` returned (`pipeline_run.cancel_confirmed` or `pipeline_run.cancel_refused`); WHILE the Run_Status is not a Terminal_Status, THE message SHALL stay visible as in Requirement 8.6.
+8. WHEN the Cancel_Control opens its confirmation step, THE Cancel_Control SHALL move keyboard focus to the `run_page.cancel_confirm_no` button.
+9. WHEN the confirmation step closes without a cancellation (the Creator activated `run_page.cancel_confirm_no`), THE Cancel_Control SHALL return keyboard focus to the `run_page.cancel_button` button.
+10. WHILE the Measure_Box shows a refusal or validation message, THE Measure_Box SHALL link that message to the topic input with `aria-describedby`, and SHALL set no `aria-describedby` for a message when none is shown.
+11. WHILE a visitor is signed in, THE Landing_Page SHALL show a link to `/dashboard` with the text of `nav.dashboard_link`.
+12. THE Dashboard SHALL show a link to `/` with the text of `nav.new_run_link`.
+13. THE Web_App SHALL add the Drafted_Chrome_Keys of the follow-up rows (`run_page.answered_label`, `nav.dashboard_link`, `nav.new_run_link`) of "Chrome copy (approved by the owner)" to `app-config/copy-text.yaml` and to the copy schema with the approved text exactly as written in that table, SHALL add no Owner_Wording_Key, and SHALL keep `copy-text.test.ts` unchanged and passing (Requirement 12.5).
+14. THE Web_App SHALL include: a property test of the Displayed_Stage_Status and the `currentStage` rule over all Run_Statuses and stage statuses (criteria 1, 2, 5); example tests for a run cancelled from `awaiting_input` (also with the view rebuilt as after a reload) and for the state right after an answer (Run_Status `queued` and `running`); component tests for criteria 6 to 12; and the update of the Property 2 test so that it expects criteria 1 and 2.
+15. THE Web_App SHALL change no value in `app-config/pipeline-runtime.yaml`, and no existing value in `app-config/copy-text.yaml`, in any task for this requirement.
+
 ## Chrome copy (approved by the owner)
 
-Every key below is a Drafted_Chrome_Key, drafted by Kiro. **Owner decided:** the texts are approved as written in the table; `run_page.succeeded_body` was reworded by the owner. Tasks commit these texts exactly. No placeholder holds a metric number. Each text was checked by hand against the lists in `copy-text.test.ts` (`FORBIDDEN_PHRASES`, `VALIDATION_PATTERN`, `DIAGNOSTIC_TERMS`, `DIAGNOSIS_PATTERN`): none contains a forbidden phrase, "validation", "validated", "you have", "diagnosis" or a condition or risk term.
+Every key below is a Drafted_Chrome_Key, drafted by Kiro. **Owner decided:** the texts are approved as written in the table; `run_page.succeeded_body` was reworded by the owner. The last three rows (`run_page.answered_label`, `nav.dashboard_link`, `nav.new_run_link`) were drafted for the manual-test follow-up (Requirement 16) and approved by the owner as written, with the owner's example texts for the two `nav` keys. Tasks commit these texts exactly. No placeholder holds a metric number. Each text was checked by hand against the lists in `copy-text.test.ts` (`FORBIDDEN_PHRASES`, `VALIDATION_PATTERN`, `DIAGNOSTIC_TERMS`, `DIAGNOSIS_PATTERN`): none contains a forbidden phrase, "validation", "validated", "you have", "diagnosis" or a condition or risk term.
 
 | Key | Placeholder | Approved text |
 | --- | --- | --- |
@@ -328,8 +353,11 @@ Every key below is a Drafted_Chrome_Key, drafted by Kiro. **Owner decided:** the
 | `dashboard.runs_heading` | — | "Runs" |
 | `dashboard.runs_empty` | — | "No runs yet." |
 | `dashboard.run_created_template` | `{date}` | "Requested {date}" |
+| `run_page.answered_label` | — | "Answered" |
+| `nav.dashboard_link` | — | "Your runs" |
+| `nav.new_run_link` | — | "Start a new run" |
 
-Wording notes: `run_page.attempt_status.asked` reuses the wording of `pipeline_run.status_awaiting_input` so both read the same. `run_page.succeeded_body` (owner's wording) avoids "finished" or "complete" because a Stub_Run or an early end also ends `succeeded` and must not read as a finished scale (pipeline-skeleton owner decision 9). `run_page.attempt_status.failed` reads "Did not finish" because a failed latest attempt may still be retried.
+Wording notes: `run_page.answered_label` sits beside `run_page.attempt_status`, not inside it, because the nine `attempt_status` keys are exactly the nine values of `ATTEMPT_STATUS_VALUES` (Requirement 5.5); `nav` is a new copy section. `run_page.attempt_status.asked` reuses the wording of `pipeline_run.status_awaiting_input` so both read the same. `run_page.succeeded_body` (owner's wording) avoids "finished" or "complete" because a Stub_Run or an early end also ends `succeeded` and must not read as a finished scale (pipeline-skeleton owner decision 9). `run_page.attempt_status.failed` reads "Did not finish" because a failed latest attempt may still be retried.
 
 ## Keys the owner must fill before a manual run works
 
@@ -375,6 +403,14 @@ Already set and still needed: `feedback_tiers.tier3_min` in `app-config/psychome
 8. **Request_Text on the Run_Page.** Owner decided: the Run_Page shows the Request_Text, read through a new `requestText` field of the Run_Read_Model from the existing `request_text` column, rendered as text (Requirements 5.9 to 5.11, 14.6, 15.8).
 9. **Failed run with no Failure_Reason.** Owner decided: the Terminal_Panel shows `pipeline_run.failed_generic` and the Run_Page writes a server log line (Requirement 9.9).
 10. **Unset copy or config key on the Run_Page.** Owner decided: follow the existing pages; the Run_Page stops and shows the segment error view with the ConfigError message (ui-shell Requirement 1.12; Requirements 6.6, 9.5, 10.3). `errors.page_config` stays the message of server actions such as the `startRun` refusal for an unset `runs.*` key (Requirement 1.4).
+
+11. **Follow-up from the manual test.** Owner decided: items 1 to 7 of the manual-test list are in scope as Requirement 16; the visual redesign items (Terminal_Panel position, chip layout at 360 px, Dashboard text clamping, textarea, link colours, dark mode, not-found status code) are out of scope here. Owner confirmed these five choices that Kiro drafted:
+    - The `answered` Displayed_Stage_Status also shows for an `asked` slot in a `failed` or `succeeded` run, because the owner's rule says "any other Run_Status" (Requirement 16.1).
+    - The retained `run_page.answer_sent` text clears when a poll shows `awaiting_input` with a different Stage_Question, so a poll that still shows the answered question does not clear it (Requirement 16.6).
+    - The `run_page.answer_sent` text moves from the Question_Panel to the Run_Page, so it shows once, not twice (Requirement 16.6).
+    - The focus rule of Requirement 16.9 applies only when the Creator closes the confirmation; after `run_page.cancel_confirm_yes` no focus is moved.
+
+12. **Follow-up chrome copy.** Owner decided: `run_page.answered_label` "Answered", `nav.dashboard_link` "Your runs" and `nav.new_run_link` "Start a new run" are approved as written (Requirement 16.13).
 
 ## Open questions for the owner
 
