@@ -67,7 +67,12 @@ export async function runFallback(args: {
   input: string;
   criterion: Criterion;
   config?: LoadOptions;
-}): Promise<{ answer: string | boolean | Uncertain; usage: Usage | null }> {
+}): Promise<{
+  answer: string | boolean | Uncertain;
+  usage: Usage | null;
+  /** Notes of attempts retried for a missing tool block. */
+  retryNotes: readonly string[];
+}> {
   const { built, systemPrompt, input, criterion, config } = args;
   const schema = buildFallbackSchema(criterion);
 
@@ -81,10 +86,18 @@ export async function runFallback(args: {
 
   const { answer, reason } = result.value;
   if (criterion.allowUncertain && answer === UNCERTAIN_VALUE) {
-    return { answer: new Uncertain(reason), usage: result.usage };
+    return {
+      answer: new Uncertain(reason),
+      usage: result.usage,
+      retryNotes: result.retryNotes,
+    };
   }
   if (criterion.choices === "boolean") {
-    return { answer: answer === BOOLEAN_TRUE, usage: result.usage };
+    return {
+      answer: answer === BOOLEAN_TRUE,
+      usage: result.usage,
+      retryNotes: result.retryNotes,
+    };
   }
-  return { answer, usage: result.usage };
+  return { answer, usage: result.usage, retryNotes: result.retryNotes };
 }

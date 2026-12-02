@@ -48,6 +48,14 @@ export interface TextStep {
   readonly usage?: Usage;
 }
 
+/**
+ * The provider completes a response with `stopReason: 'toolUse'` but sends no
+ * tool block (the shape of a dropped tool call).
+ */
+export interface NoToolBlockStep {
+  readonly kind: "noToolBlock";
+  readonly usage?: Usage;
+}
 /** The stream throws this error when iterated. */
 export interface ErrorStep {
   readonly kind: "error";
@@ -59,7 +67,12 @@ export interface HangStep {
   readonly kind: "hang";
 }
 
-export type FakeStep = ToolStep | TextStep | ErrorStep | HangStep;
+export type FakeStep =
+  | ToolStep
+  | TextStep
+  | NoToolBlockStep
+  | ErrorStep
+  | HangStep;
 
 export interface FakeModelOptions {
   readonly modelId?: string;
@@ -82,6 +95,10 @@ export const step = {
       ? { kind: "text", text }
       : { kind: "text", text, usage },
   error: (error: Error): ErrorStep => ({ kind: "error", error }),
+  noToolBlock: (usage?: Usage): NoToolBlockStep =>
+    usage === undefined
+      ? { kind: "noToolBlock" }
+      : { kind: "noToolBlock", usage },
   hang: (): HangStep => ({ kind: "hang" }),
 };
 
@@ -138,6 +155,11 @@ export class FakeModel extends Model<BaseModelConfig> {
         return;
       case "tool":
         yield* toolEvents(scripted, callOptions, index);
+        return;
+      case "noToolBlock":
+        yield { type: "modelMessageStartEvent", role: "assistant" };
+        yield { type: "modelMessageStopEvent", stopReason: "toolUse" };
+        yield metadata(scripted.usage);
         return;
     }
   }

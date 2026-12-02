@@ -15,7 +15,7 @@ Every vendor, model id, temperature, token limit, timeout and attempt bound is r
 | `decision/decide.ts` | `decide(...)`: one forced-tool-choice decision call that writes a trace record. Returns a `DecisionResult` (including whether the fallback was used). Throws `DecisionFallbackError` or `TraceWriteError` on failure. |
 | `decision/observe.ts` | `RecordingModel` observes the model stream; `isForcedToolChoiceRejection` recognises a provider reply that completed without calling the forced tool. |
 | `decision/fallback.ts` | Fallback path (`buildFallbackSchema`, `fallbackInstruction`, `runFallback`) used only after a forced tool choice rejection. |
-| `structured/structured-call.ts` | `runStructuredCall`: one bounded structured-output call. The attempt limit comes from `structured_output_attempts` in config. Throws `StructuredCallError`, including when the attempts limit stops the call. `interpretAgentResult` is the pure part. |
+| `structured/structured-call.ts` | `runStructuredCall`: one bounded structured-output call. The attempt limit comes from `structured_output_attempts` in config. Throws `StructuredCallError`, including when the attempts limit stops the call. `interpretAgentResult` is the pure part. A completed `toolUse` stop with no tool block is retried within the same bound (see "Missing tool block"). |
 | `trace/record.ts` | `traceRecordSchema`, `TraceRecord`, `TraceAnswer`, `traceAnswerToJson`. |
 | `trace/sink.ts` | `TraceSink` interface, `MemorySink` (used by tests and the smoke test), `validateTraceRecord`, `TraceRecordInvalidError`. |
 | `trace/row.ts` | `toAgentCallRow` maps a record to a database row (pure); `SupabaseSinkError`. |
@@ -25,6 +25,7 @@ Every vendor, model id, temperature, token limit, timeout and attempt bound is r
 | `prompts/` | Runtime prompt templates, one file per prompt stage. Empty until agent specs add them. |
 | `smoke/plan.ts` | Pure planning and reporting: `collectSmokePlan`, `pairOutcome`, `selectExitCode`, `redactSecrets`, `formatPairReport`, `EXIT_CODES`. |
 | `smoke/probes.ts` | `runDecisionProbe` and `runStructuredOutputProbe`. Prompts, input and schema are labeled `PROBE ONLY`. |
+| `smoke/tool-use-drop-probe.ts` | Manual, billable probe for the missing tool block failure. Not run by tests or hooks. See "Missing tool block". |
 | `smoke/main.ts` | `runSmoke(deps)` runs the whole smoke test with injected working directory, writer, model builder and clock; `realSmokeDeps()` supplies the real ones. No side effect at import time. |
 | `smoke/live-smoke.ts` | Entry file run by `tsx`. It loads `smoke/main.ts` dynamically, sets `process.exitCode`, and maps a module-load failure to the setup error exit code. |
 | `__tests__/` | Unit, property and source-scan tests. |
@@ -57,6 +58,15 @@ For each called vendor and model pair the script prints one block:
 - `pair`: `succeeded` or `failed`. A pair fails when either probe failed. `fallback` counts as success. The structured output probe runs even when the decision probe failed. A model build error (unsupported vendor, missing API key) marks both probes `failed`.
 
 After the blocks, the script lists the skipped targets with their null keys.
+
+## Missing tool block
+
+Rarely, the provider ends a response with stop reason `toolUse` but the Strands mapping yields no tool block, and the SDK throws "Model indicated toolUse but no tool use blocks found in message". `runStructuredCall` (which `decide()` fallback also uses) detects this by stream shape only, never by message text: the stream completed, the stop reason was `toolUse`, and the `RecordingModel` saw zero `toolUseStart` events (`isToolUseWithoutToolBlock`). A `ModelError` is never this failure.
+
+- The detected failure counts as one failed attempt toward `structured_output_attempts`. The call retries until the number of provider requests reaches that bound (schema failures inside the SDK count against the same bound), then throws the usual attempts-limit `StructuredCallError` (`stopReason` `limitStructuredOutputAttempts`, `configKey` `structured_output_attempts`).
+- Any other error is not retried.
+- Each retried attempt is recorded. `runTracedStructuredCall` writes one extra Trace_Record per retry before the final record, with an `errorMessage` that names the missing tool use block. `decide()` still writes one record per call; its `errorMessage` lists the retry notes after the fallback message. `StructuredCallResult.retryNotes` and `StructuredCallError.retryNotes` hold the notes.
+- `smoke/tool-use-drop-probe.ts` is a manual, billable probe that tries to reproduce the failure against the real provider and tallies the raw stream shapes. Run it only on purpose: `npx tsx --env-file-if-exists=.env.local src/agents/smoke/tool-use-drop-probe.ts --confirm-billable --rounds <n>`. A 50-call probe run saw no failure, so the retry is covered by Fake_Model tests (`__tests__/tool-use-drop.test.ts`) only.
 
 ## Rejected_Pair_Memory
 

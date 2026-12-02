@@ -21,6 +21,7 @@ import type { BuiltModel, ModelTarget } from "../models/targets";
 import type { TraceRecord, TraceAnswer, Usage3 } from "../trace/record";
 import type { TraceSink } from "../trace/sink";
 import { validateCriterion, type Criterion } from "./criterion";
+import { StructuredCallError } from "../structured/structured-call";
 import { runFallback } from "./fallback";
 import {
   RecordingModel,
@@ -111,6 +112,10 @@ function toUsage3(
   };
 }
 
+/** Appends the notes of retried attempts (missing tool block) to a trace message. */
+function withRetryNotes(message: string, notes: readonly string[]): string {
+  return notes.length === 0 ? message : [message, ...notes].join(" | ");
+}
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
@@ -199,7 +204,7 @@ export async function decide(args: {
       const trace = buildRecord({
         answer: fallback.answer,
         fallbackUsed: true,
-        errorMessage: messageOnSuccess,
+        errorMessage: withRetryNotes(messageOnSuccess, fallback.retryNotes),
         primary: primaryUsage,
         fallback: toUsage3(fallback.usage),
       });
@@ -210,7 +215,12 @@ export async function decide(args: {
       const trace = buildRecord({
         answer: null,
         fallbackUsed: true,
-        errorMessage: messageOf(fallbackError),
+        errorMessage: withRetryNotes(
+          messageOf(fallbackError),
+          fallbackError instanceof StructuredCallError
+            ? fallbackError.retryNotes
+            : [],
+        ),
         primary: primaryUsage,
         fallback: null,
       });

@@ -49,11 +49,15 @@ function emptyObservation(): StreamObservation {
  */
 export class RecordingModel extends Model<BaseModelConfig> {
   private current: StreamObservation = emptyObservation();
-
+  private streams = 0;
   constructor(private readonly inner: Model<BaseModelConfig>) {
     super();
   }
 
+  /** Number of `stream` calls so far (provider requests over the life of this wrapper). */
+  get streamCount(): number {
+    return this.streams;
+  }
   /** A copy of the observation of the latest `stream` call. */
   get observation(): StreamObservation {
     return { ...this.current, toolUseNames: [...this.current.toolUseNames] };
@@ -90,6 +94,7 @@ export class RecordingModel extends Model<BaseModelConfig> {
     messages: Message[],
     options?: StreamOptions,
   ): AsyncGenerator<ModelStreamEvent, void, undefined> {
+    this.streams += 1;
     const obs = emptyObservation();
     const choice = options?.toolChoice;
     if (choice && "tool" in choice) obs.forcedToolName = choice.tool.name;
@@ -126,6 +131,22 @@ export function isForcedToolChoiceRejection(
   return obs.stopReason === "endTurn" || obs.stopReason === "toolUse";
 }
 
+/**
+ * True when the provider stream completed with stop reason toolUse but showed
+ * no toolUseStart event, so the SDK has no tool block to run. Shape only: no
+ * error message text is read. A ModelError is never this failure.
+ */
+export function isToolUseWithoutToolBlock(
+  error: unknown,
+  obs: StreamObservation,
+): boolean {
+  if (error instanceof ModelError) return false;
+  return (
+    obs.completed &&
+    obs.stopReason === "toolUse" &&
+    obs.toolUseNames.length === 0
+  );
+}
 /** HTTP status code 400 (a protocol constant, not a config value). */
 const HTTP_BAD_REQUEST = 400;
 

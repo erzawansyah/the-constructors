@@ -4,7 +4,9 @@
  *
  * One `runStructuredCall` and exactly one Trace_Record per call. The record
  * follows the field rules of `decide()`: `answer` null, `fallbackUsed` false,
- * `criterionKey` the call kind. The call error is rethrown unchanged; a sink
+ * `criterionKey` the call kind. Each retried attempt (a completed toolUse stop
+ * without a tool block) adds one more record before the final one, with an
+ * `errorMessage` naming the missing tool block. The call error is rethrown unchanged; a sink
  * failure throws `TraceWriteError` carrying the call outcome. The record holds
  * no Conversation_Record text and no API key.
  */
@@ -15,6 +17,7 @@ import type { LoadOptions } from "@/lib/config";
 import {
   TraceWriteError,
   type CallContext,
+  type CallOutcome,
   type Clock,
 } from "../decision/decide";
 import type { RenderedPrompt } from "../prompt-registry/registry";
@@ -22,6 +25,7 @@ import type { BuiltModel } from "../models/targets";
 import type { TraceRecord, Usage3 } from "../trace/record";
 import type { TraceSink } from "../trace/sink";
 import {
+  StructuredCallError,
   runStructuredCall,
   type StructuredCallResult,
 } from "./structured-call";
@@ -81,6 +85,19 @@ export async function runTracedStructuredCall<S extends z.ZodType>(args: {
     finishedAt: clock.isoNow(),
   });
 
+  // One record per retried attempt, then the final record of the call.
+  const writeRetries = async (
+    notes: readonly string[],
+    outcome: CallOutcome,
+  ): Promise<void> => {
+    for (const note of notes) {
+      try {
+        await sink.write(buildRecord(null, note));
+      } catch (sinkError) {
+        throw new TraceWriteError(sinkError, outcome);
+      }
+    }
+  };
   let result: StructuredCallResult<S>;
   try {
     result = await runStructuredCall({
@@ -91,6 +108,10 @@ export async function runTracedStructuredCall<S extends z.ZodType>(args: {
       ...(config === undefined ? {} : { config }),
     });
   } catch (error) {
+    await writeRetries(
+      error instanceof StructuredCallError ? error.retryNotes : [],
+      { kind: "error", error },
+    );
     const record = buildRecord(
       null,
       error instanceof Error ? error.message : String(error),
@@ -111,6 +132,10 @@ export async function runTracedStructuredCall<S extends z.ZodType>(args: {
           outputTokens: result.usage.outputTokens,
           totalTokens: result.usage.totalTokens,
         };
+  await writeRetries(result.retryNotes, {
+    kind: "answer",
+    answer: JSON.stringify(result.value),
+  });
   try {
     await sink.write(buildRecord(usage, null));
   } catch (sinkError) {
