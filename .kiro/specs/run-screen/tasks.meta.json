@@ -1198,6 +1198,30 @@
         "chatSessionId": "sess_045206d4-7a21-4602-a3d7-32af92e5fc10",
         "timestamp": 1796175674765
       }
+    ],
+    "18. Checkpoint 4: follow-up verified": [
+      {
+        "executionId": "814b2993-9e17-4a90-ab0f-8b9524550ff0",
+        "chatSessionId": "sess_db23f504-5791-4b04-a7f3-f3a064d6b4d8",
+        "timestamp": 1796176316728
+      },
+      {
+        "executionId": "814b2993-9e17-4a90-ab0f-8b9524550ff0",
+        "chatSessionId": "sess_db23f504-5791-4b04-a7f3-f3a064d6b4d8",
+        "timestamp": 1796176379778
+      }
+    ],
+    "19. Follow-up handover addendum": [
+      {
+        "executionId": "cf1024d4-eab2-4ed7-a342-5f78c198eeaa",
+        "chatSessionId": "sess_60709104-524e-43e5-9bda-0bca2f8f78f0",
+        "timestamp": 1796176479697
+      },
+      {
+        "executionId": "cf1024d4-eab2-4ed7-a342-5f78c198eeaa",
+        "chatSessionId": "sess_60709104-524e-43e5-9bda-0bca2f8f78f0",
+        "timestamp": 1796176511290
+      }
     ]
   }
 }

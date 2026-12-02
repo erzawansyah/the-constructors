@@ -381,10 +381,10 @@ Rules for every task:
     - Tests: a Landing_Page test that the link exists when signed in and not when signed out, and extend `src/app/dashboard/__tests__/page.test.tsx` for the Dashboard link (mocked `copy` echoes the key; `href` is asserted). Keep every existing assertion.
     - Run `npx vitest run` on those files and `npm run typecheck`.
     - _Requirements: 16.11, 16.12, 16.14_
-- [ ] 18. Checkpoint 4: follow-up verified
+- [x] 18. Checkpoint 4: follow-up verified
   - Run `npm test` once (no other agent is running tests) and `npm run typecheck`; both pass. Confirm by diff that no value in `app-config/pipeline-runtime.yaml` and no existing value in `app-config/copy-text.yaml` changed. Fix only fixture breakage caused by this follow-up; never weaken a property.
   - _Requirements: 16.14, 16.15_
-- [ ] 19. Follow-up handover addendum
+- [x] 19. Follow-up handover addendum
   - Report the files to commit (confirm against `git status`) and the three Drafted_Chrome_Keys with their committed text.
   - List for the owner the manual re-check: cancel a run while it waits for an answer and reload (the Interview slot reads "Cancelled", no current-step mark); answer a question and watch the slot read "Answered" and the sent text stay until the next state; cancel a running run and see the message disappear when the poll shows the terminal status; open and close the cancel confirmation with the keyboard; trigger a Measure_Box refusal with a screen reader or the devtools accessibility tree; follow both new links.
   - _Requirements: 12.4, 16.13_
