@@ -536,3 +536,74 @@ export const floorCards: {
     child: "TEST ONLY question text for the floor card",
   },
 ];
+
+// visual-committee Tier B: run-page parts (Minutes, step progress, cancelled outcome, compact bench, layout).
+
+/** Raw templates, as the run page reads them (placeholders unfilled). */
+export const stepProgressTemplate = "TEST ONLY Step {n} of {total}";
+export const cancelledStageTemplate = "TEST ONLY Stopped at the {stage} step.";
+
+/** Minutes: a mix of statuses, two not started, one summary and one entry without. */
+export const minutesSample: {
+  heading: string;
+  items: (BenchItem & { summary?: string | null })[];
+} = {
+  heading: "TEST ONLY Minutes",
+  items: benchItems([
+    "succeeded",
+    "succeeded",
+    "running",
+    "not_started",
+    "not_started",
+    "not_started",
+    "not_started",
+    "not_started",
+  ]).map((item, i) => ({
+    ...item,
+    summary:
+      i === 0
+        ? "TEST ONLY One-line summary of what this member finished."
+        : i === 1
+          ? null
+          : undefined,
+  })),
+};
+
+/** Floor card (working) with the step progress built by the page from the raw template. */
+export const stepProgressFloorCard = {
+  stage: "item_writer" as StageKey,
+  memberName: "TEST ONLY working member",
+  roleName: "TEST ONLY working role",
+  eyebrow: "TEST ONLY current step",
+  state: "working" as const,
+  statusLabel: "TEST ONLY working status",
+  step: { n: 3, total: 8 },
+};
+
+/** Cancelled terminal panel; the page fills `{stage}` with this role name. */
+export const cancelledOutcome = {
+  terminal: { kind: "cancelled" } as TerminalPanelProps["terminal"],
+  cancelledLabel: "TEST ONLY Cancelled",
+  stageRoleName: "TEST ONLY role item_writer",
+};
+
+/** Run-page layout: compact bench, floor card and Minutes side by side from 960 px. */
+export const runPageLayout: { bench: BenchProps; minutes: typeof minutesSample } = {
+  bench: {
+    heading: "TEST ONLY bench heading",
+    currentStepLabel: "TEST ONLY current step",
+    currentStage: "item_writer",
+    items: benchItems([
+      "succeeded",
+      "succeeded",
+      "running",
+      "not_started",
+      "not_started",
+      "not_started",
+      "not_started",
+      "not_started",
+    ]),
+    compact: true,
+  },
+  minutes: minutesSample,
+};

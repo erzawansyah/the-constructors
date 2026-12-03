@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { NavLink } from "@/components/atoms/NavLink";
 import { generateRun } from "@/app/actions/generate";
 import { signUpHref } from "@/lib/auth/auth-links";
 import { CatalogSearch } from "@/components/molecules/CatalogSearch";
@@ -141,15 +141,18 @@ export default async function LandingPage({
       <PageShell
         header={
           signedIn ? (
-            <Link href="/dashboard" className="text-sm font-medium underline-offset-4 hover:underline">
-              {dashboardLinkLabel}
-            </Link>
+            <NavLink href="/dashboard">{dashboardLinkLabel}</NavLink>
           ) : undefined
         }
       >
         <div className="flex flex-col gap-8">
           <MeasureBox
             heading={copy("measure.heading")}
+            tagline={copy("measure.tagline")}
+            roleDescriptions={{
+              scientist: copy("measure.role_desc_scientist"),
+              business: copy("measure.role_desc_business"),
+            }}
             roleLabels={{
               scientist: copy("measure.role_scientist"),
               business: copy("measure.role_business"),
@@ -163,6 +166,7 @@ export default async function LandingPage({
           />
           <CatalogSearch {...searchTexts} defaultValue={term} maxLength={maxChars} />
           <CatalogSection
+            heading={copy("catalog.heading")}
             cards={cards}
             emptyText={emptyText}
             error={!catalog.ok}

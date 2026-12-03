@@ -87,6 +87,9 @@ export const copySchema = z.strictObject({
     human_data: text(),
     norms: text(),
     human_gate: text(),
+    // visual-committee Tier B keys, null until the owner approves the text.
+    heading: openText(),
+    max_rung_note: openText(),
   }),
   badge: z.strictObject({
     rung_template: template("{rung}", "{label}"),
@@ -114,6 +117,10 @@ export const copySchema = z.strictObject({
     generate_button: text(),
     validation_empty: text(),
     restored_notice: text(),
+    // visual-committee Tier B keys, null until the owner approves the text.
+    tagline: openText(),
+    role_desc_scientist: openText(),
+    role_desc_business: openText(),
   }),
   auth: z.strictObject({
     email_label: text(),
@@ -127,6 +134,8 @@ export const copySchema = z.strictObject({
     to_sign_in_link: text(),
   }),
   catalog: z.strictObject({
+    // visual-committee Tier B key, null until the owner approves the text.
+    heading: openText(),
     external_label: text(),
     empty: text(),
     error: text(),
@@ -341,6 +350,10 @@ export const copySchema = z.strictObject({
     brief_classification_label: text(),
     brief_classification_clinical: text(),
     brief_classification_non_clinical: text(),
+    // visual-committee Tier B keys, null until the owner approves the text.
+    step_progress_template: openTemplate("{n}", "{total}"),
+    minutes_heading: openText(),
+    cancelled_stage_template: openTemplate("{stage}"),
   }),
   nav: z.strictObject({
     dashboard_link: text(),

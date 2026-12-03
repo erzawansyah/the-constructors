@@ -1,0 +1,37 @@
+{
+  "name": "IPIP Self-Discipline scale (NEO-PI-R facet C5)",
+  "construct_name": "Self-discipline",
+  "citation": "Goldberg, L. R. (1999). A broad-bandwidth, public domain, personality inventory measuring the lower-level facets of several five-factor models. In I. Mervielde, I. Deary, F. De Fruyt, & F. Ostendorf (Eds.), Personality Psychology in Europe (Vol. 7, pp. 7-28). Tilburg University Press. Goldberg, L. R., Johnson, J. A., Eber, H. W., Hogan, R., Ashton, M. C., Cloninger, C. R., & Gough, H. G. (2006). The International Personality Item Pool and the future of public-domain personality measures. Journal of Research in Personality, 40(1), 84-96.",
+  "doi": "10.1016/j.jrp.2005.08.007",
+  "license": "open",
+  "verification_note": "License: the IPIP home page (https://ipip.ori.org/, checked 2026-12-03) states that IPIP items and scales are in the public domain and may be copied, edited, translated or used for any purpose without permission or fee. Items and keying copied verbatim from the C5 Self-Discipline key on https://ipip.ori.org/newNEOKey.htm (checked 2026-12-03). Response options from https://ipip.ori.org/New_IPIP-50-item-scale.htm. The scale has no paper of its own; it is named after the NEO-PI-R facet it represents and cited with the two general IPIP references, as https://ipip.ori.org/newCitation.htm advises. The DOI is that of Goldberg et al. (2006), checked in Crossref 2026-12-03. Item order alternates keying, as suggested on the IPIP administration page.",
+  "dimensions": [
+    {
+      "name": "Self-Discipline",
+      "definition": "Facet C5 (Self-Discipline) of the IPIP representation of the NEO-PI-R facets (Goldberg, 1999), as listed on the IPIP NEO scoring key."
+    }
+  ],
+  "response_format": {
+    "min_option": 1,
+    "max_option": 5,
+    "options": [
+      { "value": 1, "label": "Very Inaccurate" },
+      { "value": 2, "label": "Moderately Inaccurate" },
+      { "value": 3, "label": "Neither Accurate Nor Inaccurate" },
+      { "value": 4, "label": "Moderately Accurate" },
+      { "value": 5, "label": "Very Accurate" }
+    ]
+  },
+  "items": [
+    { "id": "sd1", "text": "Get chores done right away.", "dimension": "Self-Discipline" },
+    { "id": "sd6", "text": "Find it difficult to get down to work.", "dimension": "Self-Discipline", "reverse_keyed": true },
+    { "id": "sd2", "text": "Am always prepared.", "dimension": "Self-Discipline" },
+    { "id": "sd7", "text": "Waste my time.", "dimension": "Self-Discipline", "reverse_keyed": true },
+    { "id": "sd3", "text": "Start tasks right away.", "dimension": "Self-Discipline" },
+    { "id": "sd8", "text": "Need a push to get started.", "dimension": "Self-Discipline", "reverse_keyed": true },
+    { "id": "sd4", "text": "Get to work at once.", "dimension": "Self-Discipline" },
+    { "id": "sd9", "text": "Have difficulty starting tasks.", "dimension": "Self-Discipline", "reverse_keyed": true },
+    { "id": "sd5", "text": "Carry out my plans.", "dimension": "Self-Discipline" },
+    { "id": "sd10", "text": "Postpone decisions.", "dimension": "Self-Discipline", "reverse_keyed": true }
+  ]
+}

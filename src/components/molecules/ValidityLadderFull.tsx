@@ -11,7 +11,17 @@ export type ValidityLadderFullProps = {
   humanGate: string;
   /** Resolved Screening_Draft_Disclaimer (Requirement 3.7). */
   disclaimer: string;
+  /** Resolved `validity_ladder.max_rung_note`, shown inside the rung-3 item when given. */
+  maxRungNote?: string;
+  /** Resolved `validity_ladder.heading`; the accessible name of the rung list when given. */
+  heading?: string;
 };
+
+/** Rung that carries the max-rung note: the highest rung a run can reach (PRD section 8). */
+const NOTE_RUNG: ValidityTier = 3;
+
+/** Rungs 4 and 5 need human data, so they are hatched (a pattern, not only colour). */
+const HATCHED_FROM_RUNG = 4;
 
 /** Rungs listed top to bottom (Requirement 3.5). */
 const LISTED_RUNGS = [5, 4, 3, 2, 1] as const;
@@ -31,11 +41,13 @@ export function ValidityLadderFull({
   rungLabels,
   humanGate,
   disclaimer,
+  maxRungNote,
+  heading,
 }: ValidityLadderFullProps) {
   assertValidityTier(tier);
   return (
     <div data-slot="validity-ladder-full" data-tier={tier} className="flex flex-col gap-3">
-      <ol className="flex flex-col gap-1">
+      <ol aria-label={heading} className="flex flex-col gap-1">
         {LISTED_RUNGS.flatMap((rung) => {
           const current = rung === tier;
           const row = (
@@ -46,13 +58,19 @@ export function ValidityLadderFull({
               data-current={current ? "true" : undefined}
               aria-current={current ? "step" : undefined}
               className={
-                current
-                  ? "flex items-baseline gap-2 rounded-md border border-primary bg-muted px-3 py-2 font-semibold"
-                  : "flex items-baseline gap-2 rounded-md border border-transparent px-3 py-2 text-muted-foreground"
+                (current
+                  ? "flex flex-wrap items-baseline gap-2 rounded-md border border-primary bg-muted px-3 py-2 font-semibold"
+                  : "flex flex-wrap items-baseline gap-2 rounded-md border border-transparent px-3 py-2 text-muted-foreground") +
+                (rung >= HATCHED_FROM_RUNG ? " rung-hatched" : "")
               }
             >
               <MonoNumber value={rung} />
               <span>{rungLabels[rung]}</span>
+              {maxRungNote && rung === NOTE_RUNG ? (
+                <span data-slot="validity-max-rung-note" className="text-sm font-normal italic">
+                  {maxRungNote}
+                </span>
+              ) : null}
             </li>
           );
           if (rung !== HUMAN_GATE_AFTER) {
@@ -64,7 +82,7 @@ export function ValidityLadderFull({
               key="human-gate"
               role="separator"
               data-slot="validity-human-gate"
-              className="border-y border-dashed px-3 py-1 text-sm italic text-muted-foreground"
+              className="border-y-2 border-solid border-foreground px-3 py-1 text-sm italic text-muted-foreground"
             >
               {humanGate}
             </li>,

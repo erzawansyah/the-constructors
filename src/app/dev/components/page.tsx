@@ -29,8 +29,15 @@ import { ResultView } from "@/components/organisms/ResultView";
 import { ScaleDetail } from "@/components/organisms/ScaleDetail";
 import { ShareButton } from "@/components/organisms/ShareButton";
 import { PageShell } from "@/components/templates/PageShell";
+import { MinutesList } from "@/components/molecules/MinutesList";
 import { GalleryInteractive } from "./GalleryInteractive";
 import {
+  cancelledOutcome,
+  cancelledStageTemplate,
+  minutesSample,
+  runPageLayout,
+  stepProgressFloorCard,
+  stepProgressTemplate,
   atomSamples,
   catalogCards,
   catalogEmptyText,
@@ -115,6 +122,8 @@ export default function ComponentGalleryPage() {
             rungLabels={rungLabels}
             humanGate={validity.humanGate}
             disclaimer={validity.disclaimer}
+            heading="TEST ONLY ladder heading"
+            maxRungNote="TEST ONLY max rung note"
           />
         </Block>
         <Block title="CatalogCard">
@@ -234,6 +243,75 @@ export default function ComponentGalleryPage() {
         <Block title="RunList (empty)">
           <RunList {...emptyRunList} />
         </Block>
+
+        <h2 className="text-lg font-medium">Run page parts (Tier B), light and dark</h2>
+        {[false, true].map((isDark) => {
+          const { step, ...card } = stepProgressFloorCard;
+          return (
+            <div
+              key={String(isDark)}
+              className={(isDark ? "dark " : "") + "flex min-w-0 flex-col gap-4 rounded-lg bg-background p-3 text-foreground"}
+            >
+              <Block title={`MinutesList (${isDark ? "dark" : "light"})`}>
+                <MinutesList {...minutesSample} />
+              </Block>
+              <Block title={`FloorCard with step progress (${isDark ? "dark" : "light"})`}>
+                <FloorCard
+                  {...card}
+                  stepProgress={
+                    <TemplateText
+                      templateName="run_page.step_progress_template"
+                      template={stepProgressTemplate}
+                      values={{
+                        n: <MonoNumber value={step.n} />,
+                        total: <MonoNumber value={step.total} />,
+                      }}
+                    />
+                  }
+                />
+              </Block>
+              <Block title={`TerminalPanel cancelled with stage body (${isDark ? "dark" : "light"})`}>
+                <TerminalPanel
+                  terminal={cancelledOutcome.terminal}
+                  cancelledLabel={cancelledOutcome.cancelledLabel}
+                  cancelledBody={
+                    <TemplateText
+                      templateName="run_page.cancelled_stage_template"
+                      template={cancelledStageTemplate}
+                      values={{ stage: cancelledOutcome.stageRoleName }}
+                    />
+                  }
+                />
+              </Block>
+              <Block title={`CommitteeBench compact (${isDark ? "dark" : "light"})`}>
+                <CommitteeBench {...runPageLayout.bench} />
+              </Block>
+              <Block title={`Run page layout: bench, floor card and Minutes (${isDark ? "dark" : "light"})`}>
+                <div className="flex min-w-0 flex-col gap-6">
+                  <CommitteeBench {...runPageLayout.bench} />
+                  <div className="grid min-w-0 gap-6 min-[960px]:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+                    <div className="min-w-0">
+                      <FloorCard
+                        {...card}
+                        stepProgress={
+                          <TemplateText
+                            templateName="run_page.step_progress_template"
+                            template={stepProgressTemplate}
+                            values={{
+                              n: <MonoNumber value={step.n} />,
+                              total: <MonoNumber value={step.total} />,
+                            }}
+                          />
+                        }
+                      />
+                    </div>
+                    <MinutesList {...runPageLayout.minutes} />
+                  </div>
+                </div>
+              </Block>
+            </div>
+          );
+        })}
 
         <GalleryInteractive />
       </div>

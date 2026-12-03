@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { NAV_LINK_CLASS } from "@/components/atoms/NavLink";
+
 export type RunNotFoundProps = {
   text: string;
   backLabel: string;
@@ -10,7 +12,7 @@ export function RunNotFound({ text, backLabel }: RunNotFoundProps) {
   return (
     <div data-slot="run-not-found" className="space-y-3">
       <p>{text}</p>
-      <Link href="/dashboard" className="text-accent-mark underline underline-offset-4">
+      <Link href="/dashboard" className={NAV_LINK_CLASS}>
         {backLabel}
       </Link>
     </div>

@@ -261,6 +261,20 @@
 }
 /* visual-committee: motion end */
 
+/* visual-committee: ladder begin */
+.rung-hatched {
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--border) 0,
+    var(--border) 2px,
+    var(--muted) 2px,
+    var(--muted) 6px
+  );
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+/* visual-committee: ladder end */
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -19,7 +19,7 @@ export type CommitteeBenchProps = {
   currentStepLabel: string;
   currentStage: StageName | null;
   items: CommitteeBenchItem[];
-  /** Tier B (task 12.4); ignored in Tier A. */
+  /** Below 760 px: seats in one row, name, role and status visually hidden (`sr-only`) but still in the tree. */
   compact?: boolean;
 };
 
@@ -29,7 +29,10 @@ export function CommitteeBench({
   currentStepLabel,
   currentStage,
   items,
+  compact = false,
 }: CommitteeBenchProps) {
+  // Compact: below 760 px the seats sit in one row and the text stays in the tree for screen readers.
+  const hideText = compact ? "max-[759px]:sr-only " : "";
   const finished = items.filter((i) => {
     const state = seatStateFor(i.status);
     return state === "done" || state === "answered";
@@ -46,7 +49,12 @@ export function CommitteeBench({
         >
           <div className="h-full rounded-full bg-accent-mark" style={{ width: `${share}%` }} />
         </div>
-        <ol className="relative grid grid-cols-1 gap-3 min-[760px]:grid-cols-8">
+        <ol
+          className={
+            "relative grid gap-3 min-[760px]:grid-cols-8 " +
+            (compact ? "grid-cols-8 gap-1" : "grid-cols-1")
+          }
+        >
           {items.map((item) => {
             const state = seatStateFor(item.status);
             const current = currentStage !== null && item.key === currentStage;
@@ -59,6 +67,7 @@ export function CommitteeBench({
                 className={
                   "flex min-w-0 items-center gap-3 rounded-lg border border-l-4 bg-card px-3 py-2 " +
                   "min-[760px]:flex-col min-[760px]:px-1.5 min-[760px]:text-center " +
+                  (compact ? "max-[759px]:flex-col max-[759px]:justify-center max-[759px]:gap-0 max-[759px]:px-0.5 " : "") +
                   (current ? "border-l-accent-mark" : "border-l-transparent")
                 }
               >
@@ -67,7 +76,10 @@ export function CommitteeBench({
                   state={state}
                   className="size-9 min-[760px]:size-12"
                 />
-                <span className="flex w-full min-w-0 flex-col gap-1 min-[760px]:items-center">
+                <span
+                  data-slot="bench-text"
+                  className={hideText + "flex w-full min-w-0 flex-col gap-1 min-[760px]:items-center"}
+                >
                   <span className="w-full min-w-0 font-display font-semibold [overflow-wrap:anywhere] min-[760px]:text-center">
                     {item.memberName}
                   </span>

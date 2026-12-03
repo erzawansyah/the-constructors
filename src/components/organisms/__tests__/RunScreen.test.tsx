@@ -65,6 +65,9 @@ function committee(): CommitteeLabels {
     memberNames: Object.fromEntries(
       STAGE_NAMES.map((s) => [s, `TEST ONLY member ${s}`]),
     ) as CommitteeLabels["memberNames"],
+    cancelledStageTemplate: "TEST ONLY stopped at {stage}",
+    minutesHeading: "TEST ONLY minutes",
+    stepProgressTemplate: "TEST ONLY step {n} of {total}",
   };
 }
 
@@ -147,7 +150,8 @@ describe("RunScreen", () => {
         stages: [{ name: "interviewer", status: "answered" }],
       }),
     });
-    expect(screen.getByText("TEST ONLY answered")).toBeTruthy();
+    // The Minutes list repeats the status text, so it shows more than once (visual-committee 12.4).
+    expect(screen.getAllByText("TEST ONLY answered").length).toBeGreaterThan(0);
     const chip = container.querySelector('[data-slot="committee-bench"] [data-slot="run-state-chip"]');
     expect(chip?.getAttribute("data-tone")).toBe("neutral");
   });
@@ -466,5 +470,84 @@ describe("RunScreen committee bench and floor card (visual-committee)", () => {
     fireEvent.click(screen.getByRole("button", { name: "TEST ONLY yes" }));
     expect(container.querySelector('[data-slot="floor-card"]')).toBeNull();
     expect(screen.queryByText("TEST ONLY question?")).toBeNull();
+  });
+});
+
+describe("RunScreen terminal outcome, Minutes and step progress (visual-committee Tier B)", () => {
+  const cancelledView = () =>
+    view({
+      status: "cancelled",
+      currentStage: null,
+      stages: [
+        { name: "interviewer", status: "succeeded" },
+        { name: "literature", status: "cancelled" },
+      ],
+      terminal: { kind: "cancelled" },
+    });
+
+  it("at cancelled the header chip is absent and the terminal panel comes before the bench", () => {
+    const { container } = setup({ initialView: cancelledView() });
+    const panel = container.querySelector('[data-slot="terminal-panel"]');
+    const bench = container.querySelector('[data-slot="committee-bench"]');
+    expect(panel).not.toBeNull();
+    expect(
+      panel!.compareDocumentPosition(bench!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // Only the stage chips remain; no chip sits outside the bench and the Minutes list.
+    const outside = Array.from(container.querySelectorAll('[data-slot="run-state-chip"]')).filter(
+      (c) => !c.closest('[data-slot="committee-bench"]') && !c.closest('[data-slot="minutes-list"]'),
+    );
+    expect(outside).toHaveLength(0);
+  });
+
+  it("shows the cancelled label once in the panel, the stage body, and keeps the slot's own Cancelled", () => {
+    const { container } = setup({ initialView: cancelledView() });
+    const panel = container.querySelector('[data-slot="terminal-panel"]')!;
+    expect(panel.textContent).toContain("TEST ONLY run cancelled");
+    expect(panel.textContent).toContain("TEST ONLY stopped at TEST ONLY stage literature");
+    expect(screen.getAllByText("TEST ONLY attempt cancelled").length).toBeGreaterThan(0);
+  });
+
+  it("gives no stage body when no slot is cancelled", () => {
+    const { container } = setup({
+      initialView: view({ status: "cancelled", stages: [{ name: "interviewer", status: "succeeded" }], terminal: { kind: "cancelled" } }),
+    });
+    expect(container.querySelector('[data-slot="terminal-panel"]')?.querySelectorAll("p")).toHaveLength(1);
+  });
+
+  it("shows the Minutes with started members only", () => {
+    const { container } = setup({
+      initialView: view({
+        stages: [
+          { name: "interviewer", status: "succeeded" },
+          { name: "literature", status: "running" },
+          { name: "item_writer", status: "not_started" },
+        ],
+        currentStage: "literature",
+      }),
+    });
+    const minutes = container.querySelector('[data-slot="minutes-list"]')!;
+    expect(minutes.textContent).toContain("TEST ONLY minutes");
+    expect(minutes.querySelectorAll("li")).toHaveLength(2);
+  });
+
+  it("shows the step progress in the floor card", () => {
+    const { container } = setup({
+      initialView: view({
+        stages: [
+          { name: "interviewer", status: "succeeded" },
+          { name: "literature", status: "running" },
+        ],
+        currentStage: "literature",
+      }),
+    });
+    expect(container.querySelector('[data-slot="floor-step-progress"]')?.textContent).toBe(
+      "TEST ONLY step 2 of 2",
+    );
+  });
+
+  it("passes compact to the bench", () => {
+    const { container } = setup();
+    expect(container.querySelector('[data-slot="bench-text"]')?.className).toContain("sr-only");
   });
 });

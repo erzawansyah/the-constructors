@@ -4,7 +4,6 @@ import { useEffect, useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FieldError } from "@/components/atoms/FieldError";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { RoleToggle, type CreatorRole } from "@/components/molecules/RoleToggle";
 import {
   clearPendingRequest,
@@ -15,7 +14,11 @@ import type { GenerateResult } from "@/app/actions/generate";
 
 export type MeasureBoxProps = {
   heading: string;
+  /** `measure.tagline`, shown under the heading when given. */
+  tagline?: string;
   roleLabels: { scientist: string; business: string };
+  /** `measure.role_desc_*`, shown in the role tiles when given. */
+  roleDescriptions?: { scientist: string; business: string };
   generateLabel: string;
   /** Shown when the text is empty or no role is chosen (run-screen Requirement 1.6). */
   validationMessage: string;
@@ -36,7 +39,9 @@ export type MeasureBoxProps = {
  */
 export function MeasureBox({
   heading,
+  tagline,
   roleLabels,
+  roleDescriptions,
   generateLabel,
   validationMessage,
   restoredNotice,
@@ -118,19 +123,28 @@ export function MeasureBox({
       <h2 id={headingId} className="text-xl font-semibold">
         {heading}
       </h2>
-      <Input
+      {tagline !== undefined ? (
+        <p data-slot="measure-tagline" className="-mt-2 text-muted-foreground">
+          {tagline}
+        </p>
+      ) : null}
+      {/* shortcut: field-sizing works only in Chromium; elsewhere the textarea keeps four rows and scrolls. */}
+      <textarea
         name="topic"
+        rows={4}
         value={topic}
         onChange={(event) => setTopic(event.target.value)}
         aria-labelledby={headingId}
         aria-describedby={
           message !== undefined && message !== "" ? errorId : undefined
         }
+        className="field-sizing-content max-h-64 min-h-24 w-full resize-y rounded-lg border border-input bg-transparent px-2.5 py-2 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
       />
       <RoleToggle
         value={role}
         onChange={setRole}
         labels={roleLabels}
+        descriptions={roleDescriptions}
         name="role"
         labelledBy={headingId}
       />

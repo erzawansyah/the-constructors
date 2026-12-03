@@ -2,6 +2,7 @@ import Link from "next/link";
 import { DOI_SHAPE } from "@/agents/literature/doi";
 import { MonoNumber } from "@/components/atoms/MonoNumber";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LadderGauge } from "./LadderGauge";
 import { TemplateText } from "./TemplateText";
 import { ValidityBadge } from "./ValidityBadge";
 
@@ -129,11 +130,14 @@ export function CatalogCard(props: CatalogCardProps) {
       </CardHeader>
       <CardContent className="flex flex-col items-start gap-2">
         {props.sourceType === "app_built" ? (
-          <ValidityBadge
-            tier={props.tier}
-            label={props.tierLabel}
-            template={props.badgeTemplate}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <ValidityBadge
+              tier={props.tier}
+              label={props.tierLabel}
+              template={props.badgeTemplate}
+            />
+            <LadderGauge tier={props.tier} />
+          </div>
         ) : (
           <>
             <span data-slot="external-label" className="text-sm text-muted-foreground">

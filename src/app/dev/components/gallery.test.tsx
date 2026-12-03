@@ -171,3 +171,38 @@ describe("visual-committee gallery samples (FR-VIS-34)", () => {
     expect(inDark.length).toBeGreaterThanOrEqual(samples.memberSeatSamples.length);
   });
 });
+
+describe("visual-committee Tier B run-page gallery samples", () => {
+  it("renders Minutes, step progress, the cancelled stage body and the layout, in light and dark", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const { container } = render(<ComponentGalleryPage />);
+    const minutes = [...container.querySelectorAll('[data-slot="minutes-list"]')];
+    expect(minutes.length).toBeGreaterThanOrEqual(4);
+    expect(minutes.some((m) => m.closest(".dark") !== null)).toBe(true);
+    // Not started items are left out: 3 started of 8.
+    expect(minutes[0].querySelectorAll("li")).toHaveLength(3);
+    // One summary shown, one entry without a summary.
+    expect(minutes[0].querySelectorAll("p")).toHaveLength(1);
+    const text = container.textContent ?? "";
+    expect(text).toContain("TEST ONLY Step 3 of 8");
+    expect(text).toContain(`TEST ONLY Stopped at the ${samples.cancelledOutcome.stageRoleName} step.`);
+    expect(
+      [...container.querySelectorAll('[data-slot="bench-text"]')].some((e) => e.className.includes("sr-only")),
+    ).toBe(true);
+  });
+
+  it("marks every new sample string TEST ONLY", () => {
+    const strings = [
+      samples.stepProgressTemplate,
+      samples.cancelledStageTemplate,
+      samples.minutesSample.heading,
+      ...samples.minutesSample.items.flatMap((i) => [i.memberName, i.roleName, i.statusLabel, i.summary ?? "TEST ONLY"]),
+      samples.cancelledOutcome.cancelledLabel,
+      samples.cancelledOutcome.stageRoleName,
+      samples.stepProgressFloorCard.memberName,
+      samples.runPageLayout.bench.heading,
+    ];
+    for (const s of strings) expect(s).toContain("TEST ONLY");
+    expect(samples.runPageLayout.bench.compact).toBe(true);
+  });
+});

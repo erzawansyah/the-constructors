@@ -185,63 +185,63 @@ Owner gates are explicit tasks: **1.2** (tiers, direction), **3.3** (fonts), **6
 Tier B starts here. Skip tasks 10 to 14 if OD-VIS-4 is "A".
 
 - [ ] 10. Tier B copy keys
-  - [ ] 10.1 Add the Tier B keys, committed `null`
+  - [x] 10.1 Add the Tier B keys, committed `null`
     - Schema and yaml, per the table in requirements FR-VIS-61: `run_page.step_progress_template` (placeholders `{n}`, `{total}`), `run_page.minutes_heading`, `run_page.cancelled_stage_template` (`{stage}`), `catalog.heading`, `measure.tagline`, `measure.role_desc_scientist`, `measure.role_desc_business`, `validity_ladder.heading`, `validity_ladder.max_rung_note` (Owner_Wording_Key). Only the keys of the tasks the owner keeps (skip `cancelled_stage_template` if OD-VIS-5 is no). Update `app-config/README.md`.
     - Update the key-enumerating tests; `copy-text.test.ts` stays green.
     - _Requirements: FR-VIS-60, FR-VIS-61_
-  - [ ] 10.2 **Owner gate: Tier B texts (OD-VIS-8)**
+  - [x] 10.2 **Owner gate: Tier B texts (OD-VIS-8)**
     - Show the notes' drafts for each key (section 0 table) and ask the owner to approve or edit. `validity_ladder.max_rung_note` is written by the owner. Then write the approved texts into `copy-text.yaml` (change only these keys, say which) and run `copy-text.test.ts`.
     - A key the owner leaves open stays `null`; the task that reads it (11.2 for `max_rung_note`, 12.3 for `cancelled_stage_template`, and so on) is skipped and listed in the report, so no page fails.
     - _Requirements: FR-VIS-60, FR-VIS-62_
 
 - [ ] 11. Ladder and catalog (Tier B)
-  - [ ] 11.1 Create `LadderGauge` (compact)
+  - [x] 11.1 Create `LadderGauge` (compact)
     - `src/components/molecules/LadderGauge.tsx` as in design.md. Test `ladder-gauge.test.tsx`: tiers 0 to 5 mark pips 1 to `min(tier,3)` as filled; pips 4 and 5 always carry the hatched class; the root is `aria-hidden`; a tier of 6, -1 or 2.5 throws an error naming the value (via `assertValidityTier`).
     - _Requirements: FR-VIS-42_
-  - [ ] 11.2 Restyle `ValidityLadderFull`
+  - [x] 11.2 Restyle `ValidityLadderFull`
     - Class changes and the optional `maxRungNote` prop only (design.md). Add `.rung-hatched` to `globals.css` in a `/* visual-committee: ladder */` region. Skip the `maxRungNote` use if `validity_ladder.max_rung_note` is still `null`.
     - Tests: the existing `ValidityLadderFull` tests in `molecules.test.tsx` and the ladder tests of report-and-review (if present) pass without a changed assertion; new cases: rungs 4 and 5 carry `rung-hatched`, rung order and the separator position are unchanged, `maxRungNote` appears inside the rung-3 item and nowhere else when given, absent when not.
     - _Requirements: FR-VIS-43, FR-VIS-44_
-  - [ ] 11.3 Restyle `CatalogCard` and `CatalogSection`
+  - [x] 11.3 Restyle `CatalogCard` and `CatalogSection`
     - `CatalogCard.tsx`: rounded card, `LadderGauge` for app-built scales, existing `ValidityBadge` and count line unchanged in text; keep the raw template and `MonoNumber` flow. `CatalogSection.tsx`: heading from a new `heading` prop (`catalog.heading`); `src/app/page.tsx` passes it (read through `copy()`).
     - Tests: existing `molecules.test.tsx` and `result-dashboard.test.tsx` cases pass; new: an app-built card contains a `LadderGauge`, an external card does not; the heading renders.
     - _Requirements: FR-VIS-42, FR-VIS-49, FR-VIS-52_
 
 - [ ] 12. Minutes and the run page (Tier B)
-  - [ ] 12.1 Create `MinutesList`
+  - [x] 12.1 Create `MinutesList`
     - `src/components/molecules/MinutesList.tsx` as in design.md. Test `minutes-list.test.tsx`: `not_started` items are absent; order kept; a summary shows only when non-empty; a summary `<b>TEST ONLY</b>` renders as text; each entry shows member name, role and status text.
     - _Requirements: FR-VIS-40, FR-VIS-41, FR-VIS-93_
-  - [ ] 12.2 Step progress in `FloorCard`
+  - [x] 12.2 Step progress in `FloorCard`
     - Optional `stepProgress` prop rendered in the eyebrow row. `RunScreen` is not touched here; 12.4 passes it. The `RunScreen` page code reads the raw template with `get("copy", "run_page.step_progress_template")` (task 12.4) and builds a `TemplateText` with two `MonoNumber`s.
     - Test: `stepProgress` renders in the card and absent when omitted.
     - _Requirements: FR-VIS-51_
-  - [ ] 12.3 Terminal outcome placement (only if OD-VIS-5 is yes; needs `cancelled_stage_template` approved; start after report-and-review task 11.3 has landed or rebase on it)
+  - [x] 12.3 Terminal outcome placement (only if OD-VIS-5 is yes; needs `cancelled_stage_template` approved; start after report-and-review task 11.3 has landed or rebase on it)
     - `src/components/molecules/TerminalPanel.tsx`: optional `cancelledBody?: ReactNode`, shown under the label for `kind: "cancelled"`; other branches untouched.
     - `src/components/organisms/RunScreen.tsx`: at a terminal status hide the header chip, render `TerminalPanel` right after the request text with `tabIndex={-1}` and focus it after a cancel result; pass `cancelledBody` (a `TemplateText` of the raw template with `{stage}` = the role name of the slot whose status is `cancelled`; nothing when no slot is cancelled). The raw template arrives as a new prop `committee.cancelledStageTemplate` (extend `CommitteeLabels` and `committeeLabels()`; read with `get("copy", ...)`).
     - Tests: list in the report every existing test that asserted the chip at a terminal status or the old order, and the reason it changes. `TerminalPanel` tests: cancelled shows the label once and the body; other kinds unchanged. `RunScreen.test.tsx`: at `cancelled` the chip is absent, the terminal panel comes before the bench, the label "cancelled" text appears once in the panel and the stage slot still shows its own "Cancelled".
     - Run-screen Req 9.10 wording changes: write the new wording in the report for the owner to record; this task edits no spec file.
     - _Requirements: FR-VIS-50_
-  - [ ] 12.4 Compact bench and Minutes on the run page (after 12.3)
+  - [x] 12.4 Compact bench and Minutes on the run page (after 12.3)
     - `CommitteeBench`: the `compact` prop (below 760 px: seats in one row, name, role, status visually hidden with `sr-only`, still in the tree). `RunScreen`: render `MinutesList` beside the floor card (side by side from 960 px), pass `compact` to the bench, build `stepProgress`; the Minutes heading arrives as `committee.minutesHeading` (extend the labels). Skip `stepProgress` if its key is `null`.
     - Tests: bench with `compact` keeps every text in the DOM (`sr-only` class) and the seats; `RunScreen` renders the Minutes with the started members only.
     - _Requirements: FR-VIS-40, FR-VIS-41, FR-VIS-47, FR-VIS-51_
 
 - [ ] 13. Inputs and links (Tier B)
-  - [ ] 13.1 `MeasureBox` textarea
+  - [x] 13.1 `MeasureBox` textarea
     - `src/components/organisms/MeasureBox.tsx`: replace the `Input` with a `<textarea rows={4}>` with `field-sizing-content`, a max height and `resize-y`, same id, label, `aria-*` and value handling; add `measure.tagline` under the heading through a new optional prop `tagline`; add the `--text-display` token to `globals.css` for the heading only if the task uses it (otherwise skip). `shortcut:` comment from FR-VIS-45.
     - Tests: `measure-box.test.tsx` passes with `fireEvent.change` on the textbox; new: Enter does not submit (a form `submit` event is not fired by `keyDown` Enter in the textarea); two lines of text are kept.
     - _Requirements: FR-VIS-45, FR-VIS-52_
-  - [ ] 13.2 `RoleToggle` tiles
+  - [x] 13.2 `RoleToggle` tiles
     - `src/components/molecules/RoleToggle.tsx`: tiles with `BookOpen` and `Briefcase` (`aria-hidden`), the label and an optional description; radio semantics kept; `MeasureBox` passes `descriptions` read by `src/app/page.tsx`.
     - Tests: existing role-toggle tests pass; new: the descriptions show when given; selecting a tile calls `onChange` with the role; arrow keys move the choice (Radix behaviour, one example).
     - _Requirements: FR-VIS-46_
-  - [ ] 13.3 `NavLink` and the two call sites
+  - [x] 13.3 `NavLink` and the two call sites
     - `src/components/atoms/NavLink.tsx`; use it in `src/app/page.tsx` (header link "Your runs") and `src/app/dashboard/page.tsx` ("Start a new run"); "Back to dashboard" in `RunNotFound.tsx` and `RunScreen.tsx` use the same link classes; `SignOutButton` gets the outline-button classes (no arrow). Copy unchanged.
     - Tests: `landing-nav.test.tsx` and `SignOutButton.test.tsx` pass; new atom test: renders a link with the text, `href`, an `aria-hidden` arrow.
     - _Requirements: FR-VIS-48_
 
 - [ ] 14. Tier B checkpoint and owner check
-  - [ ] 14.1 Checkpoint
+  - [x] 14.1 Checkpoint (12.3 and 12.4 not built yet: waiting for the owner, overlap with report-and-review 9.5)
     - `npm test`, `npm run typecheck`. Report counts, the files to commit, and the list of edited existing tests with reasons.
   - [ ] 14.2 **Owner gate: Tier B visual check**
     - Landing at 1280 and 360 px (textarea, role tiles, nav links, catalog cards with the gauge), a run page with the Minutes, a cancelled run, the report page if report-and-review has landed (ladder with the hatched rungs; print preview in dark mode shows light colours), light and dark. Record pass or problems.

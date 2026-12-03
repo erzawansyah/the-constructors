@@ -8,10 +8,24 @@ export type CatalogSectionProps = {
   error?: boolean;
   /** `catalog.error`. */
   errorText?: string;
+  /** `catalog.heading`; shown above the list when given. */
+  heading?: string;
 };
 
 /** Catalog list (Requirements 5.1, 5.8, 5.9): cards, the empty text or the error text. */
-export function CatalogSection({ cards, emptyText, error, errorText }: CatalogSectionProps) {
+export function CatalogSection({ heading, ...rest }: CatalogSectionProps) {
+  if (heading === undefined) {
+    return <CatalogBody {...rest} />;
+  }
+  return (
+    <section data-slot="catalog-heading-wrap" aria-label={heading} className="flex min-w-0 flex-col gap-3">
+      <h2 className="font-display text-lg font-semibold">{heading}</h2>
+      <CatalogBody {...rest} />
+    </section>
+  );
+}
+
+function CatalogBody({ cards, emptyText, error, errorText }: Omit<CatalogSectionProps, "heading">) {
   if (error === true) {
     if (errorText === undefined) {
       throw new Error("CatalogSection received error=true without errorText.");

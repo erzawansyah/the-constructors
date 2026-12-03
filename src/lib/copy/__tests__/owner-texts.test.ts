@@ -19,7 +19,7 @@ const OWNER_TEXTS: ReadonlyArray<readonly [string, string]> = [
   ],
   [
     "consent.data_policy_research",
-    "Your anonymous answers become part of a research dataset. The scientist who built this scale can see them, and they may be used to study and improve the questionnaire.",
+    "Your anonymous answers become part of a research dataset and may be used to study and improve the questionnaire. If a scientist built this scale in this app, they can see them too.",
   ],
   [
     "consent.data_policy_private",

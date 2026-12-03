@@ -12,6 +12,8 @@ export type FloorCardProps = {
   eyebrow: string;
   state: Extract<SeatState, "working" | "asking">;
   statusLabel: string;
+  /** Step progress (for example "Step 2 of 8", numbers through MonoNumber); built by the caller. */
+  stepProgress?: ReactNode;
   children?: ReactNode;
 };
 
@@ -29,6 +31,7 @@ export function FloorCard({
   eyebrow,
   state,
   statusLabel,
+  stepProgress,
   children,
 }: FloorCardProps) {
   const id = useId();
@@ -42,7 +45,12 @@ export function FloorCard({
       <header className="flex min-w-0 items-center gap-4">
         <MemberSeat stage={stage} state={state} size="lg" />
         <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-sm text-muted-foreground">{eyebrow}</span>
+          <span className="flex flex-wrap items-baseline gap-x-2 text-sm text-muted-foreground">
+            <span>{eyebrow}</span>
+            {stepProgress !== undefined ? (
+              <span data-slot="floor-step-progress">{stepProgress}</span>
+            ) : null}
+          </span>
           {children === undefined ? (
             <h2 id={id} className={NAME_CLASSES}>
               {memberName}

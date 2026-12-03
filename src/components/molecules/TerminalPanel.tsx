@@ -1,20 +1,36 @@
+import type { ReactNode, Ref } from "react";
+
 import type { TerminalDisplay } from "@/lib/run-screen/view";
 
 export type TerminalPanelProps = {
   terminal: TerminalDisplay;
   cancelledLabel: string;
+  /** Shown under the label for `kind: "cancelled"` only (visual-committee FR-VIS-50). */
+  cancelledBody?: ReactNode;
+  /** Lets the run screen move focus to the panel after a cancel result. */
+  panelRef?: Ref<HTMLElement>;
 };
 
 /** Terminal outcome of a run (Requirement 9). Shows only the fields TerminalDisplay carries. */
-export function TerminalPanel({ terminal, cancelledLabel }: TerminalPanelProps) {
+export function TerminalPanel({
+  terminal,
+  cancelledLabel,
+  cancelledBody,
+  panelRef,
+}: TerminalPanelProps) {
   return (
     <section
+      ref={panelRef}
+      tabIndex={-1}
       data-slot="terminal-panel"
       data-kind={terminal.kind}
       className="space-y-2 rounded-md border p-4 [overflow-wrap:anywhere]"
     >
       {terminal.kind === "cancelled" ? (
-        <p>{cancelledLabel}</p>
+        <>
+          <p>{cancelledLabel}</p>
+          {cancelledBody !== undefined ? <p>{cancelledBody}</p> : null}
+        </>
       ) : terminal.kind === "succeeded" ? (
         <p>{terminal.body}</p>
       ) : terminal.kind === "early_end" ? (

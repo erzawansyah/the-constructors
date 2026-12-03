@@ -1,0 +1,63 @@
+{
+  "name": "Mini-IPIP",
+  "construct_name": "Big Five personality factors",
+  "citation": "Donnellan, M. B., Oswald, F. L., Baird, B. M., & Lucas, R. E. (2006). The Mini-IPIP scales: Tiny-yet-effective measures of the Big Five factors of personality. Psychological Assessment, 18(2), 192-203.",
+  "doi": "10.1037/1040-3590.18.2.192",
+  "license": "open",
+  "verification_note": "License: the IPIP home page (https://ipip.ori.org/, checked 2026-12-03) states that IPIP items and scales are in the public domain and may be copied, edited, translated or used for any purpose without permission or fee. Items and keying copied verbatim from https://ipip.ori.org/MiniIPIPKey.htm (checked 2026-12-03). Response options from https://ipip.ori.org/New_IPIP-50-item-scale.htm. DOI checked in Crossref 2026-12-03. Item order interleaves factors and alternates keying, as suggested on the IPIP administration page. Note from the IPIP key page: Donnellan et al. score the Emotional Stability items in reverse and label the factor Neuroticism.",
+  "dimensions": [
+    {
+      "name": "Surgency or Extraversion",
+      "definition": "Factor I of the Mini-IPIP (Donnellan et al., 2006), labelled Surgency or Extraversion on the IPIP scoring key."
+    },
+    {
+      "name": "Agreeableness",
+      "definition": "Factor II of the Mini-IPIP (Donnellan et al., 2006), labelled Agreeableness on the IPIP scoring key."
+    },
+    {
+      "name": "Conscientiousness",
+      "definition": "Factor III of the Mini-IPIP (Donnellan et al., 2006), labelled Conscientiousness on the IPIP scoring key."
+    },
+    {
+      "name": "Neuroticism",
+      "definition": "Factor IV of the Mini-IPIP (Donnellan et al., 2006), labelled Neuroticism on the IPIP scoring key; the reverse of Emotional Stability in the lexical Big Five."
+    },
+    {
+      "name": "Intellect or Imagination",
+      "definition": "Factor V of the Mini-IPIP (Donnellan et al., 2006), labelled Intellect or Imagination on the IPIP scoring key."
+    }
+  ],
+  "response_format": {
+    "min_option": 1,
+    "max_option": 5,
+    "options": [
+      { "value": 1, "label": "Very Inaccurate" },
+      { "value": 2, "label": "Moderately Inaccurate" },
+      { "value": 3, "label": "Neither Accurate Nor Inaccurate" },
+      { "value": 4, "label": "Moderately Accurate" },
+      { "value": 5, "label": "Very Accurate" }
+    ]
+  },
+  "items": [
+    { "id": "e1", "text": "Am the life of the party.", "dimension": "Surgency or Extraversion" },
+    { "id": "a3", "text": "Am not really interested in others.", "dimension": "Agreeableness", "reverse_keyed": true },
+    { "id": "c1", "text": "Get chores done right away.", "dimension": "Conscientiousness" },
+    { "id": "n3", "text": "Am relaxed most of the time.", "dimension": "Neuroticism", "reverse_keyed": true },
+    { "id": "i1", "text": "Have a vivid imagination.", "dimension": "Intellect or Imagination" },
+    { "id": "e3", "text": "Don't talk a lot.", "dimension": "Surgency or Extraversion", "reverse_keyed": true },
+    { "id": "a1", "text": "Sympathize with others' feelings.", "dimension": "Agreeableness" },
+    { "id": "c3", "text": "Often forget to put things back in their proper place.", "dimension": "Conscientiousness", "reverse_keyed": true },
+    { "id": "n1", "text": "Have frequent mood swings.", "dimension": "Neuroticism" },
+    { "id": "i2", "text": "Have difficulty understanding abstract ideas.", "dimension": "Intellect or Imagination", "reverse_keyed": true },
+    { "id": "e2", "text": "Talk to a lot of different people at parties.", "dimension": "Surgency or Extraversion" },
+    { "id": "a4", "text": "Am not interested in other people's problems.", "dimension": "Agreeableness", "reverse_keyed": true },
+    { "id": "c2", "text": "Like order.", "dimension": "Conscientiousness" },
+    { "id": "n4", "text": "Seldom feel blue.", "dimension": "Neuroticism", "reverse_keyed": true },
+    { "id": "i3", "text": "Am not interested in abstract ideas.", "dimension": "Intellect or Imagination", "reverse_keyed": true },
+    { "id": "e4", "text": "Keep in the background.", "dimension": "Surgency or Extraversion", "reverse_keyed": true },
+    { "id": "a2", "text": "Feel others' emotions.", "dimension": "Agreeableness" },
+    { "id": "c4", "text": "Make a mess of things.", "dimension": "Conscientiousness", "reverse_keyed": true },
+    { "id": "n2", "text": "Get upset easily.", "dimension": "Neuroticism" },
+    { "id": "i4", "text": "Do not have a good imagination.", "dimension": "Intellect or Imagination", "reverse_keyed": true }
+  ]
+}

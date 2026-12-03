@@ -1,5 +1,6 @@
 "use client";
 
+import { BookOpen, Briefcase } from "lucide-react";
 import { useId } from "react";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -18,7 +19,11 @@ export type RoleToggleProps = {
   name?: string;
   /** Id of the element that labels the group. */
   labelledBy?: string;
+  /** Optional description line per tile, resolved by the caller. */
+  descriptions?: { scientist: string; business: string };
 };
+
+const ROLE_ICONS = { scientist: BookOpen, business: Briefcase } as const;
 
 function isCreatorRole(value: string): value is CreatorRole {
   return value === "scientist" || value === "business";
@@ -28,12 +33,19 @@ function isCreatorRole(value: string): value is CreatorRole {
  * Scientist / Business role choice wrapping ui/radio-group (Requirements 4.1,
  * 4.2, 4.7). Client component because it handles selection events.
  */
-export function RoleToggle({ value, onChange, labels, name, labelledBy }: RoleToggleProps) {
+export function RoleToggle({
+  value,
+  onChange,
+  labels,
+  name,
+  labelledBy,
+  descriptions,
+}: RoleToggleProps) {
   const idPrefix = useId();
   return (
     <RadioGroup
       data-slot="role-toggle"
-      className="flex flex-wrap gap-4"
+      className="flex flex-wrap gap-3"
       value={value === null ? "" : value}
       onValueChange={(next) => {
         if (isCreatorRole(next)) {
@@ -45,10 +57,29 @@ export function RoleToggle({ value, onChange, labels, name, labelledBy }: RoleTo
     >
       {ROLES.map((role) => {
         const id = `${idPrefix}-${role}`;
+        const description = descriptions?.[role];
+        const descId = `${id}-desc`;
+        const Icon = ROLE_ICONS[role];
         return (
-          <div key={role} className="flex items-center gap-2">
-            <RadioGroupItem id={id} value={role} />
-            <Label htmlFor={id}>{labels[role]}</Label>
+          <div
+            key={role}
+            data-slot="role-tile"
+            className="flex min-w-0 flex-1 basis-56 flex-col gap-1 rounded-lg border bg-card p-3 has-[[data-state=checked]]:border-accent-mark has-[[data-state=checked]]:bg-accent-mark/10"
+          >
+            <div className="flex items-center gap-2">
+              <RadioGroupItem
+                id={id}
+                value={role}
+                aria-describedby={description !== undefined ? descId : undefined}
+              />
+              <Icon aria-hidden="true" className="size-4 shrink-0" />
+              <Label htmlFor={id}>{labels[role]}</Label>
+            </div>
+            {description !== undefined ? (
+              <p id={descId} className="text-sm text-muted-foreground">
+                {description}
+              </p>
+            ) : null}
           </div>
         );
       })}

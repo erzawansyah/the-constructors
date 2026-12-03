@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { NavLink } from "@/components/atoms/NavLink";
 import { DashboardList, type DashboardScale } from "@/components/organisms/DashboardList";
 import { RunList, type RunListItem } from "@/components/organisms/RunList";
 import { formatRunDate } from "@/lib/run-screen/run-date";
@@ -90,9 +90,7 @@ export default async function DashboardPage() {
       <PageShell
         header={
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
-            <Link href="/" className="text-sm font-medium underline-offset-4 hover:underline">
-              {newRunLabel}
-            </Link>
+            <NavLink href="/">{newRunLabel}</NavLink>
             <SignOutHeader label={signOutLabel} />
           </div>
         }

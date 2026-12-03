@@ -366,7 +366,7 @@ The owner wrote these texts. The task that adds the keys writes each text exactl
 | --- | --- | --- |
 | `informed_consent.title` | Owner_Wording_Key (existing key, replaces "Informed consent") | Before you start |
 | `informed_consent.body` | Owner_Wording_Key (existing key, replaces `null`) | This questionnaire takes a few minutes. Taking part is voluntary, and you can stop at any time before you submit. Nothing is saved until you press Submit. We do not ask for your name or email. We store your answers, your scores and how long you took. {data_policy} Your result is for self-reflection only. It is not a diagnosis and says nothing about your health. Once you submit, we cannot find or delete your answers, because nothing links them to you. By continuing, you confirm that you are 18 or older and agree to take part. |
-| `consent.data_policy_research` | Owner_Wording_Key | Your anonymous answers become part of a research dataset. The scientist who built this scale can see them, and they may be used to study and improve the questionnaire. |
+| `consent.data_policy_research` | Owner_Wording_Key | Your anonymous answers become part of a research dataset and may be used to study and improve the questionnaire. If a scientist built this scale in this app, they can see them too. |
 | `consent.data_policy_private` | Owner_Wording_Key | Your anonymous answers are visible only to the organisation that created this questionnaire. They are not added to any research dataset. |
 | `consent.decline_closing` | Owner_Wording_Key | No problem. Nothing was saved. You can close this page. |
 | `respondent.result_disclaimer` | Owner_Wording_Key | Screening draft, not a diagnosis. |

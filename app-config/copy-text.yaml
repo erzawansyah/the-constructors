@@ -12,7 +12,7 @@ informed_consent:
 
 # Filled into informed_consent.body's {data_policy} by the scale's data_policy.
 consent:
-  data_policy_research: "Your anonymous answers become part of a research dataset. The scientist who built this scale can see them, and they may be used to study and improve the questionnaire."
+  data_policy_research: "Your anonymous answers become part of a research dataset and may be used to study and improve the questionnaire. If a scientist built this scale in this app, they can see them too."
   data_policy_private: "Your anonymous answers are visible only to the organisation that created this questionnaire. They are not added to any research dataset."
   decline_closing: "No problem. Nothing was saved. You can close this page."
 
@@ -40,6 +40,10 @@ validity_ladder:
   human_data: "Human data"
   norms: "Norms"
   human_gate: "only real people can move a scale past here"
+  # Approved by the owner (OD-VIS-8).
+  heading: "The validity ladder"
+  # Approved by the owner (OD-VIS-8).
+  max_rung_note: "Highest rung a run can reach"
 
 # Validity_Ladder Badge size: {rung} is the tier number, {label} the rung label.
 badge:
@@ -69,6 +73,12 @@ measure:
   generate_button: "Generate"
   validation_empty: "Enter what you want to measure and choose a role."
   restored_notice: "Your description and role were kept. Press Generate to start."
+  # Approved by the owner (OD-VIS-8).
+  tagline: "AI agents that build psychological scales."
+  # Approved by the owner (OD-VIS-8).
+  role_desc_scientist: "More questions, in theoretical terms."
+  # Approved by the owner (OD-VIS-8).
+  role_desc_business: "Fewer questions, in plain job-related language."
 
 auth:
   email_label: "Email"
@@ -82,6 +92,8 @@ auth:
   to_sign_in_link: "Already have an account? Sign in"
 
 catalog:
+  # Approved by the owner (OD-VIS-8).
+  heading: "Published scales"
   external_label: "Published scale"
   empty: "No published scales yet."
   error: "The catalog could not be loaded. Try again shortly."
@@ -314,6 +326,12 @@ run_page:
   brief_classification_label: "Type of construct"
   brief_classification_clinical: "Clinical"
   brief_classification_non_clinical: "Not clinical"
+  # Approved by the owner (visual-committee). Placeholders: {n}, {total}.
+  step_progress_template: "Step {n} of {total}"
+  # Approved by the owner (visual-committee).
+  minutes_heading: "Minutes"
+  # Approved by the owner (visual-committee). Placeholder: {stage}.
+  cancelled_stage_template: "Stopped at the {stage} step."
 
 # Follow-up chrome (run-screen). Approved by the owner.
 nav:

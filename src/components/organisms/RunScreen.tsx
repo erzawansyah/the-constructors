@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 import type { AnswerResult, CancelRunResult } from "@/app/actions/pipeline-run";
+import { MonoNumber } from "@/components/atoms/MonoNumber";
+import { NAV_LINK_CLASS } from "@/components/atoms/NavLink";
 import { RunStateChip } from "@/components/atoms/RunStateChip";
 import { RunNotFound } from "@/components/molecules/RunNotFound";
 import {
@@ -11,7 +13,9 @@ import {
   type CommitteeBenchItem,
 } from "@/components/molecules/CommitteeBench";
 import { FloorCard } from "@/components/molecules/FloorCard";
+import { MinutesList } from "@/components/molecules/MinutesList";
 import { StubNotice } from "@/components/molecules/StubNotice";
+import { TemplateText } from "@/components/molecules/TemplateText";
 import { BriefPanel } from "@/components/molecules/BriefPanel";
 import { TerminalPanel } from "@/components/molecules/TerminalPanel";
 import { CancelControl } from "@/components/organisms/CancelControl";
@@ -75,6 +79,13 @@ export function RunScreen({
     null,
   );
 
+  const terminalRef = useRef<HTMLElement>(null);
+  const terminalShown = poller.view.terminal !== null;
+  // After a cancel result, move focus to the terminal outcome once it shows (FR-VIS-50).
+  useEffect(() => {
+    if (cancelRequested && terminalShown) terminalRef.current?.focus();
+  }, [cancelRequested, terminalShown]);
+
   // Clear the sent text when the run is terminal or a different question opened.
   if (
     answeredQuestionId !== null &&
@@ -123,6 +134,27 @@ export function RunScreen({
       ? items.find((i) => i.key === view.currentStage)
       : undefined;
 
+  const cancelledSlot = items.find((i) => i.status === "cancelled");
+  const cancelledBody =
+    view.terminal?.kind === "cancelled" && cancelledSlot !== undefined ? (
+      <TemplateText
+        templateName="run_page.cancelled_stage_template"
+        template={committee.cancelledStageTemplate}
+        values={{ stage: cancelledSlot.roleName }}
+      />
+    ) : undefined;
+  const stepProgressFor = (key: string) => (
+    <TemplateText
+      templateName="run_page.step_progress_template"
+      template={committee.stepProgressTemplate}
+      values={{
+        n: <MonoNumber value={items.findIndex((i) => i.key === key) + 1} />,
+        total: <MonoNumber value={items.length} />,
+      }}
+    />
+  );
+  const hasMinutes = items.some((i) => i.status !== "not_started");
+
   function onCancelResult(result: CancelRunResult) {
     if (result.status === "not_found") {
       setCancelNotFound(true);
@@ -134,7 +166,7 @@ export function RunScreen({
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
-      <Link href="/dashboard" className="text-sm underline">
+      <Link href="/dashboard" className={`${NAV_LINK_CLASS} self-start`}>
         {labels.backToDashboard}
       </Link>
       <h1 className="text-2xl font-semibold">{labels.heading}</h1>
@@ -143,9 +175,18 @@ export function RunScreen({
           {requestText}
         </p>
       ) : null}
-      <div>
-        <RunStateChip label={statusLabel} tone={statusTone} />
-      </div>
+      {view.terminal !== null ? (
+        <TerminalPanel
+          panelRef={terminalRef}
+          terminal={view.terminal}
+          cancelledLabel={labels.runStatus.cancelled}
+          cancelledBody={cancelledBody}
+        />
+      ) : (
+        <div>
+          <RunStateChip label={statusLabel} tone={statusTone} />
+        </div>
+      )}
       <div role="status" aria-live="polite" className="[overflow-wrap:anywhere]">
         {answeredQuestionId !== null ? labels.answerSent : null}
       </div>
@@ -164,13 +205,17 @@ export function RunScreen({
         currentStepLabel={labels.currentStepLabel}
         currentStage={view.currentStage}
         items={items}
+        compact
       />
+      <div className="grid min-w-0 gap-6 min-[960px]:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+      <div className="min-w-0">
       {asking !== undefined && question !== null ? (
         <FloorCard
           stage={asking.key}
           memberName={asking.memberName}
           roleName={asking.roleName}
           eyebrow={labels.currentStepLabel}
+          stepProgress={stepProgressFor(asking.key)}
           state="asking"
           statusLabel={asking.statusLabel}
         >
@@ -196,6 +241,7 @@ export function RunScreen({
           memberName={working.memberName}
           roleName={working.roleName}
           eyebrow={labels.currentStepLabel}
+          stepProgress={stepProgressFor(working.key)}
           state="working"
           statusLabel={
             view.preparingNextQuestion
@@ -204,13 +250,10 @@ export function RunScreen({
           }
         />
       ) : null}
+      </div>
+      {hasMinutes ? <MinutesList heading={committee.minutesHeading} items={items} /> : null}
+      </div>
       {view.brief !== null ? <BriefPanel brief={view.brief} /> : null}
-      {view.terminal !== null ? (
-        <TerminalPanel
-          terminal={view.terminal}
-          cancelledLabel={labels.runStatus.cancelled}
-        />
-      ) : null}
       {cancellable ? (
         <CancelControl
           cancelButton={labels.cancelButton}

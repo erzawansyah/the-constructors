@@ -1,10 +1,19 @@
 import "server-only";
 
+import { get } from "@/lib/config";
 import { copy, type CopyKeyPath } from "@/lib/copy/copy";
 import { STAGE_ORDER, type StageName } from "@/pipeline/registry";
 
 /** Member names of the committee, one per stage (visual-committee FR-VIS-30). */
-export type CommitteeLabels = { memberNames: Record<StageName, string> };
+export type CommitteeLabels = {
+  memberNames: Record<StageName, string>;
+  /** Raw `run_page.cancelled_stage_template`, placeholder `{stage}` unfilled (FR-VIS-50). */
+  cancelledStageTemplate: string;
+  /** `run_page.minutes_heading` (FR-VIS-40). */
+  minutesHeading: string;
+  /** Raw `run_page.step_progress_template`, placeholders `{n}` and `{total}` unfilled (FR-VIS-51). */
+  stepProgressTemplate: string;
+};
 
 const MEMBER_NAME_KEYS = {
   interviewer: "committee.members.interviewer.name",
@@ -23,5 +32,10 @@ export function committeeLabels(): CommitteeLabels {
   for (const stage of STAGE_ORDER) {
     memberNames[stage] = copy(MEMBER_NAME_KEYS[stage]);
   }
-  return { memberNames };
+  return {
+    memberNames,
+    cancelledStageTemplate: get("copy", "run_page.cancelled_stage_template"),
+    minutesHeading: copy("run_page.minutes_heading"),
+    stepProgressTemplate: get("copy", "run_page.step_progress_template"),
+  };
 }

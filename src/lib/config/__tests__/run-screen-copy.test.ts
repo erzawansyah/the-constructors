@@ -52,6 +52,10 @@ const APPROVED_RUN_PAGE: Readonly<Record<string, string>> = {
   brief_classification_label: "Type of construct",
   brief_classification_clinical: "Clinical",
   brief_classification_non_clinical: "Not clinical",
+  // visual-committee Tier B, approved by the owner.
+  step_progress_template: "Step {n} of {total}",
+  minutes_heading: "Minutes",
+  cancelled_stage_template: "Stopped at the {stage} step.",
 };
 
 const APPROVED_NAV: Readonly<Record<string, string>> = {
