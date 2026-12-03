@@ -41,31 +41,43 @@ export function testLiteratureReport(role: LiveRole): LiteratureReport {
   return literatureReportSchema.parse({
     brief: briefFor(role),
     framework: {
-      definition: statement("TEST ONLY: construct definition."),
+      definition: statement(
+        "TEST ONLY: everyday anticipatory dread about the coming work week, felt on Sunday, not an anxiety disorder.",
+      ),
       dimensions: [
         {
           id: "d1",
-          name: "TEST ONLY dimension one",
-          definition: statement("TEST ONLY: definition of dimension one."),
+          name: "TEST ONLY Sunday unease",
+          definition: statement(
+            "TEST ONLY: uneasy feelings and intrusive work thoughts on Sunday before the work week.",
+          ),
           indicators: [
             {
               id: "d1.i1",
-              description: statement("TEST ONLY: indicator one of dimension one."),
+              description: statement(
+                "TEST ONLY: feeling uneasy or tense on Sunday about the coming week.",
+              ),
             },
             {
               id: "d1.i2",
-              description: statement("TEST ONLY: indicator two of dimension one."),
+              description: statement(
+                "TEST ONLY: thinking about or checking on work during Sunday.",
+              ),
             },
           ],
         },
         {
           id: "d2",
-          name: "TEST ONLY dimension two",
-          definition: statement("TEST ONLY: definition of dimension two."),
+          name: "TEST ONLY coping doubt",
+          definition: statement(
+            "TEST ONLY: doubt that one can cope with the demands of the coming work week.",
+          ),
           indicators: [
             {
               id: "d2.i1",
-              description: statement("TEST ONLY: indicator one of dimension two."),
+              description: statement(
+                "TEST ONLY: expecting to struggle with what the week will bring.",
+              ),
             },
           ],
         },
