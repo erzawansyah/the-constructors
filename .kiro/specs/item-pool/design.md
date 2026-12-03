@@ -52,6 +52,7 @@ Not verifiable now: rate limits of the model vendors (the concurrency key stays 
 | D-IP9 | Wiring tasks come last and check the literature-agent wiring | The shared pipeline files (`registry.ts` neighbours, `orchestrator.ts`, `test-variants.ts`) are touched by that spec too. |
 | D-IP10 | `negation` is one options decision covering two YAML flags | One call per item instead of two, and the PRD lists `negation` as none, single or multiple. |
 | D-IP11 | Quote and decision are separate entries | The paid decision survives a failed quote call and a retry. |
+| D-IP12 | Context blocks `construct` and `population` for five flags | A live language run judged "I believe I can handle what Monday brings" as not reverse-worded at item level while `direction_mixed` was raised at scale level: `direction` asks whether stronger agreement means less of the construct, but its call received only the item text, so the model could not know the construct. `jargon`, `reading_load` and `endorsement_extreme` refer to "the target population" and received no population. Each now gets exactly one extra data block (`construct` or `population`) and its criterion text names that block. The five texts changed, so they need re-approval (OD-IP-8) and are at version 0.2.0. |
 
 ## Architecture
 
@@ -479,7 +480,7 @@ export interface FlagSpec {
   readonly level: "item" | "dimension" | "scale";
   readonly answer: "boolean" | readonly [string, ...string[]];
   readonly raisedBy: (answer: string | boolean) => readonly string[];   // which covered flags a non-uncertain answer raises
-  readonly context: "none" | "indicator" | "time_frame";
+  readonly context: "none" | "indicator" | "time_frame" | "construct" | "population";
   readonly supported: boolean;
 }
 export const FLAG_SPECS: readonly FlagSpec[];
@@ -492,15 +493,16 @@ Registry content (the only place with flag names; order is the call order, defec
 | `double_barreled` | `double_barreled` | item | boolean | none | yes |
 | `negation` | `negation_multiple`, `negation_single` | item | `none`, `single`, `multiple` | none | yes. `single` raises `negation_single`, `multiple` raises `negation_multiple` |
 | `ambiguous_reference` | same | item | boolean | none | yes |
-| `jargon` | same | item | boolean | none | yes |
+| `jargon` | same | item | boolean | `population` (`brief.checklist.target_population`) | yes |
 | `identity_bias` | same | item | boolean | none | yes |
 | `format_mismatch` | same | item | boolean | none | yes |
-| `direction` | same | item | boolean (`true` = reverse-worded) | none | yes |
-| `absolute_term`, `endorsement_extreme`, `colloquial_or_dated`, `wordy`, `reading_load`, `negative_affect_term`, `evaluative_loading`, `affect_without_object`, `hypothetical` | same | item | boolean | none | yes |
+| `direction` | same | item | boolean (`true` = reverse-worded) | `construct` (framework definition, item's dimension name and definition) | yes |
+| `endorsement_extreme`, `reading_load` | same | item | boolean | `population` (`brief.checklist.target_population`) | yes |
+| `absolute_term`, `colloquial_or_dated`, `wordy`, `negative_affect_term`, `evaluative_loading`, `affect_without_object`, `hypothetical` | same | item | boolean | none | yes |
 | `time_frame` | same | item | boolean (`true` = does not fit the brief's time frame) | `time_frame` | yes |
 | `indicator_fit` | same | item | boolean (`true` = does not fit its indicator) | `indicator` | yes |
 | `surface_redundancy` | same | dimension | boolean | none | yes |
-| `direction_mixed` | same | scale | boolean | none | yes |
+| `direction_mixed` | same | scale | boolean | `construct` (framework definition only) | yes |
 | `published_item_similarity` | same | item | boolean | none | **no** (OD-IP-7) |
 
 Functions:
@@ -513,7 +515,7 @@ export function criterionFor(spec: FlagSpec, questionText: string): Criterion;  
 
 `validateActiveFlags` also checks every name in the two YAML lists has a spec (supported or not), which is the test of FR-LANG-8.3. `kindOf` is built from the YAML lists, never from the registry. Code reads the lists from config at each attempt.
 
-The prompt of one decision: `prompt` = rendered `language_reviewer` (system prompt, no placeholders). `criterion.question` = text of `language_flag_<decisionKey>` (no placeholders). `input` = `renderPoolBlock("item", { itemId, text })`, plus `renderPoolBlock("indicator", { id, description, dimensionId, dimensionName, dimensionDefinition })` for `indicator_fit`, plus `renderPoolBlock("time_frame", brief.checklist.time_frame)` for `time_frame`. For `surface_redundancy`, the input is `renderPoolBlock("items", [{ itemId, text }, ...])` of one dimension; for `direction_mixed`, all active items. `context` for the call: `{ runId, stageResultId, itemId or null, indicator or null }`.
+The prompt of one decision: `prompt` = rendered `language_reviewer` (system prompt, no placeholders). `criterion.question` = text of `language_flag_<decisionKey>` (no placeholders). `input` = `renderPoolBlock("item", { itemId, text })`, plus `renderPoolBlock("indicator", { id, description, dimensionId, dimensionName, dimensionDefinition })` for `indicator_fit`, plus `renderPoolBlock("time_frame", brief.checklist.time_frame)` for `time_frame`, plus `renderPoolBlock("construct", { definition, dimensionName, dimensionDefinition })` for `direction` (framework definition and the item's dimension), plus `renderPoolBlock("population", brief.checklist.target_population)` for `jargon`, `reading_load` and `endorsement_extreme`. For `surface_redundancy`, the input is `renderPoolBlock("items", [{ itemId, text }, ...])` of one dimension; for `direction_mixed`, all active items plus `renderPoolBlock("construct", { definition })` with the framework definition only. A decision receives no context block other than the one its Flag_Spec names. `PoolBlockTag` gains `construct` and `population`. `context` for the call: `{ runId, stageResultId, itemId or null, indicator or null }`.
 
 ### Limiter (`language-reviewer/limit.ts`)
 

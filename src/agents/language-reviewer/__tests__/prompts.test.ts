@@ -11,6 +11,8 @@ import { loadPrompt } from "../../prompt-registry/registry";
 import { scanTemplateText } from "../../__tests__/prompt-literal-scanner";
 import { validateCriterion } from "../../decision/criterion";
 import { FLAG_SPECS, criterionFor } from "../flags";
+import { renderItemDecisionInput, renderItemsDecisionInput } from "../prompts";
+import { testReport } from "../../item-writer/__tests__/helpers";
 
 const PROMPTS_DIR = path.resolve(process.cwd(), "src", "agents", "prompts");
 
@@ -59,4 +61,70 @@ describe("language templates", () => {
       expect(body).toContain(choice);
     }
   });
+});
+
+// Context blocks of item-pool D-IP12 (FR-LANG-1.6).
+const CONTEXT_BLOCK_OF: Readonly<Record<string, string>> = {
+  direction: "construct",
+  direction_mixed: "construct",
+  jargon: "population",
+  reading_load: "population",
+  endorsement_extreme: "population",
+  time_frame: "time_frame",
+  indicator_fit: "indicator",
+};
+const BLOCK_TAGS = ["construct", "population", "time_frame", "indicator"];
+const tagsIn = (text: string) =>
+  BLOCK_TAGS.filter((t) => text.includes(`<${t}>`));
+describe("context blocks of the decisions (D-IP12)", () => {
+  const report = testReport();
+  const item = { itemId: "it-1", text: "TEST ONLY item", dimensionId: "d1", indicatorId: "d1.i1" };
+  const itemSpecs = FLAG_SPECS.filter((s) => s.supported && s.level === "item");
+  it.each(itemSpecs.map((s) => s.decisionKey))(
+    "item decision %s receives exactly its own context block",
+    (key) => {
+      const spec = FLAG_SPECS.find((s) => s.decisionKey === key);
+      if (spec === undefined) throw new Error("no spec");
+      const text = renderItemDecisionInput({ spec, report, item });
+      const want = CONTEXT_BLOCK_OF[key];
+      expect(tagsIn(text)).toEqual(want === undefined ? [] : [want]);
+      expect(text).toContain("<item>");
+    },
+  );
+  it("direction gets the framework definition and the item's dimension; population gets the target population", () => {
+    const direction = FLAG_SPECS.find((s) => s.decisionKey === "direction");
+    const jargon = FLAG_SPECS.find((s) => s.decisionKey === "jargon");
+    if (direction === undefined || jargon === undefined) throw new Error("no spec");
+    const dim = report.framework.dimensions.find((d) => d.id === "d1");
+    const construct = renderItemDecisionInput({ spec: direction, report, item });
+    expect(construct).toContain(report.framework.definition.text);
+    expect(construct).toContain(dim?.name ?? "MISSING");
+    expect(construct).toContain(dim?.definition.text ?? "MISSING");
+    const population = renderItemDecisionInput({ spec: jargon, report, item });
+    expect(population).toContain(report.brief.checklist.target_population);
+  });
+  it("direction_mixed gets the framework definition only; other wide decisions get no context block", () => {
+    const items = [{ itemId: "it-1", text: "TEST ONLY item" }];
+    const mixed = FLAG_SPECS.find((s) => s.decisionKey === "direction_mixed");
+    const redundancy = FLAG_SPECS.find((s) => s.decisionKey === "surface_redundancy");
+    if (mixed === undefined || redundancy === undefined) throw new Error("no spec");
+    const text = renderItemsDecisionInput(items, { spec: mixed, report });
+    expect(tagsIn(text)).toEqual(["construct"]);
+    expect(text).toContain(report.framework.definition.text);
+    for (const d of report.framework.dimensions) {
+      expect(text).not.toContain(d.definition.text);
+    }
+    expect(tagsIn(renderItemsDecisionInput(items, { spec: redundancy, report }))).toEqual([]);
+    expect(tagsIn(renderItemsDecisionInput(items))).toEqual([]);
+  });
+  it.each(["direction", "direction_mixed", "jargon", "reading_load", "endorsement_extreme"])(
+    "template language_flag_%s names its context block and stays one closed true/false criterion",
+    (key) => {
+      const body = loadPrompt(`language_flag_${key}`).body;
+      expect(body).toContain(`${CONTEXT_BLOCK_OF[key]} block`);
+      expect(body).toMatch(/Answer true if/);
+      expect(body).toMatch(/and false if/);
+      expect(loadPrompt(`language_flag_${key}`).version).toBe("0.2.0");
+    },
+  );
 });

@@ -13,7 +13,17 @@ export interface FlagSpec {
   readonly answer: "boolean" | readonly [string, ...string[]];
   /** Which covered flags a non-uncertain answer raises. */
   readonly raisedBy: (answer: string | boolean) => readonly string[];
-  readonly context: "none" | "indicator" | "time_frame";
+  /**
+   * The one context block the decision receives besides its item block(s).
+   * `construct`: framework definition (plus the item's dimension at item level).
+   * `population`: the brief's target population.
+   */
+  readonly context:
+    | "none"
+    | "indicator"
+    | "time_frame"
+    | "construct"
+    | "population";
   readonly supported: boolean;
 }
 
@@ -54,15 +64,15 @@ export const FLAG_SPECS: readonly FlagSpec[] = [
   booleanSpec("double_barreled"),
   NEGATION,
   booleanSpec("ambiguous_reference"),
-  booleanSpec("jargon"),
+  booleanSpec("jargon", "item", "population"),
   booleanSpec("identity_bias"),
   booleanSpec("format_mismatch"),
-  booleanSpec("direction"),
+  booleanSpec("direction", "item", "construct"),
   booleanSpec("absolute_term"),
-  booleanSpec("endorsement_extreme"),
+  booleanSpec("endorsement_extreme", "item", "population"),
   booleanSpec("colloquial_or_dated"),
   booleanSpec("wordy"),
-  booleanSpec("reading_load"),
+  booleanSpec("reading_load", "item", "population"),
   booleanSpec("negative_affect_term"),
   booleanSpec("evaluative_loading"),
   booleanSpec("affect_without_object"),
@@ -70,7 +80,7 @@ export const FLAG_SPECS: readonly FlagSpec[] = [
   booleanSpec("time_frame", "item", "time_frame"),
   booleanSpec("indicator_fit", "item", "indicator"),
   booleanSpec("surface_redundancy", "dimension"),
-  booleanSpec("direction_mixed", "scale"),
+  booleanSpec("direction_mixed", "scale", "construct"),
   // Unsupported: no published item text is available (OD-IP-7).
   booleanSpec("published_item_similarity", "item", "none", false),
 ];

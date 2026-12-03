@@ -507,7 +507,10 @@ export function createLanguageReviewer(deps: LanguageReviewerDeps): {
             itemId: null,
             version: null,
             dimensionId: dimension.id,
-            userInput: renderItemsDecisionInput(texts(items)),
+            userInput: renderItemsDecisionInput(texts(items), {
+              spec,
+              report,
+            }),
             context: { runId, stageResultId, itemId: null, indicator: null },
           });
         });
@@ -522,7 +525,10 @@ export function createLanguageReviewer(deps: LanguageReviewerDeps): {
             itemId: null,
             version: null,
             dimensionId: null,
-            userInput: renderItemsDecisionInput(texts(stillActive)),
+            userInput: renderItemsDecisionInput(texts(stillActive), {
+              spec,
+              report,
+            }),
             context: { runId, stageResultId, itemId: null, indicator: null },
           });
         });

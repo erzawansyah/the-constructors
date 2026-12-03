@@ -447,6 +447,14 @@ const ITEM_POOL_COPY_KEYS = [
   "pipeline_run.failed_language_flag_invalid",
 ] as const;
 
+/** Flag criteria rewritten to name a context block (item-pool D-IP12). */
+const REWRITTEN_FLAG_STAGES: ReadonlySet<string> = new Set([
+  "language_flag_direction",
+  "language_flag_direction_mixed",
+  "language_flag_jargon",
+  "language_flag_reading_load",
+  "language_flag_endorsement_extreme",
+]);
 const ITEM_POOL_PROMPT_STAGES = [
   "item_writer_examples",
   "item_writer_revision",
@@ -536,7 +544,9 @@ describe("committed item-pool keys (FR-ITEM-14.1-14.3, FR-LANG-7.3)", () => {
     "model-config prompt_versions.%s is the approved version string",
     (stage) => {
       expect(valueAt(readRaw("model"), `prompt_versions.${stage}`)).toBe(
-        stage === "item_writer_examples" ? "0.2.0" : "0.1.0",
+        stage === "item_writer_examples" || REWRITTEN_FLAG_STAGES.has(stage)
+          ? "0.2.0"
+          : "0.1.0",
       );
     },
   );

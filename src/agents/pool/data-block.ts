@@ -14,6 +14,8 @@ export type PoolBlockTag =
   | "items"
   | "indicator"
   | "time_frame"
+  | "construct"
+  | "population"
   | "flag_criterion";
 
 /** `<tag>\n<JSON>\n</tag>`, with every <, > and & in the JSON written as \u003c, \u003e, \u0026. */

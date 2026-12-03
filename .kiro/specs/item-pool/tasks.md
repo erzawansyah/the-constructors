@@ -259,6 +259,15 @@ The order:
     - Report to the owner, as data and without filling anything: the keys still `null` (the list under "Null config keys the owner must set" in requirements.md); the drafted example items (OD-IP-1); the open owner decision OD-IP-11 (merged or original dimension for the panel rating), stated without choosing; the drafted flag-criterion texts to approve (OD-IP-8); the drafted copy texts for `pool.option_*` and `language_flags.*`, shown as proposals only; the design defaults used (OD-IP-2 to OD-IP-7, OD-IP-9, OD-IP-10); the two commands the owner runs when ready, `npm run items:live -- --confirm-billable` and `npm run language:live -- --confirm-billable`; and the list of files to commit.
     - Note for the specs that follow: `content_panel` and `structural_screening` call `planCoverage` and `applyCoverageAnswer` and write `revision_request`, `panel_rating`, `structural_result` and `selection` entries through the same store.
     - _Requirements: FR-ITEM-14.7, FR-LANG-7.2_
+- [x] 14. Context blocks for five language flags (design D-IP12)
+  - [x] 14.1 Add the `construct` and `population` context blocks
+    - Spec first: FR-LANG-1.6, design "Flag registry" and decision D-IP12 (done before the code).
+    - `src/agents/language-reviewer/flags.ts`: `FlagSpec.context` gains `"construct"` and `"population"`; `direction` and `direction_mixed` use `construct`; `jargon`, `reading_load` and `endorsement_extreme` use `population`.
+    - `src/agents/pool/data-block.ts`: `PoolBlockTag` gains `construct` and `population`. `src/agents/language-reviewer/prompts.ts`: render the blocks through `renderPoolBlock` (`direction`: framework definition plus the item's dimension name and definition; `direction_mixed`: framework definition only; the three population flags: `brief.checklist.target_population`); `renderItemsDecisionInput` takes the optional construct block for the scale call.
+    - Rewrite the five templates `language_flag_direction`, `_direction_mixed`, `_jargon`, `_reading_load`, `_endorsement_extreme` to name their block, each still one closed criterion where `true` means the flag is raised; bump each to 0.2.0 in the file and in `prompt_versions`.
+    - Tests: each of the five flags receives exactly its block and every other flag receives no extra block.
+    - **Owner gate (OD-IP-8):** the five rewritten texts were re-approved by the owner (`direction` with the owner's final sentence).
+    - _Requirements: FR-LANG-1.6, FR-LANG-7.2_
 ## Notes
 - Tasks 3 and 8 are owner gates. The agent shows the paste block and checks the load read-only; the owner edits `app-config/psychometric-procedure.yaml`, `model-config.yaml` and `pipeline-runtime.yaml`. Tasks 4, 7, 10, 12 and the final checkpoint 13.2 are checkpoints.
 - Two checks inside a task need the owner: the example items drafted in 6.4 (OD-IP-1) and the flag-criterion texts drafted in 9.2 (OD-IP-8). Neither blocks the build; both block the live scripts.
@@ -293,7 +302,8 @@ The order:
     { "id": 21, "tasks": ["12"] },
     { "id": 22, "tasks": ["13.1"] },
     { "id": 23, "tasks": ["13.2"] },
-    { "id": 24, "tasks": ["13.3"] }
+    { "id": 24, "tasks": ["13.3"] },
+    { "id": 25, "tasks": ["14.1"] }
   ]
 }
 ```

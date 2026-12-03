@@ -122,9 +122,10 @@ export interface ItemDecisionInput {
 }
 
 /**
- * User message of one item-level decision: the `item` block, plus the
- * `indicator` block for `indicator_fit` and the `time_frame` block for
- * `time_frame` only (FR-LANG-1.6).
+ * User message of one item-level decision: the `item` block, plus the one
+ * context block the Flag_Spec names (FR-LANG-1.6, D-IP12): `indicator`,
+ * `time_frame`, `construct` (framework definition and the item's dimension)
+ * or `population`. No other flag receives a context block.
  */
 export function renderItemDecisionInput(input: ItemDecisionInput): string {
   const blocks = [
@@ -148,18 +149,53 @@ export function renderItemDecisionInput(input: ItemDecisionInput): string {
     blocks.push(
       renderPoolBlock("time_frame", input.report.brief.checklist.time_frame),
     );
+  } else if (input.spec.context === "construct") {
+    const located = locateIndicator(
+      input.report,
+      input.item.dimensionId,
+      input.item.indicatorId,
+    );
+    blocks.push(
+      renderPoolBlock("construct", {
+        definition: input.report.framework.definition.text,
+        dimensionName: located.dimensionName,
+        dimensionDefinition: located.dimensionDefinition,
+      }),
+    );
+  } else if (input.spec.context === "population") {
+    blocks.push(
+      renderPoolBlock(
+        "population",
+        input.report.brief.checklist.target_population,
+      ),
+    );
   }
   return blocks.join("\n\n");
 }
 
-/** User message of one dimension-level or scale-level decision. */
+/**
+ * User message of one dimension-level or scale-level decision: the `items`
+ * block, plus a `construct` block with the framework definition only when the
+ * Flag_Spec names it (`direction_mixed`, D-IP12).
+ */
 export function renderItemsDecisionInput(
   items: readonly { itemId: string; text: string }[],
+  context?: { readonly spec: FlagSpec; readonly report: LiteratureReport },
 ): string {
-  return renderPoolBlock(
-    "items",
-    items.map((i) => ({ itemId: i.itemId, text: i.text })),
-  );
+  const blocks = [
+    renderPoolBlock(
+      "items",
+      items.map((i) => ({ itemId: i.itemId, text: i.text })),
+    ),
+  ];
+  if (context !== undefined && context.spec.context === "construct") {
+    blocks.push(
+      renderPoolBlock("construct", {
+        definition: context.report.framework.definition.text,
+      }),
+    );
+  }
+  return blocks.join("\n\n");
 }
 
 /** User message of one trigger call: this item and this flag's criterion only (FR-LANG-3.4). */
