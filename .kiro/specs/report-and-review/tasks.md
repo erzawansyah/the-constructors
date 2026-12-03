@@ -235,3 +235,34 @@ Owner gates are explicit tasks: **1.2** (confirm-only decisions), **6.1** (wordi
 | FR-REV-17 to FR-REV-22 | 2.5, 10.1, 11.2 |
 | FR-REV-23 to FR-REV-26 | 1.2, 10.1, 11.1, 11.2 |
 | FR-REV-27 to FR-REV-29 | 5.1, 6.1, 6.2, 13.1 |
+## Notes
+- Tasks 1.2 (confirm-only decisions), 6.1 (wording) and 6.2 (numbers) are owner gates. Do not start 7.x, 10.x or 11.x before the owner answers OD-REP-2 and OD-REV-3 in 1.2. Gates 6.1 and 6.2 block the live demo, not the build.
+- Tasks 4.5, 5.2, 7.5, 9.6, 11.4 and 13.2 are checkpoints. Only 13.2 runs `npm run test:integration`; `npx supabase test db` runs at the checkpoints after a migration or pgTAP change.
+- Task 12 (12.1 and 12.2) is optional. Run it only if the owner answered yes to OD-REV-4 in 1.2; otherwise mark it skipped in the report and go to 13.1.
+- Task 1.1 reads the item-pool code. If `src/agents/pool/` does not exist, tasks 7.1 onward stop and report; no stand-in module is written.
+- `src/lib/config/schemas/copy.ts` and `copy-text.yaml` are written by 5.1 and again by 9.5, `scale-review.ts` by 10.1 and then 12.1, so those tasks sit in different waves. Task 7.4 only writes the integration test; it runs at 13.2.
+## Task Dependency Graph
+```json
+{
+  "waves": [
+    { "id": 0, "tasks": ["1.1"] },
+    { "id": 1, "tasks": ["1.2"] },
+    { "id": 2, "tasks": ["2.1", "2.2", "2.4", "2.5", "4.1", "5.1"] },
+    { "id": 3, "tasks": ["2.3", "3.1", "3.2", "4.2", "4.3", "4.4"] },
+    { "id": 4, "tasks": ["4.5"] },
+    { "id": 5, "tasks": ["5.2"] },
+    { "id": 6, "tasks": ["6.1"] },
+    { "id": 7, "tasks": ["6.2"] },
+    { "id": 8, "tasks": ["7.1", "7.2", "8.1", "8.2", "10.1"] },
+    { "id": 9, "tasks": ["7.3", "9.1", "9.2", "9.3", "9.4", "11.1", "11.2"] },
+    { "id": 10, "tasks": ["7.4", "9.5", "11.3"] },
+    { "id": 11, "tasks": ["7.5"] },
+    { "id": 12, "tasks": ["9.6"] },
+    { "id": 13, "tasks": ["11.4"] },
+    { "id": 14, "tasks": ["12.1"] },
+    { "id": 15, "tasks": ["12.2"] },
+    { "id": 16, "tasks": ["13.1"] },
+    { "id": 17, "tasks": ["13.2"] }
+  ]
+}
+```

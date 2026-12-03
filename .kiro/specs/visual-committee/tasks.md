@@ -275,3 +275,40 @@ Tier C starts here. Skip tasks 15 and 16 if OD-VIS-4 is "A" or "A+B". Tasks 15.2
   - [ ] 17.2 Final checkpoint
     - `npm test`, `npm run typecheck`. Confirm by grep that `StageList` is not imported by `RunScreen`, that `--color-accent:` is not in the static `@theme`, that exactly one `dangerouslySetInnerHTML` exists in `src/`, and that no file under `app-config/` other than `copy-text.yaml` and `README.md` changed.
     - Report: tiers built, tests added and edited, the owner-gate answers, every copy key written and its text, and what was not verified (real browser look of the fonts and shapes unless gates 3.3 and 9.2 passed; screen-reader output; non-Chromium textarea sizing).
+## Notes
+- Owner gates: 1.2 (direction and tiers), 3.3 (fonts), 6.1 (names, monograms, shapes), 9.2 (Tier A visual check), 10.2 (Tier B texts), 14.2 (Tier B visual check) and 15.1 (Tier C texts). Checkpoints: 9.1, 14.1, 16.1 and 17.2.
+- Tier B (tasks 10 to 14) and Tier C (tasks 15 and 16) are optional. If OD-VIS-4 is "A", skip tasks 10.1 to 16.1 (waves 12 to 21); if "A+B", skip tasks 15.1 to 16.1 (waves 19 to 21). Tasks 17.1 and 17.2 always run. Task 12.3 runs only if OD-VIS-5 is yes, and 15.3 only if OD-VIS-2 is "plus a toggle". A skipped task keeps its place in the graph.
+- Tasks 2.1 and 2.2 split the accent rename across two waves; run them in the same session and run `npm run typecheck` after both, because `bg-accent` has no colour between them.
+- Task 8.1 reads the member names, so it waits for 6.2. A Tier B key left `null` at 10.2 means the task that reads it is skipped and listed in the report.
+- Shared files (`globals.css`, `RunScreen.tsx`, `layout.tsx`, `src/app/page.tsx`, `FloorCard.tsx`, `CommitteeBench.tsx`, `MeasureBox.tsx`) are never written by two tasks in one wave. Task 17.1 lists outdated documents and edits none.
+## Task Dependency Graph
+```json
+{
+  "waves": [
+    { "id": 0, "tasks": ["1.1"] },
+    { "id": 1, "tasks": ["1.2"] },
+    { "id": 2, "tasks": ["2.1", "3.1", "4.1", "5.1"] },
+    { "id": 3, "tasks": ["2.2", "2.3", "3.2"] },
+    { "id": 4, "tasks": ["4.2"] },
+    { "id": 5, "tasks": ["3.3"] },
+    { "id": 6, "tasks": ["6.1"] },
+    { "id": 7, "tasks": ["6.2"] },
+    { "id": 8, "tasks": ["7.1", "7.2", "7.3"] },
+    { "id": 9, "tasks": ["8.1", "8.2"] },
+    { "id": 10, "tasks": ["9.1"] },
+    { "id": 11, "tasks": ["9.2"] },
+    { "id": 12, "tasks": ["10.1", "11.1", "12.1", "13.3"] },
+    { "id": 13, "tasks": ["10.2"] },
+    { "id": 14, "tasks": ["11.2", "11.3", "12.2", "12.3"] },
+    { "id": 15, "tasks": ["13.1"] },
+    { "id": 16, "tasks": ["12.4", "13.2"] },
+    { "id": 17, "tasks": ["14.1"] },
+    { "id": 18, "tasks": ["14.2"] },
+    { "id": 19, "tasks": ["15.1"] },
+    { "id": 20, "tasks": ["15.2", "15.3", "15.4"] },
+    { "id": 21, "tasks": ["16.1"] },
+    { "id": 22, "tasks": ["17.1"] },
+    { "id": 23, "tasks": ["17.2"] }
+  ]
+}
+```

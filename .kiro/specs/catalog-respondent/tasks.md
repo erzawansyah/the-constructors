@@ -181,3 +181,42 @@ The order:
   - [ ] 14.2 Owner handover
     - Report to the owner, as data and without filling anything: the keys still `null` (the table "Null config keys the owner must set" in requirements.md); proposals for the 11 wordings if the owner asked for drafts (OD-CR-3); the design defaults used (OD-CR-5 to OD-CR-9); task 11 status (done, or waiting on the R_Client); the commands for task 13; `R_SERVICE_TOKEN` to be created and set in the worker and R service environments (OD-CR-10); the limits that remain (search covers name and construct only; the token comparison length shortcut in design D-CR9); and the list of files to commit.
     - _Requirements: FR-CAT-30, FR-RESP-05, FR-RAUTH-10_
+## Notes
+- Tasks 5 (gate A: wording and search cap), 9.1 (gate B: `feedback_tiers.tier2_min`) and 13 (gate C: seed content and the `catalog:seed` runs) are owner gates. The owner edits the config files and runs every seed command; the agent runs none of them and writes no `catalog-seed/*.json`.
+- Tasks 3.2, 8 and 14.1 are checkpoints. Task 9.2 only verifies after the owner sets the value and patches nothing.
+- Task 11.1 needs `src/lib/r-service/client.ts` from structural-and-rehearsal task 5. If the file is missing, the task stops and reports; it does not create the client. Task 11.2 waits for it.
+- Task 4.3 and 6.5 edit shared test files by adding to them only; the tasks that touch the same file sit in different waves.
+- Task 14.2 reports the still-null keys and the files to commit; the agent never runs git.
+## Task Dependency Graph
+```json
+{
+  "waves": [
+    { "id": 0, "tasks": ["1.1"] },
+    { "id": 1, "tasks": ["1.2"] },
+    { "id": 2, "tasks": ["1.3"] },
+    { "id": 3, "tasks": ["2.1"] },
+    { "id": 4, "tasks": ["2.2"] },
+    { "id": 5, "tasks": ["2.3"] },
+    { "id": 6, "tasks": ["3.1"] },
+    { "id": 7, "tasks": ["3.2"] },
+    { "id": 8, "tasks": ["4.1", "4.2"] },
+    { "id": 9, "tasks": ["4.3"] },
+    { "id": 10, "tasks": ["5"] },
+    { "id": 11, "tasks": ["6.1", "6.2", "6.3", "7.1"] },
+    { "id": 12, "tasks": ["6.4", "7.2"] },
+    { "id": 13, "tasks": ["6.5", "7.3"] },
+    { "id": 14, "tasks": ["8"] },
+    { "id": 15, "tasks": ["9.1"] },
+    { "id": 16, "tasks": ["9.2"] },
+    { "id": 17, "tasks": ["10.1"] },
+    { "id": 18, "tasks": ["10.2"] },
+    { "id": 19, "tasks": ["10.3"] },
+    { "id": 20, "tasks": ["11.1"] },
+    { "id": 21, "tasks": ["11.2"] },
+    { "id": 22, "tasks": ["12"] },
+    { "id": 23, "tasks": ["13"] },
+    { "id": 24, "tasks": ["14.1"] },
+    { "id": 25, "tasks": ["14.2"] }
+  ]
+}
+```
