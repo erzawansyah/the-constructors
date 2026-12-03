@@ -13,6 +13,8 @@ import { interviewBriefSchema } from "@/agents/interviewer/brief-schema";
 import type { InterviewBrief } from "@/agents/interviewer/brief-schema";
 import { literatureReportSchema } from "@/agents/literature/schemas";
 import type { LiteratureReport } from "@/agents/literature/schemas";
+import { simulationOutputSchema } from "@/agents/simulation/schemas";
+import type { SimulationOutput } from "@/agents/simulation/schemas";
 import { structuralOutputSchema } from "@/agents/structural/schemas";
 import type { StructuralOutput } from "@/agents/structural/schemas";
 import { get } from "@/lib/config";
@@ -311,6 +313,35 @@ export function stubStructuralScreeningVariant(): StageImplementation {
     persistOutput: true,
     async run() {
       return { kind: "completed", output: TEST_ONLY_STRUCTURAL_OUTPUT };
+    },
+  };
+}
+
+/** TEST ONLY Simulation output: the skipped fixture. Passes `simulationOutputSchema`. */
+export const TEST_ONLY_SIMULATION_OUTPUT: SimulationOutput = {
+  report: TEST_ONLY_LITERATURE_REPORT,
+  responseFormat: TEST_ONLY_RESPONSE_FORMAT,
+  round: 0,
+  selectedItemIds: ["it-1", "it-2"],
+  skipped: true,
+  rehearsal: null,
+  copyKeys: {
+    label: "labels.simulation",
+    ladder: "validity_ladder.technical_rehearsal",
+  },
+};
+
+/** A simulation stage that completes with `TEST_ONLY_SIMULATION_OUTPUT`. Calls no model, store or R service. */
+export function stubSimulationVariant(): StageImplementation {
+  return {
+    name: "simulation",
+    inputSchema: structuralOutputSchema,
+    outputSchema: simulationOutputSchema,
+    modelKey: "persona_simulator",
+    isStub: true,
+    persistOutput: true,
+    async run() {
+      return { kind: "completed", output: TEST_ONLY_SIMULATION_OUTPUT };
     },
   };
 }

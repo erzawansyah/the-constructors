@@ -13,7 +13,8 @@ stages:
   item_writer_attempt_timeout_seconds: 600 # positive number; Stage_Attempt timeout of the item writer stage only; owner decision
   language_reviewer_attempt_timeout_seconds: 900 # positive number; Stage_Attempt timeout of the language reviewer stage only; owner decision
   content_panel_attempt_timeout_seconds: 1800 # positive number; Stage_Attempt timeout of the content panel stage only; owner decision
-  structural_screening_attempt_timeout_seconds: null # positive number; Stage_Attempt timeout of the structural screening stage only; OD-SS-6
+  structural_screening_attempt_timeout_seconds: 1800 # positive number; Stage_Attempt timeout of the structural screening stage only; OD-SS-6; provisional; revisit after the first structural:live run
+  simulation_attempt_timeout_seconds: 2400 # positive number; Stage_Attempt timeout of the simulation stage only; OD-SIM-9; owner decision
 runs:
   max_active_per_creator: 2 # positive integer
   max_request_chars: 2000 # positive integer
@@ -35,6 +36,6 @@ literature_tools:
     min_interval_seconds: 3 # positive number; seconds
   max_results_per_search: 10 # positive integer; results requested per search call, within each API's page limit
 r_service:
-  request_timeout_seconds: null # positive number; timeout of one R service request; OD-SS-6
+  request_timeout_seconds: 600 # positive number; timeout of one R service request; OD-SS-6; provisional; revisit after the first structural:live run
 # graph.* keys are intentionally omitted: the pipeline does not use the Strands Graph.
 # It runs as a plain worker loop, so no graph limits are needed.

@@ -99,6 +99,34 @@ Keys marked "starts null" or "starts unset" stop the run at the point they are r
 | `copy-text.yaml` | `pool.option_rewrite`, `pool.option_merge`, `pool.option_drop`, `pool.option_continue` | Non-empty text; starts null (drafted chrome; the owner approves the draft) |
 | `copy-text.yaml` | `language_flags.<name>` | Non-empty text, one key for each of the 22 names in `defect_flags` and `attribute_flags`; starts null (drafted chrome; the owner approves the draft) |
 | `model-config.yaml` | `prompt_versions.item_writer_examples`, `item_writer_revision`, `language_trigger`, `language_flag_<key>` | Version string; set to the first version for the new prompt stages (20 `language_flag_<key>` entries) |
+## Simulation keys (structural-and-rehearsal)
+
+The simulation is a technical rehearsal of the analysis code path. It is not validation, and its data is never shown to respondents or used for norms.
+
+| File | Key | Allowed values |
+| ---- | --- | -------------- |
+| `psychometric-procedure.yaml` | `simulation.enabled` | `true` or `false` (OD-SIM-1); absent reads as unset. Owner pastes it. |
+| `psychometric-procedure.yaml` | `simulation.persona_rounding` | `ceil`, `floor` or `round` (OD-SIM-2); absent reads as unset. Owner pastes it. |
+| `psychometric-procedure.yaml` | `simulation.band_cut_low`, `simulation.band_cut_high` | Any number, in SD units from `latent_trait_mean` (OD-SIM-3); when both are set, low must be less than high. Owner pastes them. |
+| `psychometric-procedure.yaml` | `simulation.rehearsal_pass_rule` | `converged` or `converged_and_loadings_positive` (OD-SIM-5; the second also requires every loading above zero); absent reads as unset. Owner pastes it. |
+| `psychometric-procedure.yaml` | `simulation.uncertain_handling` | `disabled` or `missing`; the stage rejects `missing`. |
+| `pipeline-runtime.yaml` | `stages.simulation_attempt_timeout_seconds` | Positive number (seconds); OD-SIM-9; set to 2400 by the owner. Stage_Attempt timeout of the simulation stage only. |
+| `copy-text.yaml` | `simulation.band_low`, `simulation.band_mid`, `simulation.band_high` | Non-empty text; owner-written. |
+
+When `simulation.enabled` is `false` the stage is skipped: it reads only that key, then returns a skip output with no rehearsal, and writes no `sim_*` row. A CFA error reported by the R service is recorded as outcome `cfa_error` and not retried. Simulated data never counts as responses.
+
+### Owner paste block for the simulation keys
+
+In `psychometric-procedure.yaml`, uncomment these five lines under `simulation:` (they are already there, commented):
+
+```yaml
+  enabled: true # OD-SIM-1
+  persona_rounding: ceil # OD-SIM-2; same rule as pool_rounding
+  band_cut_low: -0.5 # OD-SIM-3; SD units from latent_trait_mean
+  band_cut_high: 0.5 # OD-SIM-3
+  rehearsal_pass_rule: converged # OD-SIM-5
+```
+
 ## Committee keys (visual-committee)
 
 `copy-text.yaml` holds `committee.members.<stage>.name` for the eight stages in Stage_Order. Each is a Drafted_Chrome_Key committed as `null`; the owner approves the text (OD-VIS-3). The run page reads them on the server, so a `null` name stops the run page with a `ConfigError` naming the key.

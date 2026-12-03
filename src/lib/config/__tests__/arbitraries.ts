@@ -47,6 +47,7 @@ export type NullableCategory =
   | "optionList"
   | "enumOf"
   | "enumList" // nullable non-empty list of unique values drawn from `enumValues`
+  | "boolean" // nullable true/false (simulation.enabled)
   | "openText"
   | "openTemplate" // nullable; when set, contains the required placeholders
   | "responseOptions"; // nullable list of `{ value, label }` (item-pool response format)
@@ -64,7 +65,12 @@ export type RequiredCategory =
 export type LeafCategory = NullableCategory | RequiredCategory;
 
 /** JSON type of the leaf's base schema; used to build wrong-typed values. */
-export type BaseType = "number" | "string" | "stringArray" | "objectArray";
+export type BaseType =
+  | "number"
+  | "string"
+  | "boolean"
+  | "stringArray"
+  | "objectArray";
 
 export const NUMERIC_CATEGORIES = Object.freeze([
   "unitInterval",
@@ -100,6 +106,7 @@ const NULLABLE: ReadonlySet<LeafCategory> = new Set<LeafCategory>([
   "optionList",
   "enumOf",
   "enumList",
+  "boolean",
   "openText",
   "openTemplate",
   "responseOptions",
@@ -115,6 +122,8 @@ function baseTypeOf(category: LeafCategory): BaseType {
     case "correlation":
     case "nonNegativeNumber":
       return "number";
+    case "boolean":
+      return "boolean";
     case "methodName":
     case "enumOf":
     case "openText":
@@ -238,7 +247,12 @@ const PROCEDURE_LEAVES = table([
       enumValues: ["i_cvi", "kappa_star", "stability", "attribute_flags"],
     },
   ],
+  ["simulation.enabled", "boolean"],
   ["simulation.persona_multiplier", "positiveNumber"],
+  [
+    "simulation.persona_rounding",
+    { category: "enumOf", enumValues: ["ceil", "floor", "round"] },
+  ],
   ["simulation.latent_trait_distribution", "methodName"],
   ["simulation.latent_trait_mean", "unboundedNumber"],
   ["simulation.latent_trait_sd", "positiveNumber"],
@@ -247,6 +261,15 @@ const PROCEDURE_LEAVES = table([
   [
     "simulation.uncertain_handling",
     { category: "enumOf", enumValues: ["disabled", "missing"] },
+  ],
+  ["simulation.band_cut_low", "unboundedNumber"],
+  ["simulation.band_cut_high", "unboundedNumber"],
+  [
+    "simulation.rehearsal_pass_rule",
+    {
+      category: "enumOf",
+      enumValues: ["converged", "converged_and_loadings_positive"],
+    },
   ],
   ["feedback_tiers.tier2_min", "positiveInt"],
   ["feedback_tiers.tier3_min", "positiveInt"],
@@ -567,6 +590,9 @@ const COPY_LEAVES = table([
   ["language_flags.published_item_similarity", "openText"],
   ["content_panel.relevance_question", "openText"],
   ["content_panel.distinctiveness_question", "openText"],
+  ["simulation.band_low", "openText"],
+  ["simulation.band_mid", "openText"],
+  ["simulation.band_high", "openText"],
   ["run_page.heading", "text"],
   ["run_page.stages_heading", "text"],
   ["run_page.current_step_label", "text"],
@@ -656,6 +682,7 @@ const RUNTIME_LEAVES = table([
   ["stages.language_reviewer_attempt_timeout_seconds", "positiveNumber"],
   ["stages.content_panel_attempt_timeout_seconds", "positiveNumber"],
   ["stages.structural_screening_attempt_timeout_seconds", "positiveNumber"],
+  ["stages.simulation_attempt_timeout_seconds", "positiveNumber"],
   ["r_service.request_timeout_seconds", "positiveNumber"],
   ["runs.max_active_per_creator", "positiveInt"],
   ["runs.max_request_chars", "positiveInt"],
@@ -894,6 +921,8 @@ export function arbValidValue(
     case "openText":
     case "text":
       return arbNonEmptyString;
+    case "boolean":
+      return fc.boolean();
     case "enumOf":
       return fc.constantFrom(...(spec.enumValues ?? []));
     case "enumList":
@@ -1021,7 +1050,9 @@ export function arbWrongType(spec: LeafSpec): fc.Arbitrary<unknown> {
       ? "number"
       : spec.baseType === "string"
         ? "string"
-        : "array";
+        : spec.baseType === "boolean"
+          ? "boolean"
+          : "array";
   const others = (
     Object.keys(wrongTypeCandidates) as Array<keyof typeof wrongTypeCandidates>
   )
@@ -1200,8 +1231,35 @@ function arbConfigFromTable(
           if (v !== ABSENT) out = setAtPath(out, spec.path, v);
         }
       }
-      return alignRelevantOptions(out);
+      return alignBandCuts(alignRelevantOptions(out));
     });
+}
+
+/**
+ * structural-and-rehearsal FR-SIM-30: `band_cut_low` must be less than
+ * `band_cut_high` when both are set. Swaps a reversed pair and separates an
+ * equal pair, keeping both numbers finite.
+ */
+function alignBandCuts(
+  config: Record<string, unknown>,
+): Record<string, unknown> {
+  const low = getAtPath(config, "simulation.band_cut_low");
+  const high = getAtPath(config, "simulation.band_cut_high");
+  if (typeof low !== "number" || typeof high !== "number" || low < high) {
+    return config;
+  }
+  let a = Math.min(low, high);
+  let b = Math.max(low, high);
+  if (a === b) {
+    if (a > 0) a = a / 2;
+    else if (a < 0) b = a / 2;
+    else a = -1;
+  }
+  return setAtPath(
+    setAtPath(config, "simulation.band_cut_low", a),
+    "simulation.band_cut_high",
+    b,
+  );
 }
 
 /**

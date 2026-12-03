@@ -306,6 +306,12 @@ export const copySchema = z.strictObject({
     relevance_question: openText(),
     distinctiveness_question: openText(),
   }),
+  // structural-and-rehearsal FR-SIM-33: Owner_Wording_Keys, null until the owner writes the wording.
+  simulation: z.strictObject({
+    band_low: openText(),
+    band_mid: openText(),
+    band_high: openText(),
+  }),
   run_page: z.strictObject({
     heading: text(),
     stages_heading: text(),

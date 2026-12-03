@@ -177,15 +177,40 @@ const structuralScreeningSchema = z.strictObject({
   selection_order: selectionOrderSchema,
 });
 
-const simulationSchema = z.strictObject({
-  persona_multiplier: positiveNumber(),
-  latent_trait_distribution: methodName(),
-  latent_trait_mean: unboundedNumber(),
-  latent_trait_sd: positiveNumber(),
-  latent_factor_correlation: correlation(),
-  sampling_seed: seed(),
-  uncertain_handling: enumOf(["disabled", "missing"] as const),
-});
+/**
+ * structural-and-rehearsal FR-SIM-30, FR-SIM-31. The five added keys are
+ * optional: an absent key, null and "" all read as unset.
+ */
+const simulationSchema = z
+  .strictObject({
+    enabled: emptyToNull(z.boolean({ error: "must be true or false" })),
+    persona_multiplier: positiveNumber(),
+    persona_rounding: enumOf(["ceil", "floor", "round"] as const),
+    latent_trait_distribution: methodName(),
+    latent_trait_mean: unboundedNumber(),
+    latent_trait_sd: positiveNumber(),
+    latent_factor_correlation: correlation(),
+    sampling_seed: seed(),
+    // The stage rejects `missing`; the schema keeps both values.
+    uncertain_handling: enumOf(["disabled", "missing"] as const),
+    band_cut_low: unboundedNumber(),
+    band_cut_high: unboundedNumber(),
+    rehearsal_pass_rule: enumOf([
+      "converged",
+      "converged_and_loadings_positive",
+    ] as const),
+  })
+  .superRefine((value, ctx) => {
+    const { band_cut_low: low, band_cut_high: high } = value;
+    if (low == null || high == null) return;
+    if (!(low < high)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["band_cut_low"],
+        message: "band_cut_low must be less than band_cut_high",
+      });
+    }
+  });
 
 const feedbackTiersSchema = z.strictObject({
   tier2_min: positiveInt(),

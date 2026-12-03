@@ -67,6 +67,7 @@ interface ConfigValues {
   languageReviewerTimeoutSeconds?: number | null;
   contentPanelTimeoutSeconds?: number | null;
   structuralScreeningTimeoutSeconds?: number | null;
+  simulationTimeoutSeconds?: number | null;
   panel?: number | null;
   scientist?: number | null;
   business?: number | null;
@@ -113,6 +114,10 @@ function makeConfigDir(v: ConfigValues = {}): string {
     [
       ["stages", "structural_screening_attempt_timeout_seconds"],
       pick(v.structuralScreeningTimeoutSeconds, 60), // TEST ONLY
+    ],
+    [
+      ["stages", "simulation_attempt_timeout_seconds"],
+      pick(v.simulationTimeoutSeconds, 60), // TEST ONLY
     ],
   ]);
   return dir;
@@ -399,25 +404,25 @@ describe("retries and timeout", () => {
 
   it("a stage over the timeout fails as retryable naming the stage and key", async () => {
     installFakes({
-      simulation: () => new Promise<StageOutcome>(() => {}),
+      reporter: () => new Promise<StageOutcome>(() => {}),
     });
     const rec = recorder();
     const run = makeRun(
       makeConfigDir({ maxAttempts: 1, timeoutSeconds: 0.01 }),
       {
-        resumeState: resumeAt("simulation"),
+        resumeState: resumeAt("reporter"),
       },
     );
     await go(run, rec);
 
     expect(rec.ends).toHaveLength(1);
     expect(rec.ends[0].status).toBe("failed");
-    expect(rec.ends[0].errorMessage).toContain("simulation");
+    expect(rec.ends[0].errorMessage).toContain("reporter");
     expect(rec.ends[0].errorMessage).toContain(
       "stages.attempt_timeout_seconds",
     );
     expect(rec.finishes[0].failureReason?.code).toBe("attempts_exhausted");
-    expect(rec.finishes[0].failureReason?.stage).toBe("simulation");
+    expect(rec.finishes[0].failureReason?.stage).toBe("reporter");
   });
 });
 
@@ -431,6 +436,7 @@ describe("per-stage timeout key", () => {
       content_panel: "stages.content_panel_attempt_timeout_seconds",
       structural_screening:
         "stages.structural_screening_attempt_timeout_seconds",
+      simulation: "stages.simulation_attempt_timeout_seconds",
     };
     for (const stage of STAGE_ORDER) {
       expect(timeoutKeyFor(stage)).toBe(
@@ -505,7 +511,7 @@ describe("per-stage timeout key", () => {
 
   it("another stage still uses stages.attempt_timeout_seconds", async () => {
     installFakes({
-      simulation: () => new Promise<StageOutcome>(() => {}),
+      reporter: () => new Promise<StageOutcome>(() => {}),
     });
     const rec = recorder();
     const run = makeRun(
@@ -514,7 +520,7 @@ describe("per-stage timeout key", () => {
         timeoutSeconds: 0.01,
         literatureTimeoutSeconds: 60,
       }),
-      { resumeState: resumeAt("simulation") },
+      { resumeState: resumeAt("reporter") },
     );
     await go(run, rec);
 
@@ -543,6 +549,25 @@ describe("per-stage timeout key", () => {
     expect(rec.ends).toHaveLength(1);
     expect(rec.ends[0].errorMessage).toContain(
       "stages.structural_screening_attempt_timeout_seconds",
+    );
+  });
+
+  it("simulation uses its own timeout key", async () => {
+    installFakes({ simulation: () => new Promise<StageOutcome>(() => {}) });
+    const rec = recorder();
+    const run = makeRun(
+      makeConfigDir({
+        maxAttempts: 1,
+        timeoutSeconds: 60,
+        simulationTimeoutSeconds: 0.01, // TEST ONLY
+      }),
+      { resumeState: resumeAt("simulation") },
+    );
+    await go(run, rec);
+
+    expect(rec.ends).toHaveLength(1);
+    expect(rec.ends[0].errorMessage).toContain(
+      "stages.simulation_attempt_timeout_seconds",
     );
   });
 
@@ -1051,6 +1076,12 @@ describe("config snapshot (rule CS-1)", () => {
           {
             at,
             key: "stages.structural_screening_attempt_timeout_seconds",
+            file: "pipeline-runtime.yaml",
+            value: 60,
+          },
+          {
+            at,
+            key: "stages.simulation_attempt_timeout_seconds",
             file: "pipeline-runtime.yaml",
             value: 60,
           },

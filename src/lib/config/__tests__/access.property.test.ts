@@ -226,7 +226,21 @@ const arbConfigWithEdgeLeaf = fc
       )
       .map(([config, { spec, value }]) => ({
         file,
-        config: setAtPath(config, spec.path, value),
+        // band_cut_low < band_cut_high is a cross-field rule (FR-SIM-30): clear
+        // the partner so the edge value alone is under test.
+        config: setAtPath(
+          spec.path.startsWith("simulation.band_cut_")
+            ? setAtPath(
+                config,
+                spec.path.endsWith("_low")
+                  ? "simulation.band_cut_high"
+                  : "simulation.band_cut_low",
+                null,
+              )
+            : config,
+          spec.path,
+          value,
+        ),
         edgePath: spec.path,
         edgeValue: value,
       }));

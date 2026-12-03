@@ -15,6 +15,7 @@
     "language:live": "tsx --env-file-if-exists=.env.local src/agents/language-reviewer/live/live-language.ts",
     "panel:live": "tsx --env-file-if-exists=.env.local src/agents/content-panel/live/live-panel.ts",
     "literature:live": "tsx --env-file-if-exists=.env.local src/agents/literature/live/live-literature.ts",
+    "simulation:live": "tsx --env-file-if-exists=.env.local src/agents/simulation/live/live-simulation.ts",
     "structural:live": "tsx --env-file-if-exists=.env.local src/agents/structural/live/live-structural.ts",
     "r:health": "tsx --env-file-if-exists=.env.local scripts/r-health.ts",
     "catalog:seed": "tsx --env-file-if-exists=.env.local src/catalog-seed/cli.ts",

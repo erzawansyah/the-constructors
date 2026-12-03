@@ -146,6 +146,21 @@ A failing item gets a `revision_request` and the stage returns `loop_back panel_
 | `schemas.ts`, `pool-port.ts`, `real-deps.ts` | Output schemas, the pool port and the real dependencies. |
 Removed items get a full `dropped_items` row. Reserve items keep status `reserve` and are not dropped. The output carries `nmi.initial`, `nmi.final` and `nmiDrop`, true when the final NMI is lower than the initial one; report it as an anomaly. The keys are listed in `app-config/README.md`; a `null` key stops the stage with a `ConfigError` that names it.
 
+## Simulation (technical rehearsal)
+`src/agents/simulation/` rehearses the analysis code path on simulated respondents. This is simulation, not validation: the data lives only in the `sim_*` tables, is never counted as responses, never shown to respondents and never used for norms.
+| Path | Purpose |
+| ---- | ------- |
+| `rehearsal.ts` | The core. Reads `simulation.enabled` first; `false` returns the skip output (`skipped: true`, `rehearsal: null`) before any other config read, model call or row. Otherwise it samples personas, collects answers, builds ordinal data, calls the R service and records the rehearsal. |
+| `latent.ts`, `prng.ts`, `persona-text.ts` | Seeded latent trait and persona sampling by code, so the planted structure is known. |
+| `prompts.ts`, `answers-schema.ts`, `data-block.ts` | Persona answer prompts (the `persona_simulator` model) and schema; item text reaches a prompt only as data. |
+| `recovery.ts` | Compares estimated with planted loadings and correlations. No fit cut-off is a pass or fail verdict. |
+| `sim-store.ts`, `pool-port.ts`, `schemas.ts`, `real-deps.ts` | Writes to `sim_personas`, `sim_responses` and `sim_cfa_rehearsals` (idempotent through the SC-SIM1 keys), the pool port, schemas and real dependencies. |
+| `live/live-simulation.ts` | The live script. |
+When the R service reports an error on the data, the outcome is `cfa_error`, recorded and not retried. Other outcomes are `success` and `warning`. The simulation keys and `stages.simulation_attempt_timeout_seconds` are listed in `app-config/README.md`; a `null` key stops the stage with a `ConfigError` that names it.
+
+### Live simulation script
+`npm run simulation:live -- --confirm-billable` runs the core on a six-item TEST ONLY in-memory pool with ten personas, the owner's `persona_simulator` model and the local R service. It makes billable calls, writes no Supabase row and exits with one line before any config read without `--confirm-billable`. Only the owner runs it: no test, hook or agent starts it with the flag.
+
 ## Exit codes
 
 Defined as `EXIT_CODES` in `smoke/plan.ts`.

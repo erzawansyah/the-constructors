@@ -45,7 +45,7 @@ import { StructuralScreeningFailure } from "@/agents/structural/screening";
 import { NonRetryableStageFailure, type StageContext } from "../../outcomes";
 import { STAGE_REGISTRY } from "../../registry";
 import { initialResumeState } from "../../resume-state";
-import { simulationStage } from "../simulation";
+import { stubSimulationVariant } from "../test-variants";
 import {
   createStructuralScreeningStage,
   structural_screeningStage,
@@ -65,18 +65,20 @@ describe("structural_screening stage registry entry", () => {
     expect(structural_screeningStage.modelKey).toBeNull();
     expect(structural_screeningStage.isStub).toBe(false);
     expect(structural_screeningStage.persistOutput).toBe(true);
-    expect(structural_screeningStage.inputSchema).toBe(contentPanelOutputSchema);
+    expect(structural_screeningStage.inputSchema).toBe(
+      contentPanelOutputSchema,
+    );
     expect(structural_screeningStage.outputSchema).toBe(structuralOutputSchema);
   });
 
-  it("feeds simulation with exactly its output schema, and simulation stays a stub", () => {
-    expect(simulationStage.inputSchema).toBe(structuralOutputSchema);
-    expect(simulationStage.inputSchema).toBe(
+  it("feeds simulation with exactly its output schema", () => {
+    const simulation = stubSimulationVariant();
+    expect(simulation.inputSchema).toBe(structuralOutputSchema);
+    expect(simulation.inputSchema).toBe(structural_screeningStage.outputSchema);
+    expect(STAGE_REGISTRY.simulation.inputSchema).toBe(
       structural_screeningStage.outputSchema,
     );
-    expect(simulationStage.isStub).toBe(true);
   });
-
 });
 
 describe("structural_screening adapter error mapping", () => {

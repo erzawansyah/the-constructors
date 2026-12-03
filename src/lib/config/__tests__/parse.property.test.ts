@@ -93,6 +93,7 @@ describe("Property 4: YAML round trip", () => {
 const EXPECTED_TYPE: Record<BaseType, string> = {
   number: "number",
   string: "string",
+  boolean: "boolean",
   stringArray: "array",
   objectArray: "array",
 };
@@ -448,7 +449,15 @@ function insertNumber(
   n: number,
 ): { mutated: Record<string, unknown>; key: string } {
   if (target.judgeField === undefined) {
-    return { mutated: setAtPath(config, target.path, n), key: target.path };
+    let mutated = setAtPath(config, target.path, n);
+    // band_cut_low < band_cut_high is a cross-field rule (FR-SIM-30), not a
+    // number rule: clear the partner so only the number rule is exercised.
+    if (target.path === "simulation.band_cut_low") {
+      mutated = setAtPath(mutated, "simulation.band_cut_high", null);
+    } else if (target.path === "simulation.band_cut_high") {
+      mutated = setAtPath(mutated, "simulation.band_cut_low", null);
+    }
+    return { mutated, key: target.path };
   }
   const mutated = structuredClone(config);
   const judges = getAtPath(mutated, JUDGES_PATH);

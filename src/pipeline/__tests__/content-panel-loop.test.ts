@@ -77,6 +77,7 @@ function makeConfigDir(): string {
     [["stages", "language_reviewer_attempt_timeout_seconds"], 60], // TEST ONLY
     [["stages", "content_panel_attempt_timeout_seconds"], 60], // TEST ONLY
     [["stages", "structural_screening_attempt_timeout_seconds"], 60], // TEST ONLY
+    [["stages", "simulation_attempt_timeout_seconds"], 60], // TEST ONLY
   ]);
   return dir;
 }

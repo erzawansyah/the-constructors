@@ -1,8 +1,10 @@
 /** Stub_Stage: reporter. Calls no model and writes no scale data. */
-import type { StageImplementation } from "../outcomes";
-import { stubInputSchema, stubOutput, stubOutputSchema } from "./stub-common";
+import { simulationOutputSchema } from "@/agents/simulation/schemas";
 
-export const reporterInputSchema = stubInputSchema("simulation");
+import type { StageImplementation } from "../outcomes";
+import { stubOutput, stubOutputSchema } from "./stub-common";
+
+export const reporterInputSchema = simulationOutputSchema;
 export const reporterOutputSchema = stubOutputSchema("reporter");
 
 export const reporterStage: StageImplementation = {

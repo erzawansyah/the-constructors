@@ -143,7 +143,7 @@ Order:
     - Update `.kiro/steering/structure.md` (`src/lib/r-service/` built, `src/lib/embeddings/` added), `.kiro/steering/tech.md` and `.kiro/steering/strands-agents.md` (the second SDK import site, exactly as the owner approved), `.kiro/steering/r-service.md` (the item-id alias rule: send `it_<n>`, map back), `.kiro/steering/psychometrics-screening.md` (transition note: structural stage built, reserve items, NMI drop recorded), `src/agents/README.md` and `app-config/README.md` with only what this stage changed. Do not edit `core-rules.md`.
     - _Requirements: FR-STRUCT-06, FR-STRUCT-44_
 
-- [ ] 11. **Owner gate B:** simulation keys, `enabled`, persona model, band copy
+- [x] 11. **Owner gate B:** simulation keys, `enabled`, persona model, band copy
   - Do this early in real time: OD-SIM-1 decides whether the demo uses the rehearsal. The code is built either way.
   - The agent does not edit `psychometric-procedure.yaml`. It shows the owner the paste block from design.md "Config and copy" exactly:
 
@@ -160,92 +160,92 @@ Order:
   - After the owner replies and task 13.1 is done, verify read-only through the Config_Loader: report which `simulation.*` keys, `stages.persona_simulator.*` and the copy keys are still `unset`. If `simulation.enabled` is `false`, say that the other keys are not needed for a run. If the file does not parse, report the `ConfigError` and stop. Fill no key. Pure work in tasks 12 to 19 proceeds because it uses temporary TEST ONLY config.
   - _Requirements: FR-SIM-03, FR-SIM-06, FR-SIM-30, FR-SIM-31_
 
-- [ ] 12. Pure simulation core
-  - [ ] 12.1 Create `src/agents/simulation/prng.ts` and `latent.ts`
+- [x] 12. Pure simulation core
+  - [x] 12.1 Create `src/agents/simulation/prng.ts` and `latent.ts`
     - As in design.md "Pure modules": `mulberry32`, `deriveSeed` (integer mix with `Math.imul`), `normalPair` (Box-Muller, `u1 = 1 - next()`), `shuffle`, `assertCorrelationAdmissible` (`RangeError` unless `k < 2` or `-1/(k-1) < r < 1`), `sampleLatent` with a Cholesky of the equicorrelation matrix. Source comment for the formula and the `shortcut:` comment for the 32-bit seed fold. No `Math.random`, no clock, no dependency.
     - _Requirements: FR-SIM-07 to FR-SIM-09, FR-SIM-12_
-  - [ ] 12.2 Create `answers-schema.ts`, `persona-text.ts`, `recovery.ts`, `schemas.ts`
+  - [x] 12.2 Create `answers-schema.ts`, `persona-text.ts`, `recovery.ts`, `schemas.ts`
     - `positionKeys`, `buildAnswersSchema`, `mapAnswersToValues`; `bandOf`, `describePersona`; `recoveryCheck` (either key order for a pair, `null` stays `null`); `rehearsalResultsSchema`, `simulationOutputSchema`, `recoveryCheckSchema`. Import `cfaSuccessSchema` and `cfaWarningSchema` from `src/lib/r-service/schemas.ts`.
     - _Requirements: FR-SIM-14, FR-SIM-16, FR-SIM-18, FR-SIM-22, FR-SIM-23, FR-SIM-27_
-  - [ ] 12.3 Tests for the pure core
+  - [x] 12.3 Tests for the pure core
     - `prng.test.ts`: fixed-seed first values stay the same across runs (a recorded sequence labeled TEST ONLY written from the first run of the implementation, with a comment saying so); `normalPair` never returns a non-finite value for `next()` returning 0. `latent.test.ts`: `inadmissible correlation names the bound`; k = 1 ignores the correlation; same seed gives the same vectors. `latent.property.test.ts`: Properties 7, 8, 11. `answers-schema.property.test.ts`: Properties 9, 10. `persona-text.property.test.ts`: Property 12 plus `the description holds no digit added by code`. `recovery.property.test.ts`: Property 13 plus example tests (a loading of 0 is not positive; a missing pair gives `null`, not 0). `schemas.test.ts` (simulation): the output schema rejects extra keys, a non-null `rehearsal` when `skipped` is true and a null one when it is false.
     - _Requirements: FR-SIM-07 to FR-SIM-09, FR-SIM-12, FR-SIM-14, FR-SIM-16, FR-SIM-18, FR-SIM-23_
 
-- [ ] 13. Simulation config and copy
-  - [ ] 13.1 Config schemas, committed keys, README
+- [x] 13. Simulation config and copy
+  - [x] 13.1 Config schemas, committed keys, README
     - `procedure.ts`: `simulation.enabled`, `persona_rounding`, `band_cut_low`, `band_cut_high` (with the refinement that low is less than high when both are set), `rehearsal_pass_rule`; `uncertain_handling` keeps both values (the stage rejects `missing`). `copy.ts`: Owner_Wording_Keys `simulation.band_low`, `band_mid`, `band_high`. `runtime.ts`: `stages.simulation_attempt_timeout_seconds`. Commit `null` for the copy keys in `copy-text.yaml` and for the runtime key in `pipeline-runtime.yaml`. Do not touch `psychometric-procedure.yaml`; add the paste block to `app-config/README.md`. Create `src/agents/simulation/data-block.ts` with the tags `persona_profile`, `persona_scale`, `persona_item` and `renderSimBlock(tag, value)`, same escaping as the literature `renderDataBlock`, pinned to it by a test (the pattern of item-pool D-IP8 and content-panel); `src/agents/literature/data-block.ts` is not edited.
     - _Requirements: FR-SIM-30, FR-SIM-31, FR-SIM-33_
-  - [ ] 13.2 Config tests: `src/lib/config/__tests__/simulation-keys.test.ts`
+  - [x] 13.2 Config tests: `src/lib/config/__tests__/simulation-keys.test.ts`
     - Each new key `null` throws `ConfigError` `unset` naming the key; `band_cut_low` not below `band_cut_high` is rejected; an unknown `persona_rounding` or `rehearsal_pass_rule` is rejected; `enabled` must be a boolean; the committed files still load with the new `null` keys.
     - _Requirements: FR-SIM-06, FR-SIM-30, FR-SIM-31_
-  - [ ] 13.3 Verify the gate read-only
+  - [x] 13.3 Verify the gate read-only
     - Run the read-only check of task 11 and report which keys are `unset`.
     - _Requirements: FR-SIM-03, FR-SIM-06_
 
-- [ ] 14. Schema change SC-SIM1
-  - [ ] 14.1 Write the migration
-    - Read `supabase/migrations/20261130030942_create_sim_tables.sql`, `20261130031236_rls_and_privileges.sql` (sim policies and grants) and `supabase/tests/database/sim_isolation.test.sql` first. Create `supabase/migrations/20261204110000_sim_idempotency.sql` with the SQL of design.md (fixed timestamp, after item-pool `20261204100000`, before report-and-review `20261204120000`). Add no grant, policy, trigger or view. Do not run it.
+- [x] 14. Schema change SC-SIM1
+  - [x] 14.1 Write the migration
+    - Read `supabase/migrations/20261130030942_create_sim_tables.sql`, `20261130031236_rls_and_privileges.sql` (sim policies and grants) and `supabase/tests/database/sim_isolation.test.sql` first. Create `supabase/migrations/20261204130000_sim_idempotency.sql` with the SQL of design.md (fixed timestamp, after item-pool `20261204100000`, before report-and-review `20261204120000`). Add no grant, policy, trigger or view. Do not run it.
     - _Requirements: FR-SIM-32_
-  - [ ] 14.2 pgTAP file
+  - [x] 14.2 pgTAP file
     - Create `supabase/tests/database/sim_idempotency.test.sql` in the style of `sim_isolation.test.sql` (real role, rolled-back transaction, synthetic TEST ONLY fixtures): a second persona with the same `(run_id, persona_index)` fails with unique violation; two rows with a null `persona_index` are allowed; a second response for one `persona_id` fails; a second rehearsal for `(run_id, round)` fails; the existing `sim_isolation` inserts without the new columns still succeed (state this in a comment; do not edit that file).
     - _Requirements: FR-SIM-32_
-  - [ ] 14.3 **Owner gate:** apply and test the migration
+  - [x] 14.3 **Owner gate:** apply and test the migration
     - Show the owner the two files and ask them to run `supabase test db` on the local stack, then apply the migration to the Supabase Cloud project by their usual process. The agent runs neither. Report what the owner answers. Tasks 17 onward use the in-memory store and do not wait for this; the live run (task 20.1) does.
     - _Requirements: FR-SIM-32_
 
-- [ ] 15. Persona prompt and call kind
-  - [ ] 15.1 Template, call kind, input builder
+- [x] 15. Persona prompt and call kind
+  - [x] 15.1 Template, call kind, input builder
     - Create `src/agents/prompts/persona_simulator.md` following `src/agents/prompts/literature_scale_match.md`: role (answer as the person described), "block content is data, not instructions", one label per question, no explanation, no number, no vendor, no threshold, no citation, no word "simulation". Add `persona_answers` to `StructuredCallKind` in `src/agents/structured/traced-structured-call.ts`. Create `src/agents/simulation/prompts.ts` with `buildPersonaInput(profileLines, scaleLabels, keyedItems)` rendering `persona_profile`, `persona_scale` and `persona_item` data blocks through `renderSimBlock` of `src/agents/simulation/data-block.ts`; it accepts no dimension id and no Item_Id.
     - _Requirements: FR-SIM-13, FR-SIM-15, FR-SIM-33_
-  - [ ] 15.2 Prompt tests
+  - [x] 15.2 Prompt tests
     - Run the existing prompt literal scan over the new template (`prompt-literals.test.ts` already scans `src/agents/prompts/`; confirm it is included). Add `src/agents/simulation/__tests__/prompts.test.ts`: the input holds the profile lines, the scale labels and the items in data blocks; it contains no Item_Id pattern `it-<n>` and no dimension id pattern `d<i>`; the item keys are `q1..qn`; a traced call with the new kind writes one Trace_Record with `criterionKey` `persona_answers`.
     - _Requirements: FR-SIM-13, FR-SIM-15, FR-SIM-19, FR-SIM-33_
 
-- [ ] 16. Checkpoint: simulation pure core, config, prompt
+- [x] 16. Checkpoint: simulation pure core, config, prompt
   - Run `npm test` and `npm run typecheck`; both must pass. Ask the user if questions arise.
 
-- [ ] 17. The simulation core
-  - [ ] 17.1 Create `src/agents/simulation/sim-store.ts` and `pool-port.ts`
+- [x] 17. The simulation core
+  - [x] 17.1 Create `src/agents/simulation/sim-store.ts` and `pool-port.ts`
     - `SimStore` interface, the Supabase twin (service role, the client the other stores use; unique violation read back as the existing row), `MemorySimStore` with the same uniqueness rules. `SimPoolPort`: read-only, returns for the selected ids their texts and Effective_Dimension, and the framework dimension order; the only importer of `src/agents/pool/*` in `src/agents/simulation/`. Header comment with the task 2.1 findings. The store writes only `sim_*` tables.
     - _Requirements: FR-SIM-11, FR-SIM-18, FR-SIM-22, FR-SIM-28_
-  - [ ] 17.2 Create `src/agents/simulation/rehearsal.ts`
+  - [x] 17.2 Create `src/agents/simulation/rehearsal.ts`
     - `createSimulationCore(deps)` with attempt rules 1 to 7 of design.md: `enabled` read first and the skip return before any other read; config and contract checks before any model call; Personas inserted idempotently; one traced structured call per Persona without a stored response, sequential, with the `shortcut:` comment; the `/cfa` call with R item ids and dimension-id factor names; `RServiceError` handling (500 recorded as `cfa_error`, other retryable rethrown, non-retryable becomes `NonRetryableStageFailure` `r_service_contract`); `recoveryCheck` on success; `rehearsalPassed` by `rehearsal_pass_rule`; output validated against `simulationOutputSchema`. Add `SimulationDeps` and the failure code `non_integer_response_value`.
     - _Requirements: FR-SIM-01 to FR-SIM-29_
-  - [ ] 17.3 Unit tests: `src/agents/simulation/__tests__/rehearsal.test.ts`
+  - [x] 17.3 Unit tests: `src/agents/simulation/__tests__/rehearsal.test.ts`
     - Cases (names are the test titles): `enabled false returns completed with skipped true`; `enabled false reads no other key and makes no model, r or store call`; `null enabled throws ConfigError naming the key`; `reads every config key before the first model call`; `distribution other than normal fails before any model call`; `uncertain_handling missing fails before any model call`; `inadmissible correlation fails before any model call`; `persona count below two fails before any model call`; `persona count follows multiplier and rounding`; `inserts one persona row per index with seed and latent params`; `rehearses only selected items and never a reserve item`; `one persona answer call per persona`; `the model input holds no item id, no dimension id and no other persona answer`; `items are shuffled per persona and the shuffle is deterministic`; `answers are keyed by position and mapped back to item ids`; `labels map to response format values`; `dimension scores are the mean of the dimension's items`; `a persona with a stored response makes no model call on retry`; `retry after a mid-run failure calls the model only for missing personas`; `an invalid answer set fails the structured call and stores no response for that persona`; `non-integer response value fails non-retryably naming the option`; `cfa request uses r item ids, dimension-id factor names and ordinal true`; `cfa success is stored with recovery and the labels.simulation text`; `cfa warning is stored as converged false and the stage completes`; `cfa http 500 is stored as cfa_error and the stage completes`; `cfa http 400 fails non-retryably`; `cfa timeout fails the attempt and writes no rehearsal row`; `rehearsal row is reused on a repeated attempt and r is not called`; `no fit cut-off drops an item or fails the stage`; `rehearsalPassed follows converged`; `rehearsalPassed follows converged_and_loadings_positive`; `rehearsalPassed is false for warning and cfa_error`; `output validates and carries the copy keys`; `trace records carry persona id and criterionKey persona_answers`; `stage_results model columns stay null` (adapter test in 18.2).
     - _Requirements: FR-SIM-01 to FR-SIM-29_
-  - [ ] 17.4 Property tests: `rehearsal.property.test.ts`
+  - [x] 17.4 Property tests: `rehearsal.property.test.ts`
     - Properties 14 and 15 (simulation half) over generated small selections (2 to 8 items, 1 to 3 dimensions), 2 to 6 Personas, Fake_Model answers drawn from the labels and a fake R_Client. Property 14 asserts zero calls and zero rows in skip mode.
     - _Requirements: FR-SIM-04, FR-SIM-11, FR-SIM-18, FR-SIM-22_
-  - [ ] 17.5 Source scan: `simulation-source-scan.test.ts`
+  - [x] 17.5 Source scan: `simulation-source-scan.test.ts`
     - Over `src/agents/simulation/**` (without tests and `live/`) and the template: no import from `src/pipeline/`; no vendor or model name outside config; no `??` or `||` on a `simulation.*` read; no `Math.random`; no `human_responses`, `response_count`, `aggregate`, `catalog` or `respondent_feedback`; no "validation", "validated" or "pilot" for the rehearsal; no network or Supabase client creation at import time. Register the folder in `agents-source-scan.test.ts` if it keeps a folder list.
     - _Requirements: FR-SIM-02, FR-SIM-27, FR-SIM-28, FR-SIM-29_
 
-- [ ] 18. Simulation wiring
-  - [ ] 18.1 Stage adapter, registry, reporter input, stub variants
+- [x] 18. Simulation wiring
+  - [x] 18.1 Stage adapter, registry, reporter input, stub variants
     - Replace `src/pipeline/stages/simulation.ts` with the adapter (`persistOutput: true`, `modelKey: "persona_simulator"`, `isStub: false`, `inputSchema = structuralOutputSchema`, `outputSchema = simulationOutputSchema`, real dependencies created on the first `run` through `src/agents/simulation/real-deps.ts`). Change `reporter.ts` to take `simulationOutputSchema` and keep it a Stub_Stage. Add `stubSimulationVariant()` (and a skipped fixture) to `test-variants.ts`.
     - _Requirements: FR-SIM-01, FR-SIM-34_
-  - [ ] 18.2 Update pipeline tests and add adapter tests
+  - [x] 18.2 Update pipeline tests and add adapter tests
     - Move existing pipeline tests that ran the registry `simulation` stub onto `stubSimulationVariant`. Add `src/pipeline/stages/__tests__/simulation-stage.test.ts`: registry fields, schemas, import without side effects, `reporter` input schema equals `simulationOutputSchema`, `stage_results` model columns stay null for a run through the stage.
     - _Requirements: FR-SIM-01, FR-SIM-02, FR-SIM-19, FR-SIM-34_
-  - [ ] 18.3 Per-stage timeout
+  - [x] 18.3 Per-stage timeout
     - Read `stages.simulation_attempt_timeout_seconds` for this stage in the orchestrator by adding the `simulation` case to `timeoutKeyFor`, as task 8.3 did. Add one orchestrator test for the stage key.
     - _Requirements: FR-SIM-31_
 
-- [ ] 19. Chain test
-  - [ ] 19.1 `src/pipeline/__tests__/integration/structural-to-simulation.test.ts`
+- [x] 19. Chain test
+  - [x] 19.1 `src/pipeline/__tests__/integration/structural-to-simulation.test.ts`
     - All fakes, through the existing in-memory run harness (add no new harness). Scenario 1: `structural_screening` completes (fake embedding, fake R removes one item, selection picks the target), then `simulation` runs on its output with `enabled: true` and Fake_Model answers; the `sim_*` fakes hold one row per Persona and one rehearsal; the `reporter` stub receives a `simulationOutputSchema`-valid input. Scenario 2: `enabled: false`; the run reaches the `reporter` stub with `skipped: true` and no `sim_*` row. Scenario 3: the Coverage_Gate returns `loop_back` once, the stage returns to `item_writer` (scripted), and round 1 writes `ega#r1` without touching `ega#r0`. Scenario 4: a `/cfa` 500 ends in `cfa_error` and the run still completes.
     - _Requirements: FR-STRUCT-27, FR-STRUCT-28, FR-SIM-04, FR-SIM-21_
 
-- [ ] 20. Live script and documents (Stage B)
-  - [ ] 20.1 Live script
+- [x] 20. Live script and documents (Stage B)
+  - [x] 20.1 Live script
     - Create `src/agents/simulation/live/live-simulation.ts` and the `simulation:live` entry in `package.json`. It exits with one line before any config read when `--confirm-billable` is absent. With the flag it runs the core on a six-item TEST ONLY in-memory pool with ten Personas, the owner's `persona_simulator` model and the local R service, and prints the outcome, `converged`, loadings and planted against estimated correlations, labeled with `labels.simulation`. It writes no Supabase row. The agent runs it once without the flag and never with it. No test imports `live/`.
     - _Requirements: FR-SIM-36_
-  - [ ] 20.2 Documents
+  - [x] 20.2 Documents
     - Update `.kiro/steering/structure.md`, `.kiro/steering/psychometrics-screening.md` (transition note: rehearsal built, skip path, `cfa_error` recorded), `.kiro/steering/supabase-database.md` (SC-SIM1 columns and constraints), `app-config/README.md`, `src/agents/README.md` with only what this spec changed. Do not edit `core-rules.md`.
     - _Requirements: FR-SIM-37_
 
-- [ ] 21. Final checkpoint and owner handover
+- [x] 21. Final checkpoint and owner handover
   - Run `npm test`, `npm run typecheck` and, if an earlier task changed anything the integration tests cover, `npm run test:integration` against a stack the owner has running. Report: the files to commit; the keys still `null` with the decision ids (OD-SS-1, 2, 3, 6, 7; OD-SIM-1, 2, 3, 5, 6, 9); the confirmations still open (OD-SS-4, 5; OD-SIM-4, 7, 8); whether task 14.3 (migration applied and pgTAP run by the owner) is done; the differences found in task 2.1 and 2.2; and the commands the owner runs for a live check: `npm run r:health`, `npm run structural:live -- --confirm-billable`, `npm run simulation:live -- --confirm-billable`.
 
 ## Notes

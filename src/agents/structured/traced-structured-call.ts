@@ -39,7 +39,8 @@ export type StructuredCallKind =
   | "framework_revision"
   | "item_generation"
   | "item_revision"
-  | "language_trigger";
+  | "language_trigger"
+  | "persona_answers";
 
 const systemClock: Clock = {
   now: () => performance.now(),

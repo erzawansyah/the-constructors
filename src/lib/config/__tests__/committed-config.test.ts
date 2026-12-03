@@ -531,7 +531,9 @@ describe("committed item-pool keys (FR-ITEM-14.1-14.3, FR-LANG-7.3)", () => {
     const poolComments = lines
       .slice(start)
       .filter((l) => l.includes("#"))
-      .map((l) => l.slice(l.indexOf("#")));
+      .map((l) => l.slice(l.indexOf("#")))
+      // The simulation band-text comment belongs to structural-and-rehearsal and cites FR-SIM-33.
+      .filter((c) => !c.startsWith("# Simulation band texts"));
     expect(poolComments.length).toBeGreaterThan(0);
     for (const comment of poolComments) expect(comment).not.toMatch(/\d/);
     for (const leaf of [

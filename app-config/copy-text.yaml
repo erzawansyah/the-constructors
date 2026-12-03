@@ -236,11 +236,11 @@ literature:
 # Item pool coverage questions (item-pool). Every key stays null until the owner writes or approves the wording.
 pool:
   # Owner_Wording_Key. Placeholders: {dimension_name}, {active_count}, {minimum}.
-  coverage_question: "Only {active_count} usable items are left for \"{dimension_name}\", and the scale needs at least {minimum} to measure it. What should the committee do?"
+  coverage_question: 'Only {active_count} usable items are left for "{dimension_name}", and the scale needs at least {minimum} to measure it. What should the committee do?'
   # Owner_Wording_Key. Placeholder: {dimension_name}.
-  merge_question: "Which dimension should take over the items of \"{dimension_name}\"?"
+  merge_question: 'Which dimension should take over the items of "{dimension_name}"?'
   # Owner_Wording_Key. Placeholders: {dimension_name}, {active_count}, {minimum}, {choice}.
-  committee_rationale: "\"{dimension_name}\" kept {active_count} usable items, below the minimum of {minimum}. The committee chose: {choice}."
+  committee_rationale: '"{dimension_name}" kept {active_count} usable items, below the minimum of {minimum}. The committee chose: {choice}.'
   # Drafted_Chrome_Key. No placeholder.
   option_rewrite: "Write new items"
   # Drafted_Chrome_Key. No placeholder.
@@ -279,6 +279,12 @@ language_flags:
 content_panel:
   relevance_question: "How relevant is the item to the indicator it was written to measure, within the dimension described in the data block?"
   distinctiveness_question: "How well does the item in the data block match the definition of the target in the data block?"
+
+# Simulation band texts (structural-and-rehearsal FR-SIM-33). Owner-written. Describe a persona's position on the latent trait; they are not diagnostic.
+simulation:
+  band_low: "This describes this person less than it describes most people."
+  band_mid: "This describes this person about as much as it describes most people."
+  band_high: "This describes this person more than it describes most people."
 
 # Run page chrome (run-screen). Approved by the owner.
 run_page:

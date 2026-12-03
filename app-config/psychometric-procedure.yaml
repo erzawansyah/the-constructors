@@ -114,13 +114,18 @@ structural_screening:
 # Technical rehearsal (smoke test) — not validation.
 # Personas are sampled by code from these latent-trait parameters (PRD FR-SIM-2).
 simulation:
-  persona_multiplier: null # positive number
-  latent_trait_distribution: null
-  latent_trait_mean: null
-  latent_trait_sd: null # > 0
-  latent_factor_correlation: null # -1..1
-  sampling_seed: null # integer >= 0
-  uncertain_handling: null # allowed: disabled | missing (PRD FR-SIM-3)
+  persona_multiplier: 10 # positive number; personas = selected items x 10 (design example: 15 x 10 = 150)
+  latent_trait_distribution: normal # the only value this spec accepts
+  latent_trait_mean: 0
+  latent_trait_sd: 1 # > 0
+  latent_factor_correlation: 0.3 # -1..1; planted correlation, rehearsal parameter (as in the uji-jev test)
+  sampling_seed: 20261203 # integer >= 0
+  uncertain_handling: disabled # allowed: disabled | missing (PRD FR-SIM-3); OD-SIM-4
+  enabled: true # OD-SIM-1
+  persona_rounding: ceil # OD-SIM-2; same rule as pool_rounding
+  band_cut_low: -0.5 # OD-SIM-3; SD units from latent_trait_mean
+  band_cut_high: 0.5 # OD-SIM-3
+  rehearsal_pass_rule: converged # OD-SIM-5
 
 feedback_tiers: # PRD FR-RESP-3
   tier2_min: 100 # positive integer; owner decision

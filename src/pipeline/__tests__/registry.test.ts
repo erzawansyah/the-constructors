@@ -25,6 +25,7 @@ import {
   stubItemWriterVariant,
   stubLanguageReviewerVariant,
   stubLiteratureVariant,
+  stubSimulationVariant,
   stubStructuralScreeningVariant,
 } from "../stages/test-variants";
 
@@ -49,6 +50,7 @@ function stageForRun(name: StageName) {
   if (name === "language_reviewer") return stubLanguageReviewerVariant();
   if (name === "content_panel") return stubContentPanelVariant();
   if (name === "structural_screening") return stubStructuralScreeningVariant();
+  if (name === "simulation") return stubSimulationVariant();
   return STAGE_REGISTRY[name];
 }
 
@@ -145,7 +147,7 @@ describe("Stage_Registry", () => {
 });
 
 describe("Stub flags", () => {
-  it("marks only the interviewer, literature, item_writer, language_reviewer, content_panel and structural_screening as real stages", () => {
+  it("marks only the reporter as a stub; the other seven are real stages", () => {
     const real = [
       "interviewer",
       "literature",
@@ -153,6 +155,7 @@ describe("Stub flags", () => {
       "language_reviewer",
       "content_panel",
       "structural_screening",
+      "simulation",
     ];
     for (const name of STAGE_ORDER) {
       expect(STAGE_REGISTRY[name].isStub, name).toBe(!real.includes(name));
@@ -183,9 +186,8 @@ describe("Real item_writer and language_reviewer stages", () => {
       languageReviewOutputSchema,
     );
     expect(STAGE_REGISTRY.structural_screening.isStub).toBe(false);
-    for (const name of ["simulation", "reporter"] as const) {
-      expect(STAGE_REGISTRY[name].isStub, name).toBe(true);
-    }
+    expect(STAGE_REGISTRY.simulation.isStub).toBe(false);
+    expect(STAGE_REGISTRY.reporter.isStub).toBe(true);
   });
 });
 
@@ -212,7 +214,8 @@ describe("Stub_Stages", () => {
         name === "item_writer" ||
         name === "language_reviewer" ||
         name === "content_panel" ||
-        name === "structural_screening"
+        name === "structural_screening" ||
+        name === "simulation"
       ) {
         continue;
       }

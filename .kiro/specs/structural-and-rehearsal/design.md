@@ -87,7 +87,7 @@ Design decisions, each with the alternative it rejects:
 | `src/pipeline/orchestrator.ts` | changed | per-stage timeouts (follow the code that exists) |
 | `src/lib/config/schemas/procedure.ts`, `model.ts`, `runtime.ts`, `copy.ts` | changed | new keys |
 | `app-config/model-config.yaml`, `pipeline-runtime.yaml`, `copy-text.yaml`, `README.md` | changed | committed `null` keys and notes. `psychometric-procedure.yaml` is owner-only |
-| `supabase/migrations/20261204110000_sim_idempotency.sql` | new | SC-SIM1; fixed timestamp, after item-pool `20261204100000` and before report-and-review `20261204120000` |
+| `supabase/migrations/20261204130000_sim_idempotency.sql` | new | SC-SIM1; fixed timestamp, after item-pool `20261204100000` and after attach_run_scale `20261204120000` |
 | `supabase/tests/database/sim_idempotency.test.sql` | new | pgTAP |
 | `package.json` | changed | scripts `r:health`, `structural:live`, `simulation:live` |
 
@@ -461,7 +461,7 @@ Fit indices live in `sim_cfa_rehearsals.results.cfa`, not in the stage output; t
 The `sim_*` tables have no natural key (migration `20261130030942`), so a retried attempt could insert twice. The migration is additive and nullable so `sim_isolation.test.sql` (which inserts without the new columns) stays valid. No grant and no policy changes: `service_role` already has all privileges and `authenticated` reads own-run rows.
 
 ```sql
--- supabase/migrations/20261204110000_sim_idempotency.sql
+-- supabase/migrations/20261204130000_sim_idempotency.sql
 alter table public.sim_personas add column persona_index integer;
 alter table public.sim_personas
   add constraint sim_personas_run_index_unique unique (run_id, persona_index);
