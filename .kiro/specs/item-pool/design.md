@@ -608,7 +608,7 @@ decisions:
   max_concurrent: null # positive integer; decide() calls in flight in one Stage_Attempt
 ```
 
-Agent-written `copy-text.yaml` additions, all `null`: Owner_Wording_Keys `pool.coverage_question`, `pool.merge_question`, `pool.committee_rationale`, `pipeline_run.failed_pool_too_large`, `pipeline_run.failed_language_flag_invalid`; Drafted_Chrome_Keys `pool.option_rewrite`, `pool.option_merge`, `pool.option_drop`, and `language_flags.<name>` for each of the 22 YAML names. No Drafted_Chrome_Key text is invented by the agent: the draft texts are shown to the owner at the owner gate and written after approval.
+Agent-written `copy-text.yaml` additions, all `null`: Owner_Wording_Keys `pool.coverage_question`, `pool.merge_question`, `pool.committee_rationale`, `pipeline_run.failed_pool_too_large`, `pipeline_run.failed_language_flag_invalid`; Drafted_Chrome_Keys `pool.option_rewrite`, `pool.option_merge`, `pool.option_drop`, `pool.option_continue`, and `language_flags.<name>` for each of the 22 YAML names. No Drafted_Chrome_Key text is invented by the agent: the draft texts are shown to the owner at the owner gate and written after approval.
 
 `model-config.yaml`: `prompt_versions` gains `item_writer_examples`, `item_writer_revision`, `language_trigger` and the 20 `language_flag_*` entries, each `"0.1.0"` (a version string, not a psychometric value). `stages.item_writer.*` and `stages.language_reviewer.*` stay `null`.
 

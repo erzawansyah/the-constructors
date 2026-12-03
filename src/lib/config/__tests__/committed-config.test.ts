@@ -442,6 +442,7 @@ const ITEM_POOL_COPY_KEYS = [
   "pool.option_rewrite",
   "pool.option_merge",
   "pool.option_drop",
+  "pool.option_continue",
   "pipeline_run.failed_pool_too_large",
   "pipeline_run.failed_language_flag_invalid",
 ] as const;
@@ -535,7 +536,7 @@ describe("committed item-pool keys (FR-ITEM-14.1-14.3, FR-LANG-7.3)", () => {
     "model-config prompt_versions.%s is the approved version string",
     (stage) => {
       expect(valueAt(readRaw("model"), `prompt_versions.${stage}`)).toBe(
-        "0.1.0",
+        stage === "item_writer_examples" ? "0.2.0" : "0.1.0",
       );
     },
   );

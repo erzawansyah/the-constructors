@@ -82,7 +82,7 @@ Keys marked "starts null" or "starts unset" stop the run at the point they are r
 | `copy-text.yaml` | `pool.merge_question` | Non-empty text that contains `{dimension_name}`; starts null (owner wording) |
 | `copy-text.yaml` | `pool.committee_rationale` | Non-empty text that contains `{dimension_name}`, `{active_count}`, `{minimum}` and `{choice}`; starts null (owner wording) |
 | `copy-text.yaml` | `pipeline_run.failed_pool_too_large`, `pipeline_run.failed_language_flag_invalid` | Non-empty text; starts null (owner wording) |
-| `copy-text.yaml` | `pool.option_rewrite`, `pool.option_merge`, `pool.option_drop` | Non-empty text; starts null (drafted chrome; the owner approves the draft) |
+| `copy-text.yaml` | `pool.option_rewrite`, `pool.option_merge`, `pool.option_drop`, `pool.option_continue` | Non-empty text; starts null (drafted chrome; the owner approves the draft) |
 | `copy-text.yaml` | `language_flags.<name>` | Non-empty text, one key for each of the 22 names in `defect_flags` and `attribute_flags`; starts null (drafted chrome; the owner approves the draft) |
 | `model-config.yaml` | `prompt_versions.item_writer_examples`, `item_writer_revision`, `language_trigger`, `language_flag_<key>` | Version string; set to the first version for the new prompt stages (20 `language_flag_<key>` entries) |
 ## How the owner decides a value

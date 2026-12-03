@@ -488,6 +488,7 @@ const COPY_LEAVES = table([
   ["pool.option_rewrite", "openText"],
   ["pool.option_merge", "openText"],
   ["pool.option_drop", "openText"],
+  ["pool.option_continue", "openText"],
   ["language_flags.double_barreled", "openText"],
   ["language_flags.negation_multiple", "openText"],
   ["language_flags.ambiguous_reference", "openText"],

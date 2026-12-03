@@ -17,17 +17,17 @@ stages:
     max_tokens: 8192 # positive integer
     timeout_seconds: 180 # positive number
   item_writer:
-    vendor: null
-    model: null
-    temperature: null # number >= 0
-    max_tokens: null # positive integer
-    timeout_seconds: null # positive number
+    vendor: anthropic
+    model: claude-sonnet-5-5
+    temperature: 1 # number >= 0
+    max_tokens: 4096 # positive integer
+    timeout_seconds: 120 # positive number
   language_reviewer:
-    vendor: null
-    model: null
-    temperature: null # number >= 0
-    max_tokens: null # positive integer
-    timeout_seconds: null # positive number
+    vendor: anthropic
+    model: claude-haiku-5-5
+    temperature: 1 # number >= 0
+    max_tokens: 4096 # positive integer
+    timeout_seconds: 60 # positive number
   content_panel:
     # Judges must come from at least two distinct vendors (PRD FR-PANEL-3).
     # The panel size is the owner's choice; two entries is the minimum.
@@ -89,7 +89,7 @@ prompt_versions:
   literature_committee_decision: "0.2.0"
   literature_framework_revision: "0.1.0"
   item_writer: "0.1.0"
-  item_writer_examples: "0.1.0"
+  item_writer_examples: "0.2.0"
   item_writer_revision: "0.1.0"
   language_reviewer: "0.1.0"
   language_trigger: "0.1.0"

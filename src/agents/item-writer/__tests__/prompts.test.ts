@@ -35,7 +35,9 @@ const RULE_KEY_WORDS: readonly RegExp[] = [
 describe("Item_Writer prompt templates", () => {
   it.each(STAGES)("%s loads through the Prompt_Registry", (stage) => {
     const t = loadPrompt(stage);
-    expect(t.version).toBe("0.1.0");
+    expect(t.version).toBe(
+      stage === "item_writer_examples" ? "0.2.0" : "0.1.0",
+    );
     expect(t.placeholders).toEqual([]);
   });
 
@@ -57,12 +59,16 @@ describe("Item_Writer prompt templates", () => {
     expect(body).toMatch(/Return only the structure requested/);
   });
 
-  it("item_writer_examples holds no example items until the owner approves them", () => {
+  it("item_writer_examples holds exactly the five owner-approved example items (OD-IP-1)", () => {
     const body = loadPrompt("item_writer_examples").body;
     expect(body).toContain("Examples of an unrelated construct follow.");
-    expect(body.split("\n").filter((l) => /^\s*[-*]|^\s*\d/.test(l))).toEqual(
-      [],
-    );
+    expect(body.split("\n").filter((l) => /^\s*[-*]|^\s*\d/.test(l))).toEqual([
+      "- I wipe down the kitchen counters after I cook.",
+      "- I put clean dishes away soon after they are dry.",
+      "- I notice when the kitchen needs tidying.",
+      "- I clear the sink before I go to bed.",
+      "- I keep the items I use most within easy reach in the kitchen.",
+    ]);
   });
 
   it.each(STAGES)("%s has no numeric literal and no vendor name", (stage) => {

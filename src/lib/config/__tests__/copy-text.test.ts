@@ -360,6 +360,7 @@ describe("item-pool copy keys (FR-ITEM-14.2, FR-ITEM-14.4, FR-LANG-7.3)", () => 
     "option_rewrite",
     "option_merge",
     "option_drop",
+    "option_continue",
   ] as const;
 
   /** Committed copy text with the `coverage_question` line replaced (TEST ONLY wording). */
@@ -371,18 +372,51 @@ describe("item-pool copy keys (FR-ITEM-14.2, FR-ITEM-14.4, FR-LANG-7.3)", () => 
     return lines.join("\n");
   }
 
-  it.each(POOL_KEYS)("pool.%s is null in the committed file", (key) => {
+  const POOL_VALUES: Record<(typeof POOL_KEYS)[number], string> = {
+    coverage_question:
+      'Only {active_count} usable items are left for "{dimension_name}", and the scale needs at least {minimum} to measure it. What should the committee do?',
+    merge_question:
+      'Which dimension should take over the items of "{dimension_name}"?',
+    committee_rationale:
+      '"{dimension_name}" kept {active_count} usable items, below the minimum of {minimum}. The committee chose: {choice}.',
+    option_rewrite: "Write new items",
+    option_merge: "Merge into another dimension",
+    option_drop: "Drop this dimension",
+    option_continue: "Continue with the items left",
+  };
+
+  it.each(POOL_KEYS)("pool.%s holds the owner-approved text", (key) => {
     const pool = committedDoc().pool;
     expect(Object.hasOwn(pool, key)).toBe(true);
-    expect(pool[key]).toBeNull();
+    expect(pool[key]).toBe(POOL_VALUES[key]);
   });
 
-  it("every language_flags key is null in the committed file", () => {
+  it("every language_flags key holds the owner-approved label", () => {
     const flags = committedDoc().language_flags;
-    expect(Object.keys(flags).length).toBeGreaterThan(0);
-    for (const [key, value] of Object.entries(flags)) {
-      expect(value, key).toBeNull();
-    }
+    expect(flags).toEqual({
+      double_barreled: "Asks two things at once",
+      negation_multiple: "More than one negation",
+      negation_single: "Contains a negation",
+      ambiguous_reference: "Unclear reference",
+      jargon: "Technical jargon",
+      identity_bias: "May disadvantage a group",
+      format_mismatch: "Does not fit the answer scale",
+      direction: "Reverse-worded",
+      absolute_term: "Absolute word (always, never)",
+      endorsement_extreme: "Almost everyone would agree or disagree",
+      colloquial_or_dated: "Slang or dated wording",
+      wordy: "Too wordy",
+      reading_load: "Hard to read",
+      time_frame: "Outside the time frame",
+      negative_affect_term: "Negative emotion word",
+      evaluative_loading: "Loaded wording",
+      affect_without_object: "Feeling without a clear target",
+      hypothetical: "Hypothetical situation",
+      indicator_fit: "Does not fit its indicator",
+      surface_redundancy: "Near-duplicate wording in this dimension",
+      direction_mixed: "Mix of positive and reverse wording",
+      published_item_similarity: "Similar to a published item",
+    });
   });
 
   it("language_flags keys equal the union of defect_flags and attribute_flags in the committed procedure file", () => {

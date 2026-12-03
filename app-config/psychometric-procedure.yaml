@@ -5,13 +5,18 @@
 item_generation:
   # Owner decision. A reference length, not a quota (PRD FR-ITEM-4).
   target_items_per_dimension: 5
-  pool_multiplier: null # positive number
-  max_pool_size: null # positive integer
-  pool_rounding: null # ceil | floor | round
+  pool_multiplier: 3 # positive number
+  max_pool_size: 90 # positive integer
+  pool_rounding: ceil # ceil | floor | round
   response_format: # option labels are shown to respondents
-    min_option: null # number
-    max_option: null # number
-    options: null # list of { value: <number>, label: <text> }
+    min_option: 1 # number
+    max_option: 5 # number
+    options: # list of { value: <number>, label: <text> }
+      - { value: 1, label: "Strongly disagree" }
+      - { value: 2, label: "Disagree" }
+      - { value: 3, label: "Neither agree nor disagree" }
+      - { value: 4, label: "Agree" }
+      - { value: 5, label: "Strongly agree" }
 
 language_review: # PRD FR-LANG-2
   defect_flags: # remove or revise the item
@@ -38,7 +43,29 @@ language_review: # PRD FR-LANG-2
     - surface_redundancy # scale level
     - direction_mixed # scale level
     - published_item_similarity
-
+  active_flags: # owner decision; published_item_similarity stays out (unsupported, OD-IP-7)
+    - double_barreled
+    - negation_multiple
+    - negation_single
+    - ambiguous_reference
+    - jargon
+    - identity_bias
+    - format_mismatch
+    - direction
+    - absolute_term
+    - endorsement_extreme
+    - colloquial_or_dated
+    - wordy
+    - reading_load
+    - time_frame
+    - negative_affect_term
+    - evaluative_loading
+    - affect_without_object
+    - hypothetical
+    - indicator_fit
+    - surface_redundancy
+    - direction_mixed
+  uncertain_defect_rule: keep_flagged # keep_flagged | drop
 # LLM content screening (not content validity). An "Uncertain" rating is
 # recorded as "Uncertain" and is never coerced to another option (PRD FR-PANEL-4).
 content_panel:
@@ -85,8 +112,8 @@ feedback_tiers: # PRD FR-RESP-3
   tier3_min: 1000
 
 rewrite: # PRD FR-ITEM-9
-  max_rounds_business: null
-  max_rounds_scientist: null
+  max_rounds_business: 1
+  max_rounds_scientist: 2
 
 interview:
   max_iterations: 10 # positive integer; counts Interview_Questions only, not the clinical gate question (OD-2)

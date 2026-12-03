@@ -254,6 +254,7 @@ export const copySchema = z.strictObject({
     option_rewrite: openText(),
     option_merge: openText(),
     option_drop: openText(),
+    option_continue: openText(),
   }),
   language_flags: z.strictObject({
     double_barreled: openText(),

@@ -173,11 +173,20 @@ describe("pipeline_run copy keys", () => {
     );
   });
 
-  it.each(["failed_pool_too_large", "failed_language_flag_invalid"])(
-    "item-pool key %s is null in the committed file (FR-ITEM-14.3, FR-LANG-7.3)",
-    (key) => {
+  it.each([
+    [
+      "failed_pool_too_large",
+      "This framework would produce more items than one run can review, so the run stopped. Try again with fewer dimensions.",
+    ],
+    [
+      "failed_language_flag_invalid",
+      "The language review settings are not valid, so the run stopped before any item was judged. Nothing was lost; the app owner needs to fix the settings.",
+    ],
+  ])(
+    "item-pool key %s holds the owner's text (FR-ITEM-14.3, FR-LANG-7.3)",
+    (key, text) => {
       expect(Object.hasOwn(committed().pipeline_run, key)).toBe(true);
-      expect(committed().pipeline_run[key]).toBeNull();
+      expect(committed().pipeline_run[key]).toBe(text);
     },
   );
 

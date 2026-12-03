@@ -452,14 +452,14 @@ function committedWith(key: string, value: unknown): string {
 describe("item-pool runtime keys (FR-ITEM-10.7, FR-LANG-4.6)", () => {
   const temp = useTempDirs();
 
-  it("the committed file parses with the three new keys null", () => {
+  it("the committed file parses with the three owner values", () => {
     const parsed = parse(readCommittedConfigText("runtime")) as {
       stages: Record<string, unknown>;
       decisions: Record<string, unknown>;
     };
-    expect(parsed.stages.item_writer_attempt_timeout_seconds).toBeNull();
-    expect(parsed.stages.language_reviewer_attempt_timeout_seconds).toBeNull();
-    expect(parsed.decisions.max_concurrent).toBeNull();
+    expect(parsed.stages.item_writer_attempt_timeout_seconds).toBe(600);
+    expect(parsed.stages.language_reviewer_attempt_timeout_seconds).toBe(900);
+    expect(parsed.decisions.max_concurrent).toBe(8);
   });
 
   it.each(ITEM_POOL_KEYS)("get throws unset naming %s and the file", (key) => {

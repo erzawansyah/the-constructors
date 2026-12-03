@@ -229,7 +229,7 @@ Terms reused unchanged from earlier specs: Creator, Creator_Role, Pipeline_Run, 
 
 1. THE Procedure_Config schema SHALL gain `item_generation.pool_rounding` (`ceil`, `floor` or `round`) and `item_generation.response_format` (a strict object `min_option`, `max_option`, `options` list of `{ value, label }`), all accepting a Null_Value. THE agent SHALL NOT edit `app-config/psychometric-procedure.yaml`; the owner pastes the keys (task 3).
 2. THE Runtime_Config schema SHALL gain `stages.item_writer_attempt_timeout_seconds`, `stages.language_reviewer_attempt_timeout_seconds` and `decisions.max_concurrent`, all accepting a Null_Value, and the committed `pipeline-runtime.yaml` SHALL hold them as `null`.
-3. THE Copy_Config schema SHALL gain the Owner_Wording_Keys `pool.coverage_question` (placeholders `{dimension_name}`, `{active_count}`, `{minimum}`), `pool.merge_question` (`{dimension_name}`), `pool.committee_rationale` (`{dimension_name}`, `{active_count}`, `{minimum}`, `{choice}`), `pipeline_run.failed_pool_too_large` and `pipeline_run.failed_language_flag_invalid`, and the Drafted_Chrome_Keys `pool.option_rewrite`, `pool.option_merge` and `pool.option_drop`, all `null` in the committed file until the owner writes or approves them.
+3. THE Copy_Config schema SHALL gain the Owner_Wording_Keys `pool.coverage_question` (placeholders `{dimension_name}`, `{active_count}`, `{minimum}`), `pool.merge_question` (`{dimension_name}`), `pool.committee_rationale` (`{dimension_name}`, `{active_count}`, `{minimum}`, `{choice}`), `pipeline_run.failed_pool_too_large` and `pipeline_run.failed_language_flag_invalid`, and the Drafted_Chrome_Keys `pool.option_rewrite`, `pool.option_merge`, `pool.option_drop` and `pool.option_continue` (the label of the committee choice `continue`, so `{choice}` is never a raw code), all `null` in the committed file until the owner writes or approves them.
 4. THE Prompt_Stages SHALL gain `item_writer_examples`, `item_writer_revision`, `language_trigger` and one `language_flag_<decision key>` per Flag_Spec, each with a `prompt_versions` entry in `model-config.yaml`.
 5. THE tests SHALL use Fake_Models, `MemorySink`, an in-memory Item_Pool_Store and in-memory dropped-item and decision writers only, with fixtures labeled TEST ONLY and no network call.
 6. THE project SHALL provide `npm run items:live -- --confirm-billable`, an owner-only script that runs the Item_Writer_Stage in process on a TEST ONLY Literature_Report fixture with an in-memory store and prints the pool. IT SHALL refuse to run without the flag and SHALL write nothing to Supabase.
@@ -389,6 +389,16 @@ An owner decision is either a value only the owner can set (**gate**) or a behav
 | OD-IP-10 | Keep the trigger quote call (FR-LANG-3) | Design default, owner may cut | quote call per raised flag; no quote | Keep it, because the PRD says "SHALL quote". The cost is one extra call per raised flag, small next to the decision calls. Cutting it needs a PRD change. | Task 9.3 |
 | OD-IP-11 | After a merge, does the content panel rate an item against the original dimension or the merged (effective) dimension? (FR-ITEM-9.5, D-IP5; content-panel comparisonTargets) | **Gate** (owner decides; not decided here) | (a) original dimension of the indicator; (b) effective (merged) dimension | Recommended default: (a) original. Item ids and indicators do not change, the relevance prompt and the distinctiveness targets stay as the construct was written, and ratings stay comparable before and after the merge. Consequence of (a): the panel can rate an item against a dimension the Coverage_Gate no longer counts it in, so the report shows two dimension views. Consequence of (b): the merged dimension gets one coherent rating set and one report view, but relevance is judged against a dimension the indicator was not written for, so items may fail relevance and trigger evision_request entries or drops that undo the merge; every merged item's prompts and targets change after the decision. Until decided: content-panel uses the original dimension, the gate counts the effective one. | Content-panel task 1.1 and the report |
 
+Owner decisions recorded:
+
+| Id | Status |
+| --- | --- |
+| OD-IP-1 | Approved: the five kitchen-tidiness example items drafted in task 6.4, unchanged. Written into `item_writer_examples.md` (version 0.2.0). |
+| OD-IP-2 to OD-IP-7, OD-IP-9, OD-IP-10 | Design defaults accepted. |
+| OD-IP-8 | Approved as written: the 20 `language_flag_*.md` criterion texts, no change. |
+| OD-IP-11 | Option (a): the content panel rates an item against the original dimension of its indicator. |
+
+
 Null config keys the owner must set (gates), by file:
 
 | File | Key | Allowed values | Used by |
@@ -403,6 +413,6 @@ Null config keys the owner must set (gates), by file:
 | `model-config.yaml` | `stages.item_writer.*`, `stages.language_reviewer.*` | vendor, model, temperature, max_tokens, timeout_seconds | both stages |
 | `pipeline-runtime.yaml` | `stages.item_writer_attempt_timeout_seconds`, `stages.language_reviewer_attempt_timeout_seconds`, `decisions.max_concurrent` (new) | positive numbers or integers | both stages |
 | `copy-text.yaml` | `pool.coverage_question`, `pool.merge_question`, `pool.committee_rationale`, `pipeline_run.failed_pool_too_large`, `pipeline_run.failed_language_flag_invalid` | owner text with the listed placeholders | FR-ITEM-9, FR-ITEM-4 |
-| `copy-text.yaml` | `pool.option_rewrite`, `pool.option_merge`, `pool.option_drop`, `language_flags.<name>` | drafted by Kiro, approved by the owner | FR-ITEM-9, FR-LANG-7 |
+| `copy-text.yaml` | `pool.option_rewrite`, `pool.option_merge`, `pool.option_drop`, `pool.option_continue`, `language_flags.<name>` | drafted by Kiro, approved by the owner | FR-ITEM-9, FR-LANG-7 |
 
 Already set and not reopened: `item_generation.target_items_per_dimension` (5), `content_panel.min_items_per_dimension` (3), `language_review.defect_flags` and `attribute_flags` (the committed lists).

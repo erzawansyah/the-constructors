@@ -173,9 +173,9 @@ pipeline_run:
   partial_stub_notice: "The interview uses an AI model. The later steps are still placeholders that use no AI model."
   early_end_existing_scale: "You chose to use an existing scale for this construct, so the committee did not build a new one."
   # Owner_Wording_Key (item-pool). Stays null until the owner writes it. No placeholder.
-  failed_pool_too_large: null
+  failed_pool_too_large: "This framework would produce more items than one run can review, so the run stopped. Try again with fewer dimensions."
   # Owner_Wording_Key (item-pool). Stays null until the owner writes it. No placeholder.
-  failed_language_flag_invalid: null
+  failed_language_flag_invalid: "The language review settings are not valid, so the run stopped before any item was judged. Nothing was lost; the app owner needs to fix the settings."
 
 # Interviewer (interviewer-agent). Owner_Wording stays null until the owner writes it.
 interview:
@@ -201,42 +201,44 @@ literature:
 # Item pool coverage questions (item-pool). Every key stays null until the owner writes or approves the wording.
 pool:
   # Owner_Wording_Key. Placeholders: {dimension_name}, {active_count}, {minimum}.
-  coverage_question: null
+  coverage_question: "Only {active_count} usable items are left for \"{dimension_name}\", and the scale needs at least {minimum} to measure it. What should the committee do?"
   # Owner_Wording_Key. Placeholder: {dimension_name}.
-  merge_question: null
+  merge_question: "Which dimension should take over the items of \"{dimension_name}\"?"
   # Owner_Wording_Key. Placeholders: {dimension_name}, {active_count}, {minimum}, {choice}.
-  committee_rationale: null
+  committee_rationale: "\"{dimension_name}\" kept {active_count} usable items, below the minimum of {minimum}. The committee chose: {choice}."
   # Drafted_Chrome_Key. No placeholder.
-  option_rewrite: null
+  option_rewrite: "Write new items"
   # Drafted_Chrome_Key. No placeholder.
-  option_merge: null
+  option_merge: "Merge into another dimension"
   # Drafted_Chrome_Key. No placeholder.
-  option_drop: null
+  option_drop: "Drop this dimension"
+  # Drafted_Chrome_Key. No placeholder. Label of the committee choice `continue`.
+  option_continue: "Continue with the items left"
 
 # Language flag labels (item-pool). One Drafted_Chrome_Key per flag name in psychometric-procedure.yaml; all stay null until the owner approves the draft text. No placeholder.
 language_flags:
-  double_barreled: null
-  negation_multiple: null
-  ambiguous_reference: null
-  jargon: null
-  identity_bias: null
-  format_mismatch: null
-  negation_single: null
-  direction: null
-  absolute_term: null
-  endorsement_extreme: null
-  colloquial_or_dated: null
-  wordy: null
-  reading_load: null
-  time_frame: null
-  negative_affect_term: null
-  evaluative_loading: null
-  affect_without_object: null
-  hypothetical: null
-  indicator_fit: null
-  surface_redundancy: null
-  direction_mixed: null
-  published_item_similarity: null
+  double_barreled: "Asks two things at once"
+  negation_multiple: "More than one negation"
+  ambiguous_reference: "Unclear reference"
+  jargon: "Technical jargon"
+  identity_bias: "May disadvantage a group"
+  format_mismatch: "Does not fit the answer scale"
+  negation_single: "Contains a negation"
+  direction: "Reverse-worded"
+  absolute_term: "Absolute word (always, never)"
+  endorsement_extreme: "Almost everyone would agree or disagree"
+  colloquial_or_dated: "Slang or dated wording"
+  wordy: "Too wordy"
+  reading_load: "Hard to read"
+  time_frame: "Outside the time frame"
+  negative_affect_term: "Negative emotion word"
+  evaluative_loading: "Loaded wording"
+  affect_without_object: "Feeling without a clear target"
+  hypothetical: "Hypothetical situation"
+  indicator_fit: "Does not fit its indicator"
+  surface_redundancy: "Near-duplicate wording in this dimension"
+  direction_mixed: "Mix of positive and reverse wording"
+  published_item_similarity: "Similar to a published item"
 
 # Run page chrome (run-screen). Approved by the owner.
 run_page:
