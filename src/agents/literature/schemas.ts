@@ -113,23 +113,30 @@ export function briefMarkProblem(choice: TheoryMarks): string | null {
     : `brief_field is ${choice.brief_field}, so exactly one alternative must have follows_brief true; found ${following}.`;
 }
 
+/** The framework as the model writes it (research turn and Framework_Revision). */
+const frameworkOutputSchema = z.strictObject({
+  definition: statementSchema,
+  dimensions: z
+    .array(
+      z.strictObject({
+        name: z.string().min(1),
+        definition: statementSchema,
+        indicators: z
+          .array(z.strictObject({ description: statementSchema }))
+          .min(1),
+      }),
+    )
+    .min(1),
+});
+
+const orbitingOutputSchema = z.array(
+  z.strictObject({ name: z.string().min(1), definition: statementSchema }),
+);
+
 /** What the model writes. `.min(1)` and `.min(2)` are structural, not psychometric. */
 export const draftModelOutputSchema = z
   .strictObject({
-    framework: z.strictObject({
-      definition: statementSchema,
-      dimensions: z
-        .array(
-          z.strictObject({
-            name: z.string().min(1),
-            definition: statementSchema,
-            indicators: z
-              .array(z.strictObject({ description: statementSchema }))
-              .min(1),
-          }),
-        )
-        .min(1),
-    }),
+    framework: frameworkOutputSchema,
     existing_scales: z.array(
       z.strictObject({
         name: z.string().min(1),
@@ -138,9 +145,7 @@ export const draftModelOutputSchema = z
         note: z.string().min(1).optional(),
       }),
     ),
-    orbiting_constructs: z.array(
-      z.strictObject({ name: z.string().min(1), definition: statementSchema }),
-    ),
+    orbiting_constructs: orbitingOutputSchema,
     theory_choices: z.array(
       z.strictObject({
         point: z.string().min(1),
@@ -212,6 +217,28 @@ export const draftReportSchema = z.strictObject({
   ),
 });
 export type DraftReport = z.infer<typeof draftReportSchema>;
+
+/**
+ * What the Framework_Revision call writes: the framework and the orbiting
+ * constructs in the shape of the research turn. Grounding is added by the
+ * caller (`framework-revision.ts`), closed over the Research_Record.
+ */
+export const frameworkRevisionOutputSchema = z.strictObject({
+  framework: frameworkOutputSchema,
+  orbiting_constructs: orbitingOutputSchema,
+});
+export type FrameworkRevisionOutput = z.infer<
+  typeof frameworkRevisionOutputSchema
+>;
+
+/** The stored revision: the same parts with code-assigned ids (requirement 22.6). */
+export const storedFrameworkRevisionSchema = z.strictObject({
+  framework: draftReportSchema.shape.framework,
+  orbiting_constructs: draftReportSchema.shape.orbiting_constructs,
+});
+export type StoredFrameworkRevision = z.infer<
+  typeof storedFrameworkRevisionSchema
+>;
 
 /** Theory_Question for a Theory_Choice with `alternatives` alternatives. */
 export function theoryQuestionSchema(alternatives: number) {
@@ -290,6 +317,11 @@ export const researchEntrySchema = z.discriminatedUnion("kind", [
     theoryChoiceId: z.string().regex(/^tc[1-9][0-9]*$/),
     answer: answerSchema,
   }),
+  z.strictObject({
+    kind: z.literal("framework_revision"),
+    seq: seqSchema,
+    revision: storedFrameworkRevisionSchema,
+  }),
 ]);
 export type ResearchEntry = z.infer<typeof researchEntrySchema>;
 
@@ -308,6 +340,8 @@ export interface ResearchRecord {
   readonly draft: DraftReport | null;
   readonly scaleMatches: ReadonlyMap<string, "true" | "false" | "uncertain">;
   readonly keyChecks: ReadonlyMap<string, "true" | "false" | "uncertain">;
+  /** The stored Framework_Revision, or null when none was written. */
+  readonly frameworkRevision: StoredFrameworkRevision | null;
 }
 
 function describeEntry(entry: ResearchEntry): string {
@@ -320,6 +354,8 @@ function describeEntry(entry: ResearchEntry): string {
       return `scale_match entry seq ${entry.seq} (${entry.entryId})`;
     case "key_decision_check":
       return `key_decision_check entry seq ${entry.seq} (${entry.theoryChoiceId})`;
+    case "framework_revision":
+      return `framework_revision entry seq ${entry.seq}`;
   }
 }
 
@@ -335,6 +371,7 @@ export function buildResearchRecord(
   const scaleMatches = new Map<string, "true" | "false" | "uncertain">();
   const keyChecks = new Map<string, "true" | "false" | "uncertain">();
   let draft: DraftReport | null = null;
+  let frameworkRevision: StoredFrameworkRevision | null = null;
   for (const entry of entries) {
     switch (entry.kind) {
       case "tool_call": {
@@ -378,9 +415,26 @@ export function buildResearchRecord(
       case "key_decision_check":
         keyChecks.set(entry.theoryChoiceId, entry.answer);
         break;
+      case "framework_revision": {
+        if (frameworkRevision !== null) {
+          throw new Error(
+            `Second framework_revision in ${describeEntry(entry)}`,
+          );
+        }
+        frameworkRevision = entry.revision;
+        break;
+      }
     }
   }
-  return { entries, works, toolCalls, draft, scaleMatches, keyChecks };
+  return {
+    entries,
+    works,
+    toolCalls,
+    draft,
+    scaleMatches,
+    keyChecks,
+    frameworkRevision,
+  };
 }
 
 /** JSON-safe payload, validated by the entry schema before it is written. */
@@ -442,6 +496,8 @@ const citedWorkSchema = z.strictObject({
 export const literatureReportSchema = z.strictObject({
   brief: interviewBriefSchema,
   framework: z.strictObject({
+    // Present (true) only when the Framework_Revision ran (Requirement 22.8).
+    revisedAfterTheory: z.literal(true).optional(),
     definition: reportStatementSchema,
     dimensions: z
       .array(

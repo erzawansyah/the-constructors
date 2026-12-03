@@ -30,6 +30,7 @@ export const LITERATURE_PROMPT_STAGES = Object.freeze({
   keyDecision: "literature_key_decision",
   theoryQuestion: "literature_theory_question",
   committeeDecision: "literature_committee_decision",
+  frameworkRevision: "literature_framework_revision",
 } as const satisfies Record<string, PromptStage>);
 
 /** Fragment_Template (tool description) per research tool. Parent: `literature`. */

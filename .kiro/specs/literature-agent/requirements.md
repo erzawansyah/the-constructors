@@ -392,9 +392,23 @@ Terms reused unchanged from earlier specs: Creator, Creator_Role, Request_Text, 
 4. THE Catalog_Writer SHALL receive `name` and `constructName` from the entry fields only; `note` SHALL NOT enter the catalog.
 5. THE Scale_Match_Decision input MAY show the `note`; it SHALL NOT be written to the catalog.
 
-### Constraints of Requirements 17 to 21
+### Requirement 22: The framework follows the theory resolutions (live-run fix H)
+**User Story:** As a Creator, I want the framework in the report to match what I decided in the Theory_Questions, so that the item writer builds the scale I chose and not the one in the brief I changed.
+**Evidence:** Live Business run 37489225-b7ec-4906-9c4a-d20a60305135. The Creator answered `tc2` (`brief_field` `intended_dimensions`) with the alternative "several facets", which changes the brief's "one dimension". The report still held one dimension, `d1`, named "Anticipatory dread about the coming work week (single dimension, as the brief specifies)", and its definition said the indicators are content domains, not subscales. The framework is written in the research turn, before any Theory_Question, and nothing revised it afterwards. The item writer reads `framework.dimensions` and their indicators, so it would have built one dimension against the Creator's answer.
+#### Acceptance Criteria
+1. AFTER every Theory_Choice of the run is resolved and BEFORE the Literature_Report is written, THE Literature_Stage SHALL run one Framework_Revision call WHEN at least one resolution picked an alternative other than the one marked `follows_brief`, or resolved a choice that has no `brief_field`. Otherwise it SHALL skip the call and make no model call. A choice of a draft stored before the marks existed has no `brief_field` and therefore counts as a choice without one.
+2. THE Framework_Revision call SHALL receive as data blocks: the draft framework (definition, dimensions, indicators) and the orbiting constructs; every Theory_Choice with its resolution (who decided, the chosen alternative text and its Work_Keys, and for a choice with a `brief_field` whether the resolution kept or changed the brief); the Interview_Brief; and the Works of the Research_Record that it may cite, with the ids of the searches that returned no Works.
+3. THE call SHALL return a revised framework and revised orbiting constructs in the schema of the research turn for those parts. IT MAY restructure dimensions and indicators and reword definitions so that they follow the resolutions. IT SHALL keep every statement that no resolution touches.
+4. THE revised framework SHALL stay as strictly grounded as the research turn: every statement cites only Work_Keys of the Research_Record, with the same citation minimum (Requirement 4.5), the same model-knowledge rules and the same Grounding_Check. THE call SHALL have no tools and SHALL make no search.
+5. A revision that fails the Grounding_Check or the schema SHALL take the existing structured-output retry path. IF it still fails, THEN THE Literature_Stage SHALL fail through the existing failure path of a structured call. It SHALL NOT write the unrevised framework in its place.
+6. THE Literature_Stage SHALL store the revised framework in the Research_Store. A retry that finds a stored revision SHALL use it and SHALL make no second Framework_Revision call. THE revised framework SHALL receive code-assigned ids (`d1`, `d1.i1`, ...) as the research turn's draft does, and its citations SHALL name canonical Work_Keys (Requirement 18).
+7. THE Framework_Revision call SHALL write one Trace_Record per call with its own Prompt_Stage `literature_framework_revision`, its own template file at version `0.1.0` and its own entry in `prompt_versions`. IT SHALL reuse `stages.literature` of `model-config.yaml` and `literature.min_citations_per_decision`, `literature.*` and `structured_output_attempts` as they are.
+8. THE Literature_Report SHALL keep its schema. WHEN the revision ran, `framework.revisedAfterTheory` SHALL be `true`; otherwise the field SHALL be absent. `resolution.by` SHALL stay exactly `creator` or `committee`.
+9. FOR ALL lists of Theory_Choices with any marks and any resolutions, the Framework_Revision runs exactly when a resolution differs from the brief-following alternative or a resolved choice has no `brief_field` (property).
+
+### Constraints of Requirements 17 to 22
 - `resolution.by` stays exactly `creator` or `committee`; the item-pool and report-and-review specs read it.
-- New report fields are optional only. The list is in design.md "Live-run fixes".
+- New report fields are optional only. The list is in design.md "Live-run fixes" and "Framework revision after theory".
 - No value of `app-config/psychometric-procedure.yaml` changes and no new owner key is needed.
 - Tests use fakes only; property tests use fast-check with `numRuns >= 100` and a fixed `TEST ONLY` seed.
 

@@ -26,6 +26,7 @@ export const PROMPT_STAGES = Object.freeze([
   "literature_guidance_scientist",
   "literature_guidance_business",
   "literature_committee_decision",
+  "literature_framework_revision",
   "item_writer",
   "language_reviewer",
   "content_panel_relevance",

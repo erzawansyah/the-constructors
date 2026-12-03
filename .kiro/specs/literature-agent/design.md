@@ -1440,3 +1440,67 @@ Every field is optional, so a consumer written before the fix still parses a new
 ### Tests of the fix
 
 Property tests live in `__tests__/live-fixes.property.test.ts` (fast-check, `numRuns >= 100`, seed `20260101` labeled `TEST ONLY`, fakes only). Unit tests live in `__tests__/live-fixes.test.ts`: the mark validation, the question order at the core level, the code resolution with a committee model that would pick the other alternative, the committee input (brief block, Creator answers, labels), the Crossref reuse of a Work_Key, and the Business `es1` and `es3` examples for the name and `note` split through the core, the report and the catalog row.
+
+## Framework revision after theory (Requirement 22)
+
+The research turn writes the framework before any Theory_Question exists. A Creator answer (or a committee decision) can change what the framework should say, and nothing revised it. Live run 37489225-b7ec-4906-9c4a-d20a60305135: the Creator chose "several facets" for `tc2` (`intended_dimensions`), and the report kept one dimension. This section adds one more model call between step 9 (theory) and step 10 (report) of "Attempt rules". It changes no earlier decision.
+
+### Design decisions
+
+| Id | Decision | Why |
+| --- | --- | --- |
+| FR1 | The call runs only when `needsFrameworkRevision` is true: some resolution has an alternative index different from the `follows_brief` alternative, or some resolved choice has no `brief_field` (`null`, or absent in a draft stored before the marks). Otherwise the stage makes no model call. | A resolution that keeps the brief cannot make the framework wrong. A choice with no brief field is not anchored to the brief, so any answer may change the framework. |
+| FR2 | One call, one structured output, no tools: `runTracedStructuredCall` with `callKind: "framework_revision"` and the prompt stage `literature_framework_revision`. The model is the one built for the attempt (`stages.literature`). | Reuses the existing retry path (`structured_output_attempts`) and the existing Trace_Record rules. No new config key. |
+| FR3 | The output schema is `frameworkRevisionOutputSchema`: `{ framework, orbiting_constructs }`, built from the same Zod parts as `draftModelOutputSchema`. A `superRefine` runs `checkGrounding` on the revision as a draft with no scales and no theory choices, with `literature.min_citations_per_decision`. | Grounding is as strict as in the research turn, and a failure is a schema failure that takes the existing retry path. |
+| FR4 | There is no fallback. When the call fails after its attempts, the `StructuredCallError` propagates and the stage fails as any other structured call does. The unrevised framework is never written in its place. | A silent fallback would reintroduce the defect. |
+| FR5 | The revision is stored as a new Research_Record entry `framework_revision` (subject `framework`, one per run). A retry loads it and skips the call. The stored payload has code-assigned ids and canonical Work_Keys. | Requirement 22.6. The unique index on `(run_id, kind, subject)` already makes it one per run; only the `kind` check of the table needs the new value (migration). |
+| FR6 | The report builder receives the effective draft (revised framework and orbiting constructs, the draft's scales and theory choices) and a flag. `framework.revisedAfterTheory: true` is set only when the revision ran. | Optional field: older consumers still parse. |
+| FR7 | The call sees, as data: `framework_draft`, `theory_resolutions`, `interview_brief` and `available_works`. `available_works` lists each canonical Work of the record (key, title, authors, year, DOI, container, abstract) and `empty_searches` lists the ids of search calls that returned no Works. | The model must know which Work_Keys exist to cite them, and which searches may back a model-knowledge statement. Nothing else enters the prompt. |
+
+### Resolution view of one choice (`theory_resolutions[]`)
+
+| Field | Content |
+| --- | --- |
+| `choice_id`, `point`, `brief_field` | from the draft choice (`brief_field` is `null` when absent) |
+| `decided_by` | `creator` or `committee` (same as `resolution.by`) |
+| `followed_brief_by_code` | `true` when code resolved an unasked brief-settled choice |
+| `chosen` | text, `model_knowledge` and Work_Keys of the chosen alternative |
+| `brief_alternative_text` | text of the alternative that follows the brief, or `null` |
+| `brief_outcome` | `kept` or `changed` for a choice with a `brief_field`; `null` otherwise |
+
+### Components changed
+
+| File | Change |
+| --- | --- |
+| `framework-revision.ts` (new) | `needsFrameworkRevision`, `buildResolutionViews`, `frameworkRevisionOutputSchema`, `storedFrameworkRevisionSchema`, `assignFrameworkIds`, `runFrameworkRevision` |
+| `schemas.ts` | stored entry kind `framework_revision`; `ResearchRecord.frameworkRevision`; optional report field `framework.revisedAfterTheory` |
+| `research-store.ts` | `saveFrameworkRevision`; subject `framework`; memory and Supabase stores |
+| `grounding.ts` | `emptySearchCallIds` (the searches that may back a model-knowledge statement) |
+| `prompts.ts` | stage `frameworkRevision: "literature_framework_revision"`, loaded with the other stages before the first model call |
+| `data-block.ts` | tags `framework_draft`, `theory_resolutions`, `available_works` |
+| `literature.ts` | step 9b between theory and report |
+| `report.ts` | `revisedFramework` input, `framework.revisedAfterTheory` |
+| `structured/traced-structured-call.ts` | call kind `framework_revision` |
+| `src/lib/config/prompt-stages.ts`, `schemas/model.ts`, `app-config/model-config.yaml` | the new Prompt_Stage and its `prompt_versions` entry `0.1.0` |
+| `supabase/migrations/20261204090000_literature_framework_revision_kind.sql` | adds `framework_revision` to the `kind` check |
+| `src/agents/prompts/literature_framework_revision.md` (new) | prompt, version `0.1.0` |
+
+### New optional Literature_Report field
+
+| Field | Type | Present when |
+| --- | --- | --- |
+| `framework.revisedAfterTheory` | `true` | the Framework_Revision call ran and its revised framework is the one in the report |
+
+### Correctness properties
+
+### Property 25: The revision runs exactly when a resolution leaves the brief
+*For any* list of Theory_Choices with any brief marks and any resolutions, `needsFrameworkRevision` is true if and only if some resolved alternative differs from the `follows_brief` alternative or some choice has no `brief_field`.
+**Validates: Requirements 22.1, 22.9**
+
+### Property 26: A revision is accepted only when grounded
+*For any* revision whose statements cite a Work_Key outside the Research_Record, the revision schema rejects it with the Grounding_Check issue; *for any* revision that cites only recorded Work_Keys with the minimum distinct publications, it accepts it.
+**Validates: Requirement 22.4**
+
+### Tests
+
+`__tests__/framework-revision.property.test.ts` holds Properties 25 and 26 (fast-check, `numRuns` 100, seed `20260101` labeled `TEST ONLY`). `__tests__/framework-revision.test.ts` holds the unit tests of the pure parts and the store entry. `__tests__/literature.test.ts` holds the core tests with fakes: no call when every resolution follows the brief; one call when the Creator changed a brief-settled point and the report uses the revised framework; an unknown Work_Key fails grounding and the stage fails without a framework; a retry after a stored revision makes no second call; the Trace_Record carries the new prompt stage and version. The routing fake of `literature.test.ts` answers a revision request with the draft framework unchanged unless a test scripts another answer.

@@ -429,6 +429,25 @@ The order:
     - `__tests__/literature.test.ts`: the core with fakes: departing choice asked first (Scientist and Business), an unasked brief-settled choice resolved by code while the committee model would pick the other option, retry stability, committee input and label mapping, DOI merge in the draft and the report, Crossref key reuse, the Business `es1` and `es3` name and note split into report and catalog rows, prompt versions.
     - Existing tests changed because their contract changed: the fixtures that build a `DraftModelOutput` gain `brief_field` and `follows_brief`; the committee fake answers `option` instead of `alternative_index`; Property 8 (`tool-set.property.test.ts`) accepts a Work stored under an earlier call when a Crossref lookup reused its key.
     - _Requirements: 17.10, 18.6, 19.6, 20.3_
+- [x] 21. Framework revision after theory (Requirement 22; design "Framework revision after theory")
+  - Added after the live Business run 37489225. Guardrails above still apply, with these exceptions: this group edits `requirements.md` and `design.md` at the owner's request, changes `app-config/model-config.yaml` (`prompt_versions` only) and adds one migration. It changes no value of `app-config/psychometric-procedure.yaml` and needs no new owner key. Tests run only the literature test files and `npm run typecheck`; no git command and no live script.
+  - [x] 21.1 Update the spec documents
+    - `requirements.md`: Requirement 22. `design.md`: section "Framework revision after theory". This file: this group.
+    - _Requirements: 22.1 to 22.9_
+  - [x] 21.2 Prompt stage, template and version (Requirement 22.7)
+    - New `src/agents/prompts/literature_framework_revision.md` at version `0.1.0`. `prompt-stages.ts`, `schemas/model.ts`, `app-config/model-config.yaml` (`prompt_versions`): the new stage. `literature/prompts.ts`: `LITERATURE_PROMPT_STAGES.frameworkRevision`. `traced-structured-call.ts`: call kind `framework_revision`. Test fixtures that list every `prompt_versions` key gain the new key.
+    - _Requirements: 22.7_
+  - [x] 21.3 Schemas, store and migration (Requirement 22.6, 22.8)
+    - `schemas.ts`: entry kind `framework_revision`, `ResearchRecord.frameworkRevision`, optional `framework.revisedAfterTheory`. `research-store.ts`: `saveFrameworkRevision` in the memory and Supabase stores. New migration that adds the kind to the check constraint.
+    - _Requirements: 22.6, 22.8_
+  - [x] 21.4 Revision logic (Requirements 22.1 to 22.5)
+    - New `framework-revision.ts`; `grounding.ts` `emptySearchCallIds`; `data-block.ts` tags; `literature.ts` step 9b; `report.ts` flag.
+    - _Requirements: 22.1 to 22.5, 22.8_
+  - [x] 21.5 Tests
+    - `__tests__/framework-revision.property.test.ts`: Properties 25 and 26 (`numRuns` 100, seed `20260101` labeled `TEST ONLY`).
+    - `__tests__/framework-revision.test.ts` and `__tests__/literature.test.ts`: the cases of design "Framework revision after theory, Tests". Existing core tests change only in the routing fake, which answers a revision request with the draft framework, and in the trace helper, which knows the new call.
+    - _Requirements: 22.1 to 22.9_
+
 ## Notes
 
 - All test sub-tasks are required, as in the earlier specs in this repo; no task is optional. This includes the twenty fast-check properties of design.md, the pgTAP files of tasks 5.1 and 5.2, and the test changes that keep existing tests correct after a production change (2.2, 9.1, 15.2, 15.4, 15.6).
@@ -479,7 +498,11 @@ The order:
     { "id": 29, "tasks": ["20.2"] },
     { "id": 30, "tasks": ["20.3", "20.5", "20.6"] },
     { "id": 31, "tasks": ["20.4"] },
-    { "id": 32, "tasks": ["20.7"] }
+    { "id": 32, "tasks": ["20.7"] },
+    { "id": 33, "tasks": ["21.1"] },
+    { "id": 34, "tasks": ["21.2", "21.3"] },
+    { "id": 35, "tasks": ["21.4"] },
+    { "id": 36, "tasks": ["21.5"] }
   ]
 }
 ```

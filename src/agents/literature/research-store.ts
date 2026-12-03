@@ -16,6 +16,7 @@ import {
   type DraftReport,
   type ResearchEntry,
   type ResearchRecord,
+  type StoredFrameworkRevision,
 } from "./schemas";
 
 export type ToolCallEntry = Extract<ResearchEntry, { kind: "tool_call" }>;
@@ -51,7 +52,17 @@ export interface ResearchStore {
     entry: KeyCheckEntry,
     seq: number,
   ): Promise<void>;
+  /** One revision per run; a repeated save of the stored one is a no-op. */
+  saveFrameworkRevision(
+    runId: string,
+    stageResultId: string | null,
+    revision: StoredFrameworkRevision,
+    seq: number,
+  ): Promise<void>;
 }
+
+/** `subject` of the one framework_revision row of a run. */
+const FRAMEWORK_SUBJECT = "framework";
 
 const TABLE = "public.literature_research_entries";
 const UNIQUE_VIOLATION = "23505";
@@ -67,6 +78,8 @@ function subjectOf(entry: ResearchEntry): string | null {
       return entry.entryId;
     case "key_decision_check":
       return entry.theoryChoiceId;
+    case "framework_revision":
+      return FRAMEWORK_SUBJECT;
   }
 }
 
@@ -127,6 +140,15 @@ export class MemoryResearchStore implements ResearchStore {
     seq: number,
   ): Promise<void> {
     this.insert(runId, withSeq(entry, seq));
+  }
+
+  async saveFrameworkRevision(
+    runId: string,
+    _stageResultId: string | null,
+    revision: StoredFrameworkRevision,
+    seq: number,
+  ): Promise<void> {
+    this.insert(runId, { kind: "framework_revision", seq, revision });
   }
 
   /** Same constraints as the table: validated payload, unique seq and subject. */
@@ -207,6 +229,19 @@ export class SupabaseResearchStore implements ResearchStore {
     seq: number,
   ): Promise<void> {
     return this.insert(runId, stageResultId, withSeq(entry, seq));
+  }
+
+  saveFrameworkRevision(
+    runId: string,
+    stageResultId: string | null,
+    revision: StoredFrameworkRevision,
+    seq: number,
+  ): Promise<void> {
+    return this.insert(runId, stageResultId, {
+      kind: "framework_revision",
+      seq,
+      revision,
+    });
   }
 
   private async readEntries(runId: string): Promise<ResearchEntry[]> {

@@ -26,6 +26,11 @@ export interface BuildReportInput {
   readonly catalogScaleIds: ReadonlyMap<string, string>;
   /** Theory_Choice id -> how it was resolved. Every choice needs one. */
   readonly resolutions: ReadonlyMap<string, TheoryResolution>;
+  /**
+   * True when `draft.framework` is the framework revised after the theory
+   * choices (Requirement 22.8). The report then marks it `revisedAfterTheory`.
+   */
+  readonly revisedFramework?: boolean;
 }
 
 function toReportStatement(s: Statement): ReportStatement {
@@ -39,6 +44,7 @@ function toReportStatement(s: Statement): ReportStatement {
 
 export function buildReport(input: BuildReportInput): LiteratureReport {
   const { brief, record, draft, gate, catalogScaleIds, resolutions } = input;
+  const revisedFramework = input.revisedFramework === true;
 
   const cited = new Set<string>();
   const collect = (s: Statement): void => {
@@ -72,6 +78,7 @@ export function buildReport(input: BuildReportInput): LiteratureReport {
   const report: LiteratureReport = {
     brief,
     framework: {
+      ...(revisedFramework ? { revisedAfterTheory: true as const } : {}),
       definition: toReportStatement(draft.framework.definition),
       dimensions: draft.framework.dimensions.map((d) => ({
         id: d.id,

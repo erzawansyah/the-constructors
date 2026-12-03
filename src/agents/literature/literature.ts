@@ -31,6 +31,10 @@ import {
 } from "./brief-settled";
 import { renderDataBlock } from "./data-block";
 import type { DecisionWriter } from "./decision-writer";
+import {
+  needsFrameworkRevision,
+  runFrameworkRevision,
+} from "./framework-revision";
 import { buildExistingScaleGate, readGateCopy, type GateMatch } from "./gate";
 import {
   deriveQuestionState,
@@ -786,10 +790,58 @@ export function createLiteratureCore(deps: LiteratureDeps): {
         });
       }
     }
+    // 9b. Framework_Revision (Requirement 22): only when a resolution left the
+    // brief or settled a choice with no brief field. A stored revision is
+    // reused, so a retry makes no second call. A failed revision ends the
+    // attempt; the unrevised framework is never written in its place.
+    let reportDraft: DraftReport = draft;
+    let revised = false;
+    if (needsFrameworkRevision(draft.theory_choices, resolutions)) {
+      if (record.frameworkRevision === null) {
+        const revision = await runFrameworkRevision({
+          built,
+          prompt: renderPlainPrompt(
+            LITERATURE_PROMPT_STAGES.frameworkRevision,
+            promptDeps,
+          ),
+          brief,
+          draft,
+          choices: draft.theory_choices,
+          resolutions,
+          record,
+          canonical,
+          citationMinimum,
+          context,
+          sink: deps.sink,
+          ...(config === undefined ? {} : { config }),
+        });
+        await deps.research.saveFrameworkRevision(
+          runId,
+          input.stageResultId,
+          revision,
+          seq.next(),
+        );
+        await reload();
+      }
+      const stored = record.frameworkRevision;
+      if (stored === null) {
+        throw new Error(
+          `Research_Record of run ${runId} holds no framework revision after it was saved.`,
+        );
+      }
+      reportDraft = {
+        ...draft,
+        framework: stored.framework,
+        orbiting_constructs: stored.orbiting_constructs,
+      };
+      revised = true;
+    }
+
     const report = buildReport({
       brief,
       record,
-      draft,
+      draft: reportDraft,
+      revisedFramework: revised,
       gate: gateReport,
       catalogScaleIds: catalogIds,
       resolutions,

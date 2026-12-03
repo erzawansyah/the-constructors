@@ -103,6 +103,7 @@ const promptVersionsShape = {
   literature_guidance_scientist: nonEmptyString(),
   literature_guidance_business: nonEmptyString(),
   literature_committee_decision: nonEmptyString(),
+  literature_framework_revision: nonEmptyString(),
   item_writer: nonEmptyString(),
   language_reviewer: nonEmptyString(),
   content_panel_relevance: nonEmptyString(),

@@ -164,6 +164,7 @@ class SlowStore implements ResearchStore {
   saveDraft = this.inner.saveDraft.bind(this.inner);
   saveScaleMatch = this.inner.saveScaleMatch.bind(this.inner);
   saveKeyDecisionCheck = this.inner.saveKeyDecisionCheck.bind(this.inner);
+  saveFrameworkRevision = this.inner.saveFrameworkRevision.bind(this.inner);
 }
 
 interface ResultView {

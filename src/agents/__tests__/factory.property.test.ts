@@ -129,6 +129,7 @@ function modelConfig(
       literature_guidance_scientist: "0.1.0",
       literature_guidance_business: "0.1.0",
       literature_committee_decision: "0.1.0",
+      literature_framework_revision: "0.1.0",
       item_writer: "0.1.0",
       language_reviewer: "0.1.0",
       content_panel_relevance: "0.1.0",

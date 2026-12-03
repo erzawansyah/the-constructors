@@ -260,3 +260,21 @@ export function reportIssues(
     ctx.addIssue({ code: "custom", message, path: toZodPath(path) });
   }
 }
+
+/**
+ * Ids of the search calls that ended `ok` and returned no Works: the calls a
+ * Model_Knowledge_Statement may name in `empty_search_basis`.
+ */
+export function emptySearchCallIds(record: ResearchRecordView): string[] {
+  const ids: string[] = [];
+  for (const [id, call] of record.toolCalls) {
+    if (
+      SEARCH_TOOL_SET.has(call.tool) &&
+      call.outcome === "ok" &&
+      !returnedWorks(record, id)
+    ) {
+      ids.push(id);
+    }
+  }
+  return ids;
+}

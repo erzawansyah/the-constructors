@@ -295,7 +295,7 @@ const DRAFT: DraftModelOutput = {
 
 /** The data-block spans, as the renderer writes them: the body holds no `<` or `>`. */
 const BLOCK_SPAN =
-  /<(interview_brief|tool_result|theory_choice|scale_entry)>\n[^<>]*\n<\/\1>/g;
+  /<(interview_brief|tool_result|theory_choice|scale_entry|framework_draft|theory_resolutions|available_works)>\n[^<>]*\n<\/\1>/g;
 
 /** Unique, searchable marker inside hostile text. */
 const markerArb = (
@@ -526,7 +526,14 @@ describe("Property 20: untrusted text in an attempt of the core", () => {
           ];
 
           // Attempt 2: the Creator answer (carrying the marker) resumes the run.
-          const second = new CapturingModel([]);
+          // The only model call of attempt 2 is the Framework_Revision (a choice
+          // without a brief field was resolved); it keeps the framework.
+          const second = new CapturingModel([
+            step.tool(
+              { framework: DRAFT.framework, orbiting_constructs: [] },
+              { toolName: STRUCTURED_TOOL },
+            ),
+          ]);
           const done = await coreFor(second).runAttempt({
             runId,
             creatorRole: "scientist",

@@ -259,7 +259,12 @@ function respond(url: URL): Response {
 
 // --------------------------------------------------------------- routing
 
-type RequestKind = "research" | "decision" | "theory" | "committee";
+type RequestKind =
+  | "research"
+  | "decision"
+  | "theory"
+  | "committee"
+  | "revision";
 
 /**
  * Fake_Model that routes a request by the tools it offers: the research tools
@@ -271,6 +276,9 @@ class Router extends FakeModel {
   readonly requests: { kind: RequestKind; key: string | null }[] = [];
   /** The messages of every Committee_Decision request, as JSON text. */
   readonly committeeInputs: string[] = [];
+  /** The messages of every Framework_Revision request, as JSON text. */
+  readonly revisionInputs: string[] = [];
+  private readonly revision: FakeModel;
   private readonly research: FakeModel;
   private readonly theory: FakeModel;
   private readonly committee: FakeModel;
@@ -280,8 +288,10 @@ class Router extends FakeModel {
     theory: readonly FakeStep[],
     committee: readonly FakeStep[],
     private readonly answers: Readonly<Record<string, string>>,
+    revision: readonly FakeStep[],
   ) {
     super([]);
+    this.revision = new FakeModel(revision, { repeatLast: true });
     this.research = new FakeModel(research, { repeatLast: true });
     this.theory = new FakeModel(theory, { repeatLast: true });
     this.committee = new FakeModel(committee, { repeatLast: true });
@@ -301,6 +311,12 @@ class Router extends FakeModel {
       | { properties?: Record<string, unknown> }
       | undefined;
     const props = Object.keys(schema?.properties ?? {});
+    if (props.includes("framework") && props.includes("orbiting_constructs")) {
+      this.requests.push({ kind: "revision", key: null });
+      this.revisionInputs.push(JSON.stringify(messages));
+      yield* this.revision.stream(messages, options);
+      return;
+    }
     if (props.includes("option")) {
       this.requests.push({ kind: "committee", key: null });
       this.committeeInputs.push(JSON.stringify(messages));
@@ -361,6 +377,11 @@ const FINAL = (draftOutput: DraftModelOutput) =>
 const THEORY_STEP = step.tool({
   question: "TEST ONLY theory question",
   options: THEORY_OPTIONS,
+});
+/** The framework revision that changes nothing: the default research framework. */
+const REVISION_UNCHANGED = step.tool({
+  framework: framework(),
+  orbiting_constructs: [],
 });
 const COMMITTEE_STEP = step.tool({
   option: "B",
@@ -442,6 +463,7 @@ interface Opts {
   research?: readonly FakeStep[];
   theory?: readonly FakeStep[];
   committee?: readonly FakeStep[];
+  revision?: readonly FakeStep[];
   answers?: Record<string, string>;
   mutate?: (docs: Docs) => void;
   role?: Role;
@@ -458,6 +480,7 @@ function setup(o: Opts = {}) {
     o.theory ?? [THEORY_STEP],
     o.committee ?? [COMMITTEE_STEP],
     o.answers ?? {},
+    o.revision ?? [REVISION_UNCHANGED],
   );
   const memory = new MemorySink();
   const sink = o.sink ?? memory;
@@ -646,6 +669,8 @@ function expectTraceMatchesRequests(h: Harness): void {
         return "theory_question";
       case "committee":
         return "committee_decision";
+      case "revision":
+        return "framework_revision";
     }
   });
   const records = h.memory.records();
@@ -656,6 +681,7 @@ function expectTraceMatchesRequests(h: Harness): void {
     literature_research_turn: "literature",
     theory_question: "literature_theory_question",
     committee_decision: "literature_committee_decision",
+    framework_revision: "literature_framework_revision",
   };
   for (const record of records) {
     const key = record.criterionKey as string;
@@ -1607,6 +1633,210 @@ describe("Literature core: brief-settled choices (Requirements 17 and 19)", () =
       alternativeIndex: 0,
       followedBrief: true,
     });
+  });
+});
+
+// ------------------------------------------- framework revision (Requirement 22)
+/** A revised framework with two dimensions, every statement grounded. */
+function twoDimensionRevision(over: { definition?: Statement } = {}) {
+  return {
+    framework: {
+      definition: over.definition ?? cited("w-1", "w-2"),
+      dimensions: ["TEST ONLY facet one", "TEST ONLY facet two"].map((name) => ({
+        name,
+        definition: cited("w-1", "w-2"),
+        indicators: [{ description: cited("w-1") }],
+      })),
+    },
+    orbiting_constructs: [],
+  };
+}
+
+describe("Literature core: framework revision (Requirement 22)", () => {
+  it("makes no model call when every resolution follows the brief", async () => {
+    const h = setup({
+      research: [
+        SEARCH,
+        FINAL(
+          draft({
+            theory_choices: [
+              markedChoice(1, "intended_dimensions", 0, OPEN),
+              markedChoice(2, "time_frame", 0, OPEN),
+            ],
+          }),
+        ),
+      ],
+      mutate: (docs) =>
+        setPath(docs.procedure, "literature.max_theory_questions", 1),
+    });
+    const q1 = ask(await h.run());
+    const a1 = h.answerAsk(q1, 0); // option 0 follows the brief; tc2 follows it in code
+    const report = completed(await h.run({ answer: a1.answer }));
+    expect(h.router.count("revision")).toBe(0);
+    expect(report.framework).not.toHaveProperty("revisedAfterTheory");
+    expect((await h.store.load(RUN_ID)).frameworkRevision).toBeNull();
+    expectTraceMatchesRequests(h);
+  });
+
+  it("runs one revision when the Creator changed a brief-settled point, and the report uses the revised framework", async () => {
+    const h = setup({
+      research: [
+        SEARCH,
+        FINAL(
+          draft({
+            theory_choices: [markedChoice(1, "intended_dimensions", 0, OPEN)],
+          }),
+        ),
+      ],
+      revision: [step.tool(twoDimensionRevision())],
+    });
+    const q1 = ask(await h.run());
+    const a1 = h.answerAsk(q1, 1); // option 1 does not follow the brief
+    const report = completed(await h.run({ answer: a1.answer }));
+    expect(h.router.count("revision")).toBe(1);
+    expect(report.framework.revisedAfterTheory).toBe(true);
+    expect(report.framework.dimensions.map((d) => [d.id, d.name])).toEqual([
+      ["d1", "TEST ONLY facet one"],
+      ["d2", "TEST ONLY facet two"],
+    ]);
+    expect(report.framework.dimensions[1]?.indicators[0]?.id).toBe("d2.i1");
+    expect(report.theoryChoices[0]?.resolution.by).toBe("creator");
+    // The call saw the resolution as data: who decided, the chosen text, brief changed.
+    const seen = h.router.revisionInputs[0] ?? "";
+    expect(seen).toContain("theory_resolutions");
+    expect(seen).toContain("changed");
+    expect(seen).toContain("intended_dimensions");
+    // Its Trace_Record names its own prompt stage and version 0.1.0.
+    const record = h.memory
+      .records()
+      .find((r) => r.criterionKey === "framework_revision");
+    expect(record?.promptStage).toBe("literature_framework_revision");
+    expect(record?.promptVersion).toBe("0.1.0");
+    expect(record?.stage).toBe("literature");
+    expect((await h.store.load(RUN_ID)).frameworkRevision).not.toBeNull();
+    expectTraceMatchesRequests(h);
+  });
+
+  it("runs one revision for a choice that has no brief_field, decided by the committee", async () => {
+    const h = setup({
+      research: [
+        SEARCH,
+        FINAL(draft({ theory_choices: [markedChoice(1, null, null, OPEN)] })),
+      ],
+      mutate: (docs) =>
+        setPath(docs.procedure, "literature.max_theory_questions", 1),
+    });
+    // The committee only decides what the Creator was not asked: bound 1 asks tc1.
+    const q1 = ask(await h.run());
+    const a1 = h.answerAsk(q1, 0);
+    const report = completed(await h.run({ answer: a1.answer }));
+    expect(h.router.count("revision")).toBe(1);
+    expect(report.framework.revisedAfterTheory).toBe(true);
+  });
+
+  it("fails grounding for a revision that cites an unknown Work_Key and never writes the unrevised framework", async () => {
+    const h = setup({
+      research: [
+        SEARCH,
+        FINAL(
+          draft({
+            theory_choices: [markedChoice(1, "intended_dimensions", 0, OPEN)],
+          }),
+        ),
+      ],
+      revision: [
+        step.tool(twoDimensionRevision({ definition: cited("w-1", "w-99") })),
+      ],
+    });
+    const q1 = ask(await h.run());
+    const a1 = h.answerAsk(q1, 1);
+    const error = await rejection(h.run({ answer: a1.answer }));
+    expect(error).toBeInstanceOf(StructuredCallError);
+    // The retry path ran (two attempts), and nothing was stored.
+    expect(h.router.count("revision")).toBe(2);
+    expect((await h.store.load(RUN_ID)).frameworkRevision).toBeNull();
+  });
+
+  it("accepts the corrected revision after an unknown Work_Key was rejected (existing retry path)", async () => {
+    const h = setup({
+      research: [
+        SEARCH,
+        FINAL(
+          draft({
+            theory_choices: [markedChoice(1, "intended_dimensions", 0, OPEN)],
+          }),
+        ),
+      ],
+      revision: [
+        step.tool(twoDimensionRevision({ definition: cited("w-1", "w-99") })),
+        step.tool(twoDimensionRevision()),
+      ],
+    });
+    const q1 = ask(await h.run());
+    const a1 = h.answerAsk(q1, 1);
+    const report = completed(await h.run({ answer: a1.answer }));
+    expect(h.router.count("revision")).toBe(2);
+    expect(JSON.stringify(report)).not.toContain("w-99");
+    expect(report.framework.dimensions).toHaveLength(2);
+  });
+
+  it("a retry after a stored revision makes no second call and builds the same report", async () => {
+    const h = setup({
+      research: [
+        SEARCH,
+        FINAL(
+          draft({
+            theory_choices: [markedChoice(1, "intended_dimensions", 0, OPEN)],
+          }),
+        ),
+      ],
+      revision: [step.tool(twoDimensionRevision())],
+    });
+    const q1 = ask(await h.run());
+    const a1 = h.answerAsk(q1, 1);
+    const first = completed(await h.run({ answer: a1.answer }));
+    const retry = completed(await h.run({ answer: a1.answer }));
+    expect(h.router.count("revision")).toBe(1);
+    expect(retry).toEqual(first);
+  });
+
+  it("a retry after a timeout right after the revision was stored reuses it and makes no second call", async () => {
+    /** Stores the revision, then fails as a worker timeout would. */
+    class TimeoutAfterRevisionStore extends MemoryResearchStore {
+      armed = true;
+      override async saveFrameworkRevision(
+        ...args: Parameters<MemoryResearchStore["saveFrameworkRevision"]>
+      ): Promise<void> {
+        await super.saveFrameworkRevision(...args);
+        if (this.armed) {
+          this.armed = false;
+          throw new Error("TEST ONLY timeout after the revision was stored");
+        }
+      }
+    }
+    const store = new TimeoutAfterRevisionStore();
+    const h = setup({
+      store,
+      research: [
+        SEARCH,
+        FINAL(
+          draft({
+            theory_choices: [markedChoice(1, "intended_dimensions", 0, OPEN)],
+          }),
+        ),
+      ],
+      revision: [step.tool(twoDimensionRevision())],
+    });
+    const q1 = ask(await h.run());
+    const a1 = h.answerAsk(q1, 1);
+    const failure = await rejection(h.run({ answer: a1.answer }));
+    expect(String((failure as Error).message)).toContain("TEST ONLY timeout");
+    expect(h.router.count("revision")).toBe(1);
+    expect((await store.load(RUN_ID)).frameworkRevision?.framework.dimensions).toHaveLength(2);
+    const second = completed(await h.run({ answer: a1.answer }));
+    expect(h.router.count("revision")).toBe(1);
+    expect(second.framework.revisedAfterTheory).toBe(true);
+    expect(second.framework.dimensions).toHaveLength(2);
   });
 });
 

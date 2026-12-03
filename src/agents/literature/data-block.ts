@@ -9,7 +9,10 @@ export type DataBlockTag =
   | "tool_result"
   | "theory_choice"
   | "scale_entry"
-  | "creator_answers";
+  | "creator_answers"
+  | "framework_draft"
+  | "theory_resolutions"
+  | "available_works";
 
 /** `<tag>\n<JSON>\n</tag>`, with every <, > and & in the JSON written as \u003c, \u003e, \u0026. */
 export function renderDataBlock(tag: DataBlockTag, value: unknown): string {
