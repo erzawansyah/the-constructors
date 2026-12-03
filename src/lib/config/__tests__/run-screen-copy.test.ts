@@ -202,8 +202,10 @@ describe("Owner_Wording keys and retired section", () => {
       "The interview uses an AI model. The later steps are still placeholders that use no AI model.",
     );
   });
-  it("pipeline_run.early_end_existing_scale is null", () => {
-    expect(committed().pipeline_run.early_end_existing_scale).toBeNull();
+  it("pipeline_run.early_end_existing_scale equals the owner's text", () => {
+    expect(committed().pipeline_run.early_end_existing_scale).toBe(
+      "You chose to use an existing scale for this construct, so the committee did not build a new one.",
+    );
   });
 
   it("pipeline_pending is absent from the committed file and the schema", () => {

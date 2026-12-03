@@ -361,11 +361,31 @@ const APPROVED_DRAFTED_CHROME_TEXTS: Readonly<Record<string, string>> = {
     "{scale_name}: {citation}. DOI: {doi} ({doi_status}). License: {license_status}",
 };
 
+const OWNER_RUNTIME_VALUES: Readonly<Record<string, number>> = {
+  "stages.literature_attempt_timeout_seconds": 900,
+  "literature_tools.openalex.timeout_seconds": 20,
+  "literature_tools.openalex.min_interval_seconds": 1,
+  "literature_tools.crossref.timeout_seconds": 20,
+  "literature_tools.crossref.min_interval_seconds": 1,
+  "literature_tools.semantic_scholar.timeout_seconds": 20,
+  "literature_tools.semantic_scholar.min_interval_seconds": 3,
+  "literature_tools.max_results_per_search": 10,
+};
+const OWNER_COPY_TEXTS: Readonly<Record<string, string>> = {
+  "literature.existing_scale_question":
+    "The committee found published scales that may already measure what you asked for:\n{scale_list}\nTheir licenses are unknown, so check them or contact the authors or publishers before use. Use an existing scale, or build a new one?",
+  "literature.license_status.unknown": "License unknown",
+  "literature.doi_unverified_label": "DOI not verified",
+  "pipeline_run.failed_literature_incomplete":
+    "The literature search did not finish within its step limit, so the run stopped. You can start a new run.",
+};
 describe("committed literature-agent keys (14.1-14.6, 14.9)", () => {
   it.each(NEW_RUNTIME_KEYS)(
-    "runtime key $path is null with no number in its comment",
+    "runtime key $path equals the owner's value with no number in its comment",
     ({ path: keyPath, leaf, indent }) => {
-      expect(valueAt(readRaw("runtime"), keyPath) ?? null).toBeNull();
+      expect(valueAt(readRaw("runtime"), keyPath)).toBe(
+        OWNER_RUNTIME_VALUES[keyPath],
+      );
       expect(
         inlineComment(readCommittedConfigText("runtime"), leaf, indent),
       ).not.toMatch(/\d/);
@@ -373,9 +393,9 @@ describe("committed literature-agent keys (14.1-14.6, 14.9)", () => {
   );
 
   it.each(NEW_COPY_OWNER_KEYS)(
-    "Owner_Wording_Key $path is null with no number in its comment",
+    "Owner_Wording_Key $path equals the owner's text with no number in its comment",
     ({ path: keyPath, leaf, indent }) => {
-      expect(valueAt(readRaw("copy"), keyPath) ?? null).toBeNull();
+      expect(valueAt(readRaw("copy"), keyPath)).toBe(OWNER_COPY_TEXTS[keyPath]);
       expect(
         inlineComment(readCommittedConfigText("copy"), leaf, indent),
       ).not.toMatch(/\d/);

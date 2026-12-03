@@ -101,9 +101,9 @@ interview:
     context_of_use: "The conversation says what the scale will be used for and in what setting."
 
 literature:
-  max_iterations: null # positive integer; model requests of one literature research loop (OD-L2)
-  min_citations_per_decision: null # positive integer; distinct cited works for the definition and for each dimension (works with the same DOI count once)
-  max_theory_questions: null # positive integer; theory-choice questions asked of the Creator in one run
+  max_iterations: 20 # positive integer; model requests of one literature research loop (OD-L2)
+  min_citations_per_decision: 2 # positive integer; distinct cited works for the definition and for each dimension (works with the same DOI count once)
+  max_theory_questions: 2 # positive integer; theory-choice questions asked of the Creator in one run
   criteria:
-    measures_construct: null # owner text; closed question: does this existing scale measure the requested construct?
-    business_key_decision: null # owner text; closed question: is this theory choice a key decision for a Business Creator?
+    measures_construct: "Does this existing scale measure the same construct the Creator asked for, as defined in the interview brief, rather than a neighbouring or broader construct?"
+    business_key_decision: "Would a reasonable HR lead without psychometric training need to make this choice, because it changes what the assessment measures or who it suits?"

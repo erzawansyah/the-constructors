@@ -251,7 +251,7 @@ function litDoc(key: string, value: unknown): string {
 describe("literature runtime keys (literature-agent Requirements 14.1, 14.2, 14.3)", () => {
   const temp = useTempDirs();
 
-  it("the committed file parses with every new key null", () => {
+  it("the committed file holds the owner's value for every new key", () => {
     const parsed = parse(readCommittedConfigText("runtime")) as {
       stages: Record<string, unknown>;
       literature_tools: {
@@ -261,13 +261,15 @@ describe("literature runtime keys (literature-agent Requirements 14.1, 14.2, 14.
         max_results_per_search: unknown;
       };
     };
-    expect(parsed.stages.literature_attempt_timeout_seconds ?? null).toBeNull();
+    expect(parsed.stages.literature_attempt_timeout_seconds).toBe(900);
     const tools = parsed.literature_tools;
     for (const name of ["openalex", "crossref", "semantic_scholar"] as const) {
-      expect(tools[name].timeout_seconds ?? null, name).toBeNull();
-      expect(tools[name].min_interval_seconds ?? null, name).toBeNull();
+      expect(tools[name].timeout_seconds, name).toBe(20);
+      expect(tools[name].min_interval_seconds, name).toBe(
+        name === "semantic_scholar" ? 3 : 1,
+      );
     }
-    expect(tools.max_results_per_search ?? null).toBeNull();
+    expect(tools.max_results_per_search).toBe(10);
   });
 
   it.each(NEW_LITERATURE_KEYS)(

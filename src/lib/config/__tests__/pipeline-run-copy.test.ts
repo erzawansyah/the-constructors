@@ -147,8 +147,10 @@ describe("pipeline_run copy keys", () => {
       "The interview uses an AI model. The later steps are still placeholders that use no AI model.",
     );
   });
-  it("early_end_existing_scale is null (Owner_Wording)", () => {
-    expect(committed().pipeline_run.early_end_existing_scale).toBeNull();
+  it("early_end_existing_scale equals the owner's text", () => {
+    expect(committed().pipeline_run.early_end_existing_scale).toBe(
+      "You chose to use an existing scale for this construct, so the committee did not build a new one.",
+    );
   });
 
   it("answer_refused_too_long equals the owner's text", () => {
@@ -162,8 +164,10 @@ describe("pipeline_run copy keys", () => {
     );
   });
 
-  it("failed_literature_incomplete is null (Owner_Wording, literature-agent 14.4)", () => {
-    expect(committed().pipeline_run.failed_literature_incomplete).toBeNull();
+  it("failed_literature_incomplete equals the owner's text (literature-agent 14.4)", () => {
+    expect(committed().pipeline_run.failed_literature_incomplete).toBe(
+      "The literature search did not finish within its step limit, so the run stopped. You can start a new run.",
+    );
   });
 
   it("holds exactly the drafted keys and the Owner_Wording keys", () => {

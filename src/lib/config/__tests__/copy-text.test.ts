@@ -273,12 +273,16 @@ describe("literature copy keys (literature-agent Requirements 14.4, 14.5, 14.9)"
     return lines.join("\n");
   }
 
-  it("the four Owner_Wording_Keys are null in the committed file", () => {
+  it("the four Owner_Wording_Keys equal the owner's text in the committed file", () => {
     const doc = parseText(readCommittedConfigText("copy"));
-    expect(doc.literature.existing_scale_question ?? null).toBeNull();
-    expect(doc.literature.license_status.unknown ?? null).toBeNull();
-    expect(doc.literature.doi_unverified_label ?? null).toBeNull();
-    expect(doc.pipeline_run.failed_literature_incomplete ?? null).toBeNull();
+    expect(doc.literature.existing_scale_question).toBe(
+      "The committee found published scales that may already measure what you asked for:\n{scale_list}\nTheir licenses are unknown, so check them or contact the authors or publishers before use. Use an existing scale, or build a new one?",
+    );
+    expect(doc.literature.license_status.unknown).toBe("License unknown");
+    expect(doc.literature.doi_unverified_label).toBe("DOI not verified");
+    expect(doc.pipeline_run.failed_literature_incomplete).toBe(
+      "The literature search did not finish within its step limit, so the run stopped. You can start a new run.",
+    );
   });
 
   it("rejects existing_scale_question without {scale_list}, naming the key (TEST ONLY wording)", () => {

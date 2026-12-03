@@ -158,7 +158,7 @@ pipeline_run:
   failed_generic: "The run stopped because of an unexpected problem. You can start a new run."
   failed_stale: "The run stopped because the background worker stopped responding. You can start a new run."
   failed_interview_incomplete: "The interview ended before every needed detail was clear, so the run stopped. You can start a new run and describe what you want to measure in more detail."
-  failed_literature_incomplete: null # Owner wording. Shown when the research reaches literature.max_iterations.
+  failed_literature_incomplete: "The literature search did not finish within its step limit, so the run stopped. You can start a new run."
   failed_attempts: "The {stage} step did not finish after repeated tries, so the run stopped. You can start a new run."
   failed_config: "The run stopped because a required setting has no value: {key}. The setting must be filled in before a run can continue."
   status_queued: "Waiting to start"
@@ -171,7 +171,7 @@ pipeline_run:
   stub_question_option_continue: "Continue"
   stub_run_notice: "This is a test run. Each step is a placeholder that uses no AI model and builds no scale."
   partial_stub_notice: "The interview uses an AI model. The later steps are still placeholders that use no AI model."
-  early_end_existing_scale: null
+  early_end_existing_scale: "You chose to use an existing scale for this construct, so the committee did not build a new one."
 
 # Interviewer (interviewer-agent). Owner_Wording stays null until the owner writes it.
 interview:
@@ -179,10 +179,10 @@ interview:
 
 # Literature agent (literature-agent).
 literature:
-  existing_scale_question: null # Owner wording; must contain {scale_list}.
+  existing_scale_question: "The committee found published scales that may already measure what you asked for:\n{scale_list}\nTheir licenses are unknown, so check them or contact the authors or publishers before use. Use an existing scale, or build a new one?"
   license_status:
-    unknown: null # Owner wording.
-  doi_unverified_label: null # Owner wording.
+    unknown: "License unknown"
+  doi_unverified_label: "DOI not verified"
   # Owner-approved Drafted_Chrome_Key text (OD-L14, OD-L15).
   option_use_existing_scale: "Use an existing scale"
   # Owner-approved Drafted_Chrome_Key text (OD-L14, OD-L15).
