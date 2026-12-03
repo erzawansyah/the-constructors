@@ -173,8 +173,12 @@ const LANGUAGE_REVIEWER_TIMEOUT_KEY =
 const CONTENT_PANEL_TIMEOUT_KEY =
   "stages.content_panel_attempt_timeout_seconds";
 
+const STRUCTURAL_SCREENING_TIMEOUT_KEY =
+  "stages.structural_screening_attempt_timeout_seconds";
+
 /** The timeout key name of a stage. Chooses a key, never a value. */
 export function timeoutKeyFor(stage: StageName): string {
+  if (stage === "structural_screening") return STRUCTURAL_SCREENING_TIMEOUT_KEY;
   if (stage === "item_writer") return ITEM_WRITER_TIMEOUT_KEY;
   if (stage === "language_reviewer") return LANGUAGE_REVIEWER_TIMEOUT_KEY;
   if (stage === "content_panel") return CONTENT_PANEL_TIMEOUT_KEY;

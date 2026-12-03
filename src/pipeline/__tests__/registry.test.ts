@@ -25,6 +25,7 @@ import {
   stubItemWriterVariant,
   stubLanguageReviewerVariant,
   stubLiteratureVariant,
+  stubStructuralScreeningVariant,
 } from "../stages/test-variants";
 
 const ROOT = process.cwd();
@@ -47,6 +48,7 @@ function stageForRun(name: StageName) {
   if (name === "item_writer") return stubItemWriterVariant();
   if (name === "language_reviewer") return stubLanguageReviewerVariant();
   if (name === "content_panel") return stubContentPanelVariant();
+  if (name === "structural_screening") return stubStructuralScreeningVariant();
   return STAGE_REGISTRY[name];
 }
 
@@ -143,13 +145,14 @@ describe("Stage_Registry", () => {
 });
 
 describe("Stub flags", () => {
-  it("marks only the interviewer, literature, item_writer, language_reviewer and content_panel as real stages", () => {
+  it("marks only the interviewer, literature, item_writer, language_reviewer, content_panel and structural_screening as real stages", () => {
     const real = [
       "interviewer",
       "literature",
       "item_writer",
       "language_reviewer",
       "content_panel",
+      "structural_screening",
     ];
     for (const name of STAGE_ORDER) {
       expect(STAGE_REGISTRY[name].isStub, name).toBe(!real.includes(name));
@@ -179,11 +182,8 @@ describe("Real item_writer and language_reviewer stages", () => {
     expect(STAGE_REGISTRY.content_panel.inputSchema).toBe(
       languageReviewOutputSchema,
     );
-    for (const name of [
-      "structural_screening",
-      "simulation",
-      "reporter",
-    ] as const) {
+    expect(STAGE_REGISTRY.structural_screening.isStub).toBe(false);
+    for (const name of ["simulation", "reporter"] as const) {
       expect(STAGE_REGISTRY[name].isStub, name).toBe(true);
     }
   });
@@ -211,7 +211,8 @@ describe("Stub_Stages", () => {
         name === "literature" ||
         name === "item_writer" ||
         name === "language_reviewer" ||
-        name === "content_panel"
+        name === "content_panel" ||
+        name === "structural_screening"
       ) {
         continue;
       }

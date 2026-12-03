@@ -69,9 +69,10 @@ structured_output_attempts: 3 # positive integer
 
 # Embedding model for structural semantic screening (open question).
 embedding:
-  provider: null
-  model: null
-  dimensions: null # positive integer
+  provider: openai
+  model: text-embedding-3-small
+  dimensions: 1536 # positive integer
+  max_batch_size: 100 # positive integer; texts per embedding request; owner decision
 
 # Prompt template versions per stage. Not psychometric values.
 prompt_versions:

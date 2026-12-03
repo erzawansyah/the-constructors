@@ -38,6 +38,8 @@ import {
   stubContentPanelVariant,
   stubLanguageReviewerVariant,
   stubLiteratureVariant,
+  stubStructuralScreeningVariant,
+  TEST_ONLY_STRUCTURAL_OUTPUT,
   TEST_ONLY_CONTENT_PANEL_OUTPUT,
   TEST_ONLY_INTERVIEW_BRIEF,
   TEST_ONLY_ITEM_WRITER_OUTPUT,
@@ -155,6 +157,7 @@ describe("orchestrator stage order (Property 2)", () => {
     runtime.stages.item_writer_attempt_timeout_seconds = 30; // TEST ONLY
     runtime.stages.language_reviewer_attempt_timeout_seconds = 30; // TEST ONLY
     runtime.stages.content_panel_attempt_timeout_seconds = 30; // TEST ONLY
+    runtime.stages.structural_screening_attempt_timeout_seconds = 30; // TEST ONLY
     writeConfigFile(configDir, "runtime", runtime);
     const procedure = YAML.parse(readCommittedConfigText("procedure")) as {
       content_panel: Record<string, unknown>;
@@ -194,7 +197,9 @@ describe("orchestrator stage order (Property 2)", () => {
                     ? stubLanguageReviewerVariant()
                     : name === "content_panel"
                       ? stubContentPanelVariant()
-                      : original[name];
+                      : name === "structural_screening"
+                        ? stubStructuralScreeningVariant()
+                        : original[name];
             registry[name] = {
               ...base,
               async run() {
@@ -216,7 +221,9 @@ describe("orchestrator stage order (Property 2)", () => {
                             ? TEST_ONLY_LANGUAGE_REVIEW_OUTPUT
                             : name === "content_panel"
                               ? TEST_ONLY_CONTENT_PANEL_OUTPUT
-                              : stubOutput(name),
+                              : name === "structural_screening"
+                                ? TEST_ONLY_STRUCTURAL_OUTPUT
+                                : stubOutput(name),
                 };
               },
             };

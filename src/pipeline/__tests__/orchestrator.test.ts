@@ -66,6 +66,7 @@ interface ConfigValues {
   itemWriterTimeoutSeconds?: number | null;
   languageReviewerTimeoutSeconds?: number | null;
   contentPanelTimeoutSeconds?: number | null;
+  structuralScreeningTimeoutSeconds?: number | null;
   panel?: number | null;
   scientist?: number | null;
   business?: number | null;
@@ -108,6 +109,10 @@ function makeConfigDir(v: ConfigValues = {}): string {
     [
       ["stages", "content_panel_attempt_timeout_seconds"],
       pick(v.contentPanelTimeoutSeconds, 60), // TEST ONLY
+    ],
+    [
+      ["stages", "structural_screening_attempt_timeout_seconds"],
+      pick(v.structuralScreeningTimeoutSeconds, 60), // TEST ONLY
     ],
   ]);
   return dir;
@@ -394,25 +399,25 @@ describe("retries and timeout", () => {
 
   it("a stage over the timeout fails as retryable naming the stage and key", async () => {
     installFakes({
-      structural_screening: () => new Promise<StageOutcome>(() => {}),
+      simulation: () => new Promise<StageOutcome>(() => {}),
     });
     const rec = recorder();
     const run = makeRun(
       makeConfigDir({ maxAttempts: 1, timeoutSeconds: 0.01 }),
       {
-        resumeState: resumeAt("structural_screening"),
+        resumeState: resumeAt("simulation"),
       },
     );
     await go(run, rec);
 
     expect(rec.ends).toHaveLength(1);
     expect(rec.ends[0].status).toBe("failed");
-    expect(rec.ends[0].errorMessage).toContain("structural_screening");
+    expect(rec.ends[0].errorMessage).toContain("simulation");
     expect(rec.ends[0].errorMessage).toContain(
       "stages.attempt_timeout_seconds",
     );
     expect(rec.finishes[0].failureReason?.code).toBe("attempts_exhausted");
-    expect(rec.finishes[0].failureReason?.stage).toBe("structural_screening");
+    expect(rec.finishes[0].failureReason?.stage).toBe("simulation");
   });
 });
 
@@ -424,6 +429,8 @@ describe("per-stage timeout key", () => {
       item_writer: "stages.item_writer_attempt_timeout_seconds",
       language_reviewer: "stages.language_reviewer_attempt_timeout_seconds",
       content_panel: "stages.content_panel_attempt_timeout_seconds",
+      structural_screening:
+        "stages.structural_screening_attempt_timeout_seconds",
     };
     for (const stage of STAGE_ORDER) {
       expect(timeoutKeyFor(stage)).toBe(
@@ -498,7 +505,7 @@ describe("per-stage timeout key", () => {
 
   it("another stage still uses stages.attempt_timeout_seconds", async () => {
     installFakes({
-      structural_screening: () => new Promise<StageOutcome>(() => {}),
+      simulation: () => new Promise<StageOutcome>(() => {}),
     });
     const rec = recorder();
     const run = makeRun(
@@ -507,7 +514,7 @@ describe("per-stage timeout key", () => {
         timeoutSeconds: 0.01,
         literatureTimeoutSeconds: 60,
       }),
-      { resumeState: resumeAt("structural_screening") },
+      { resumeState: resumeAt("simulation") },
     );
     await go(run, rec);
 
@@ -516,6 +523,27 @@ describe("per-stage timeout key", () => {
       "stages.attempt_timeout_seconds",
     );
     expect(rec.ends[0].errorMessage).not.toContain("literature_attempt");
+  });
+
+  it("structural_screening uses its own timeout key", async () => {
+    installFakes({
+      structural_screening: () => new Promise<StageOutcome>(() => {}),
+    });
+    const rec = recorder();
+    const run = makeRun(
+      makeConfigDir({
+        maxAttempts: 1,
+        timeoutSeconds: 60,
+        structuralScreeningTimeoutSeconds: 0.01, // TEST ONLY
+      }),
+      { resumeState: resumeAt("structural_screening") },
+    );
+    await go(run, rec);
+
+    expect(rec.ends).toHaveLength(1);
+    expect(rec.ends[0].errorMessage).toContain(
+      "stages.structural_screening_attempt_timeout_seconds",
+    );
   });
 
   it("content_panel uses its own timeout key", async () => {
@@ -1017,6 +1045,12 @@ describe("config snapshot (rule CS-1)", () => {
           {
             at,
             key: "stages.content_panel_attempt_timeout_seconds",
+            file: "pipeline-runtime.yaml",
+            value: 60,
+          },
+          {
+            at,
+            key: "stages.structural_screening_attempt_timeout_seconds",
             file: "pipeline-runtime.yaml",
             value: 60,
           },

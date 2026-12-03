@@ -38,6 +38,8 @@ How to read the results:
 - A higher final NMI means the retained items' text clusters match the intended dimensions better. It says nothing about how people will respond.
 - An NMI that drops after screening is an anomaly to report, not something to tune away.
 
+**Transition note (structural-and-rehearsal):** the structural stage is built in `src/agents/structural/`, with the embedding client in `src/lib/embeddings/`. After UVA and bootEGA it selects items per dimension in the owner-set `selection_order`. Surplus items are kept as `reserve` (reason `reserve_beyond_target`), not dropped. Each UVA or bootEGA removal writes a `dropped_items` row. The stage output sets `nmiDrop` when the final NMI is below the initial NMI; the drop is reported, never tuned away. The simulation stage is not part of this note.
+
 **Why "semantic":** the network is built from text embeddings, not from response covariance. Label it structural semantic screening, never factor structure or dimensionality from respondent data.
 
 ## Technical rehearsal (FR-SIM)

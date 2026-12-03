@@ -31,6 +31,12 @@ const CLIENT_FORBIDDEN: ReadonlySet<string> = new Set([
   "src/pipeline/traceability.ts",
   "src/pipeline/claim.ts",
   "src/pipeline/worker.ts",
+  // structural-and-rehearsal: worker-safe server modules (no server-only, so
+  // the worker and structural:live can import them in plain Node). They must
+  // never be reachable from a 'use client' module.
+  "src/lib/embeddings/client.ts",
+  "src/lib/embeddings/providers.ts",
+  "src/lib/r-service/client.ts",
 ]);
 
 /** Nodes no module in `src/agents/` may reach (Requirement 15.1). */
@@ -109,6 +115,7 @@ describe("client boundary on the real tree", () => {
       "src/agents/item-writer/real-deps.ts -> src/lib/supabase/service-role.ts",
       "src/agents/language-reviewer/real-deps.ts -> src/lib/supabase/service-role.ts",
       "src/agents/content-panel/real-deps.ts -> src/lib/supabase/service-role.ts",
+      "src/agents/structural/real-deps.ts -> src/lib/supabase/service-role.ts",
       // The item-pool live smoke mains build their deps with createReal*Deps, so
       // their chains end in the same real-deps edge.
       "src/agents/item-writer/live/main.ts -> src/agents/item-writer/real-deps.ts -> src/lib/supabase/service-role.ts",

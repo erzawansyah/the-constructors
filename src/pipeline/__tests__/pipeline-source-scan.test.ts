@@ -80,6 +80,10 @@ const FORBIDDEN_EXACT: readonly string[] = [
   "src/lib/copy/copy.ts",
 ];
 const R_CLIENT_PREFIX = "src/lib/r-service/";
+/** Pure zod schemas of the R service (no client, no fetch); stage output schemas may import them. */
+const R_SCHEMAS_FILE = "src/lib/r-service/schemas.ts";
+const isRClientFile = (n: string): boolean =>
+  n.startsWith(R_CLIENT_PREFIX) && n !== R_SCHEMAS_FILE;
 
 /** Forbidden set for a graph: exact names plus every R client file and SDK models subpath in it. */
 function forbiddenFor(
@@ -91,7 +95,7 @@ function forbiddenFor(
   for (const edges of graph.values()) for (const e of edges) nodes.add(e);
   const set = new Set<string>([...FORBIDDEN_EXACT, ...extra]);
   for (const n of nodes) {
-    if (n.startsWith(SDK_MODELS_PREFIX) || n.startsWith(R_CLIENT_PREFIX))
+    if (n.startsWith(SDK_MODELS_PREFIX) || isRClientFile(n))
       set.add(n);
   }
   return set;
@@ -108,6 +112,7 @@ export const REAL_STAGE_MODULES: readonly string[] = [
   "src/pipeline/stages/item_writer.ts", // item-pool
   "src/pipeline/stages/language_reviewer.ts", // item-pool
   "src/pipeline/stages/content_panel.ts", // content-panel
+  "src/pipeline/stages/structural_screening.ts", // structural-and-rehearsal
 ];
 
 /** Copy of the file map in which each real stage module has no imports (the walk stops there). */
@@ -129,7 +134,10 @@ function pipelineStarts(files: FileMap): string[] {
 }
 
 /** Forbidden for a real stage module: no `server-only`, admin client, server-only copy, surface error, R client. */
-function forbiddenForRealStage(files: FileMap): Set<string> {
+function forbiddenForRealStage(
+  files: FileMap,
+  allowRClient = false,
+): Set<string> {
   const graph = buildGraph(files);
   const set = new Set<string>([
     "server-only",
@@ -137,9 +145,10 @@ function forbiddenForRealStage(files: FileMap): Set<string> {
     "src/lib/copy/copy.ts",
     "src/lib/config/surface-config-error.ts",
   ]);
+  if (allowRClient) return set;
   for (const [node, edges] of graph) {
-    if (node.startsWith(R_CLIENT_PREFIX)) set.add(node);
-    for (const e of edges) if (e.startsWith(R_CLIENT_PREFIX)) set.add(e);
+    if (isRClientFile(node)) set.add(node);
+    for (const e of edges) if (isRClientFile(e)) set.add(e);
   }
   return set;
 }
@@ -217,11 +226,19 @@ describe("src/pipeline source scan: real tree", () => {
 
   it("each real stage module exists and reaches no server-only, admin client, copy.ts, surface-config-error.ts or R client (D11)", () => {
     for (const p of REAL_STAGE_MODULES) expect(files.has(p), p).toBe(true);
-    const violations = findViolations(
-      files,
-      REAL_STAGE_MODULES,
-      forbiddenForRealStage(files),
-    );
+    // structural_screening calls the R service by design (structural-and-rehearsal).
+    const rUsers = ["src/pipeline/stages/structural_screening.ts"];
+    // The walk from the other stages reaches it through the registry; stop there.
+    const withoutRUsers = new Map(files);
+    for (const p of rUsers) withoutRUsers.set(p, "");
+    const violations = [
+      ...findViolations(
+        withoutRUsers,
+        REAL_STAGE_MODULES.filter((p) => !rUsers.includes(p)),
+        forbiddenForRealStage(files),
+      ),
+      ...findViolations(files, rUsers, forbiddenForRealStage(files, true)),
+    ];
     expect(violations.map(formatViolation)).toEqual([]);
   });
 
@@ -240,8 +257,8 @@ describe("src/pipeline source scan: real tree", () => {
         !isTestPath(p) &&
         !REAL_STAGE_MODULES.includes(p),
     );
-    // simulation, structural_screening, reporter, stub-common, test-variants (content_panel is a real stage since content-panel 7.1)
-    expect(stubFiles.length).toBeGreaterThanOrEqual(5);
+    // simulation, structural_screening, reporter, stub-common, test-variants (content_panel is a real stage since content-panel 7.1, structural_screening since structural-and-rehearsal 8.1)
+    expect(stubFiles.length).toBeGreaterThanOrEqual(4);
     const violations = stubFiles.flatMap(([p, text]) =>
       findTableWrites(text).map((h) => `${p}: ${h}`),
     );

@@ -97,14 +97,19 @@ content_panel:
 # fields in r-service/CONTRACT.md. Any extra key added here
 # is never sent to the R service.
 structural_screening:
-  wto_threshold: null # 0..1
-  stability_threshold: null # 0..1
-  boot_iterations: null # positive integer
-  network_method: null
-  community_algorithm: null
-  random_seed: null # integer >= 0
-  uva_method: null # the R service accepts only "mbr"
-  bootstrap_type: null
+  wto_threshold: 0.20 # 0..1; AI-GENIE default uva.cut.off = 0.20 (AIGENIE R package)
+  stability_threshold: 0.75 # 0..1; AI-GENIE stability cut.off = 0.75 (AIGENIE R package)
+  boot_iterations: 100 # positive integer; AI-GENIE default is 500; 100 as in arXiv 2608.23766
+  network_method: glasso # AI-GENIE tests tmfg and glasso and keeps the higher NMI; this service runs one
+  community_algorithm: walktrap # AI-GENIE default EGA.algorithm
+  random_seed: 123 # integer >= 0; AI-GENIE passes seed = 123 to bootEGA
+  uva_method: mbr # the R service accepts only "mbr"
+  bootstrap_type: parametric # EGAnet bootEGA default; AI-GENIE does not pass type
+  selection_order: # OD-SS-2
+    - i_cvi
+    - kappa_star
+    - stability
+    - attribute_flags
 
 # Technical rehearsal (smoke test) — not validation.
 # Personas are sampled by code from these latent-trait parameters (PRD FR-SIM-2).

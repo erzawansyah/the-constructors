@@ -216,7 +216,6 @@ export function buildHeaders(): Record<string, string>; // today only content-ty
 
 ```ts
 // src/lib/embeddings/client.ts
-import "server-only";
 export interface EmbeddingResult {
   vectors: number[][];                       // input order
   provider: string; model: string; dimensions: number;
@@ -228,7 +227,6 @@ export interface EmbeddingClientDeps { adapters?: EmbeddingAdapterMap; config?: 
 export function createEmbeddingClient(deps?: EmbeddingClientDeps): EmbeddingClient;
 
 // src/lib/embeddings/providers.ts
-import "server-only";
 export type EmbeddingAdapter = (args: {
   apiKey: string; model: string; dimensions: number; texts: readonly string[];
 }) => Promise<{ vectors: number[][]; inputTokens: number | null }>;

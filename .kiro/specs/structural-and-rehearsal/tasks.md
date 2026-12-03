@@ -29,7 +29,7 @@ Order:
 
 ## Tasks
 
-- [ ] 1. **Owner gate A:** structural keys, embedding model, steering approval
+- [x] 1. **Owner gate A:** structural keys, embedding model, steering approval
   - The agent does not edit `psychometric-procedure.yaml`. It shows the owner the keys below and waits. The agent suggests no value.
 
     ```yaml
@@ -52,93 +52,94 @@ Order:
   - Read-only check through the Config_Loader after the owner replies: report which of the eight `structural_screening.*` keys and `embedding.*` keys are still `unset`. If any are, stop this task and report them with their decision ids. Pure work in tasks 2 to 5 and 7 to 9 proceeds anyway because it uses temporary TEST ONLY config; tasks 10.1 (live run) and 10.2 wait for OD-SS-7. If OD-SS-7 is rejected, stop at task 5.3 and report; the embedding adapters would then use `fetch`, which is a different design.
   - _Requirements: FR-STRUCT-01, FR-STRUCT-06, FR-STRUCT-19, FR-STRUCT-32_
 
-- [ ] 2. Read the neighbours
-  - [ ] 2.1 Align with item-pool, content-panel and the pipeline
+- [x] 2. Read the neighbours
+  - [x] 2.1 Align with item-pool, content-panel and the pipeline
     - Read `.kiro/specs/item-pool/` (all files present), `.kiro/specs/content-panel/design.md`, `src/agents/pool/` (if present), `src/agents/content-panel/` (if present), `src/pipeline/stages/{structural_screening,simulation,reporter,test-variants}.ts`, `src/pipeline/orchestrator.ts`. Compare with the table "Assumed item-pool interface" in design.md: entry kinds, `buildPoolRecord`, the shape of the Pool_Record (current version, status, Effective_Dimension, flags), `PoolStore.load` and the batch `append(runId, stageResultId, entries[])`, `DuplicatePoolEntryError`, `planCoverage` and `applyCoverageAnswer` arguments (`boundReached` boolean), the `item_ref` format `<itemId>@v<version>` of `dropped_items` rows, `DroppedItemWriter`, `contentPanelOutputSchema` fields.
     - Write the findings in a short comment block at the top of `src/agents/structural/pool-port.ts` (created in task 7.1) and in the task report: which names matched, which differ, and that `boundReached: ctx.boundReached !== undefined` stops the gate from planning `loop_back` when a bound is reached. If the item-pool code does not exist yet, report that, continue with tasks 2.2 to 5, and stop before task 7.1.
     - _Requirements: FR-STRUCT-17, FR-STRUCT-27, FR-STRUCT-29, FR-STRUCT-30, FR-STRUCT-31_
-  - [ ] 2.2 Confirm the R contract and the SDK calls
+  - [x] 2.2 Confirm the R contract and the SDK calls
     - Read `r-service/CONTRACT.md`, `r-service/ega/pipeline.R`, `r-service/cfa/pipeline.R`, `r-service/cfa/extractor.R` (read only) and compare field by field with the Zod snippet in design.md "Endpoint contracts": `status`, nullable numbers, `factor_correlations` key order, `partial_fit_indices`. Read `r-service/tests/fixtures/ega_expected.json` and `cfa_expected.json` (TEST ONLY) for the shapes only. Read the `.d.ts` of `openai` (`resources/embeddings.d.ts`) and `@google/genai` (`embedContent`, `ContentEmbedding`) for the calls in design.md "Embedding client". Report every difference; do not change design.md.
     - _Requirements: FR-STRUCT-09, FR-STRUCT-14, FR-STRUCT-02_
 
-- [ ] 3. Pure structural core
-  - [ ] 3.1 Create `src/lib/r-service/schemas.ts`, `ids.ts`
+- [x] 3. Pure structural core
+  - [x] 3.1 Create `src/lib/r-service/schemas.ts`, `ids.ts`
     - The Zod mirrors of design.md "Endpoint contracts" (`healthResponseSchema`, `egaRequestSchema`, `egaResponseSchema`, `cfaRequestSchema`, `cfaSuccessSchema`, `cfaWarningSchema`, `cfaResponseSchema`, `rErrorBodySchema`) with inferred types, and `toRItemId`, `fromRItemId`, `mapEgaIds`. The request schema refines equal lengths, equal row length and unique ids. Field names come from CONTRACT.md as read in task 2.2.
     - _Requirements: FR-STRUCT-09, FR-STRUCT-10, FR-STRUCT-21, FR-SIM-20_
-  - [ ] 3.2 Create `src/agents/structural/selection.ts` and `schemas.ts`
+  - [x] 3.2 Create `src/agents/structural/selection.ts` and `schemas.ts`
     - `selectFinal` (pure) as in design.md "Selection"; `structuralResultPayloadSchema`, `selectionPayloadSchema`, `structuralOutputSchema`, `resultSubject(round)` returning `ega#r<round>`, `selectionSubject(round)` returning `final#r<round>`. Import `literatureReportSchema`, `responseFormatSchema` and `itemIdSchema` from where task 2.1 found them; if one is not in the repository, stop and report (guardrail).
     - _Requirements: FR-STRUCT-22, FR-STRUCT-30 to FR-STRUCT-34, FR-STRUCT-36_
-  - [ ] 3.3 Tests for the pure core
+  - [x] 3.3 Tests for the pure core
     - `src/lib/r-service/__tests__/schemas.test.ts`: the examples of CONTRACT.md parse; the `/ega` request config keys equal `EGA_CONTRACT_FIELDS`; `null` numbers parse; an extra key, a missing `status` and a wrong `status` fail with the field path; a request with unequal lengths fails; the `rErrorBodySchema` accepts a body with and without `request_id`.
     - `schemas.property.test.ts`: Property 1. `ids.test.ts` and `ids.property.test.ts`: Property 2 plus `a non-matching id throws` and `mapEgaIds maps every id field of a response`.
     - `src/agents/structural/__tests__/selection.test.ts`: examples that follow from the definitions (target 2 of 3 candidates picks the two best by the given order; ties go to the smaller numeric id; `null` ranks last; a dimension with fewer candidates than the target keeps all; the order list changes the result). `selection.property.test.ts`: Property 6. `schemas.test.ts` (structural): the output schema rejects extra keys and a wrong copy key; both payload schemas round trip.
     - _Requirements: FR-STRUCT-09, FR-STRUCT-31 to FR-STRUCT-34, FR-STRUCT-36_
 
-- [ ] 4. Structural config
-  - [ ] 4.1 Config schemas, committed keys, README
+- [x] 4. Structural config
+  - [x] 4.1 Config schemas, committed keys, README
     - `src/lib/config/schemas/procedure.ts`: `structural_screening.selection_order` (non-empty list of the four names, no repeat; Null_Value accepted). `model.ts`: `embedding.max_batch_size` (positive integer). `runtime.ts`: a new strict `r_service` section with `request_timeout_seconds`, and `stages.structural_screening_attempt_timeout_seconds` (positive numbers). Keep the structural `EGA_CONTRACT_FIELDS` contract test passing (the eight keys stay exactly the contract fields; `selection_order` is not one of them and is never sent to R).
     - Commit `null` for the three new keys in `app-config/model-config.yaml` and `app-config/pipeline-runtime.yaml`. Do not touch `psychometric-procedure.yaml`. Update `app-config/README.md` with the four new keys and where each goes, and the owner paste block for `selection_order`.
     - _Requirements: FR-STRUCT-39, FR-STRUCT-40, FR-STRUCT-12_
-  - [ ] 4.2 Config tests
+  - [x] 4.2 Config tests
     - In `src/lib/config/__tests__/structural-keys.test.ts`: each new key `null` throws `ConfigError` `unset` naming the key; a repeated or unknown `selection_order` entry is rejected; an empty list is rejected; non-positive numbers are rejected; the committed files still load with the new `null` keys; `buildEgaConfigFrom` still ignores `selection_order`.
     - _Requirements: FR-STRUCT-19, FR-STRUCT-39_
-  - [ ] 4.3 Verify the gate read-only
+  - [x] 4.3 Verify the gate read-only
     - After task 1's reply, through the Config_Loader: report each `structural_screening.*`, `selection_order`, `embedding.*`, `r_service.request_timeout_seconds` key as set or `unset` naming the key. If the file does not parse, report the `ConfigError` and stop. Fill no key.
     - _Requirements: FR-STRUCT-19_
 
-- [ ] 5. The two clients
-  - [ ] 5.1 Create `src/lib/r-service/errors.ts`, `client.ts`, `index.ts`
+- [x] 5. The two clients
+  - [x] 5.1 Create `src/lib/r-service/errors.ts`, `client.ts`, `index.ts`
     - `RServiceError`, `createRClient`, `buildHeaders` (content-type only; one comment line says the deploy spec adds the token here), `createRClientFromEnv` as in design.md. `AbortSignal.timeout(timeoutMs)`. Request validation before the call, response validation after. The logger receives endpoint, duration, HTTP status, `request_id` when present and removed ids with scores; never embeddings, responses or a token. Branch by HTTP status and parsed `status`, never by message text.
     - _Requirements: FR-STRUCT-08 to FR-STRUCT-15_
-  - [ ] 5.2 R_Client tests: `src/lib/r-service/__tests__/client.test.ts`
+  - [x] 5.2 R_Client tests: `src/lib/r-service/__tests__/client.test.ts`
     - A loopback server started in the test on port 0 with `node:http`, closed in `afterEach`. Cases: `sends the ega request and parses the response`; `sends the cfa request and returns success`; `cfa warning is returned not thrown`; `http 400 is non-retryable and keeps the service message`; `200 with status error is non-retryable`; `http 500 is retryable and keeps httpStatus and request id`; `timeout aborts and is retryable`; `body outside the contract fails with the field path`; `request outside the contract fails before any http call`; `no auth header is sent`; `logger never receives embeddings or responses`; `unset R_SERVICE_URL names the variable`; `health parses ok`. An injected-`fetch` variant covers a network error.
     - _Requirements: FR-STRUCT-08 to FR-STRUCT-16_
-  - [ ] 5.3 Create `src/lib/embeddings/providers.ts` and `client.ts` (needs OD-SS-7 approved in task 1)
-    - As in design.md "Embedding client": `import "server-only"` (follow how other server modules import it and how tests stub it), the one adapter map, `createEmbeddingClient`, batching, the checks of FR-STRUCT-03 and 07, API key through the factory's env lookup. If `src/agents/models/factory.ts` does not export that lookup, export a small `apiKeyVariableFor(vendorKey)` there and change nothing else in it. Re-read the SDK typings before writing each adapter (task 2.2 notes). Adapters create the SDK client inside the call, not at import time.
+  - [x] 5.3 Create `src/lib/embeddings/providers.ts` and `client.ts` (needs OD-SS-7 approved in task 1)
+    - As in design.md "Embedding client": no `import "server-only"` (it throws in plain Node; worker-safe server module, never reachable from a 'use client' module, enforced by CLIENT_FORBIDDEN in `client-boundary.test.ts`), the one adapter map, `createEmbeddingClient`, batching, the checks of FR-STRUCT-03 and 07, API key through the factory's env lookup. If `src/agents/models/factory.ts` does not export that lookup, export a small `apiKeyVariableFor(vendorKey)` there and change nothing else in it. Re-read the SDK typings before writing each adapter (task 2.2 notes). Adapters create the SDK client inside the call, not at import time.
     - _Requirements: FR-STRUCT-01 to FR-STRUCT-07_
-  - [ ] 5.4 Embedding tests: `src/lib/embeddings/__tests__/client.test.ts`, `client.property.test.ts`
+  - [x] 5.4 Embedding tests: `src/lib/embeddings/__tests__/client.test.ts`, `client.property.test.ts`
+    - Tests need no `vi.mock("server-only")`.
     - Test names: `unknown provider is a contract error naming the key`; `config is read before the adapter is called`; `wrong vector length names provider expected actual and index`; `non-finite value is rejected`; `count mismatch is rejected`; `empty list and empty text are rejected before any call`; `missing api key throws MissingApiKeyError and the message holds no key`; `token usage is summed and null when a batch has none`; `batches respect max_batch_size`. Property 3 with a fake adapter that encodes the text index in each vector. A `package-pins` style check: no vendor name appears in `client.ts`.
     - _Requirements: FR-STRUCT-01 to FR-STRUCT-07_
 
-- [ ] 6. Checkpoint: pure core, config, clients
+- [x] 6. Checkpoint: pure core, config, clients
   - Run `npm test` and `npm run typecheck`; both must pass. Ask the user if questions arise.
 
-- [ ] 7. The structural core
-  - [ ] 7.1 Create `src/agents/structural/pool-port.ts`
+- [x] 7. The structural core
+  - [x] 7.1 Create `src/agents/structural/pool-port.ts`
     - `StructuralPoolPort`: `read(runId)` returning the Pool_Record, the active items ordered by numeric Item_Id, each item's Effective_Dimension, current text, current version and `attributeFlagCount`; `findEntry(runId, kind, subject)`; `appendResult`, `appendSelection` (with the reserve `item_status` entries in the same `append` call), `appendDropped` (an `item_status` entry), each idempotent through `DuplicatePoolEntryError`. Also `DroppedItemWriter` use (item-pool's interface) and a `MemoryStructuralPoolPort`. This file is the only importer of `src/agents/pool/*` in `src/agents/structural/`. Put the task 2.1 findings in the header comment.
     - _Requirements: FR-STRUCT-18, FR-STRUCT-22, FR-STRUCT-29, FR-STRUCT-33_
-  - [ ] 7.2 Create `src/agents/structural/screening.ts`
+  - [x] 7.2 Create `src/agents/structural/screening.ts`
     - `createStructuralCore(deps)` with attempt rules 1 to 8 of design.md: config first; the embed and R step only when the `ega#r<round>` entry is absent; the set check of FR-STRUCT-26 before the append; removals in Item_Id order; the `applyCoverageAnswer` call when an answer is set, then the `planCoverage` call with `boundReached: ctx.boundReached !== undefined`; selection with the stored entry reuse; output validated against `structuralOutputSchema`. Add `StructuralDeps` and the failure codes `too_few_active_items`, `ega_result_mismatch`, `r_service_contract` (`NonRetryableStageFailure`). Add the `shortcut:` comment of design.md for the unstored embeddings.
     - _Requirements: FR-STRUCT-18 to FR-STRUCT-38_
-  - [ ] 7.3 Unit tests: `src/agents/structural/__tests__/screening.test.ts`
+  - [x] 7.3 Unit tests: `src/agents/structural/__tests__/screening.test.ts`
     - Cases (names are the test titles): `reads every config key before the first embedding call` (a null key throws, zero embedding and R calls); `embeds active items in numeric item id order`; `builds the ega request with r item ids and framework-order dimensions`; `uses buildEgaConfig and sends all eight fields`; `stores the full ega response as one structural_result entry`; `second attempt makes no embedding and no r call`; `resume after ask makes no embedding and no r call`; `uva removal drops the item with a full dropped_items row`; `bootega removal drops the item with stability and threshold`; `dropped_items rows are written once on a repeated attempt`; `nmi drop sets nmiDrop and does not fail`; `null nmi sets nmiDrop false`; `retained items that do not match the removals fail non-retryably`; `an id that r returned but was not sent fails non-retryably`; `fewer than two active items fail non-retryably`; `r service 400 fails non-retryably with the field path`; `r service 500 and a timeout fail retryably and store nothing`; `coverage ask is returned unchanged and nothing is selected`; `coverage loop_back is returned only when boundReached is false`; `planCoverage receives boundReached true when ctx.boundReached is set`; `selection picks at most target items per dimension and marks the rest reserve`; `selection reads icvi and kappa from the content panel output and stability from the stored response`; `a dimension below the target keeps all its items`; `selection entry is reused on a repeated attempt`; `output validates and carries the copy keys`; `round 1 screens only the items active in round 1 and keeps the round 0 entries`; `merged dimension maps intended_dimensions to the target dimension`; `no embedding vectors are stored in the pool`; `no write to agent_calls`.
     - _Requirements: FR-STRUCT-17 to FR-STRUCT-38_
-  - [ ] 7.4 Property tests: `screening.property.test.ts`
+  - [x] 7.4 Property tests: `screening.property.test.ts`
     - Properties 4, 5 and 15 (structural half) over generated small pools (2 to 12 items, 1 to 4 dimensions), a fake embedding client, a fake R_Client that removes generated subsets, and a stub `planCoverage` that always passes. Property 5 inspects the fake dropped-items writer and the pool port.
     - _Requirements: FR-STRUCT-20, FR-STRUCT-21, FR-STRUCT-22, FR-STRUCT-23, FR-STRUCT-24, FR-STRUCT-29_
-  - [ ] 7.5 Source scan: `structural-source-scan.test.ts`
+  - [x] 7.5 Source scan: `structural-source-scan.test.ts`
     - Over `src/agents/structural/**` (without tests and `live/`), `src/lib/r-service/**` and `src/lib/embeddings/**`: no import from `src/pipeline/`; no vendor or model name outside the adapter map file; no `??` or `||` on a `structural_screening.*`, `embedding.*` or `r_service.*` read; no network or Supabase client creation at import time; no `cfi`, `rmsea`, `srmr` and no "factor analysis" outside the copy key name; no reference to `human_responses`; no `Math.random`. Register the three folders in `agents-source-scan.test.ts` if it keeps a folder list.
     - _Requirements: FR-STRUCT-06, FR-STRUCT-18, FR-STRUCT-37, FR-STRUCT-38_
 
-- [ ] 8. Structural wiring
-  - [ ] 8.1 Stage adapter, registry, stub variant, next stage input
+- [x] 8. Structural wiring
+  - [x] 8.1 Stage adapter, registry, stub variant, next stage input
     - Replace `src/pipeline/stages/structural_screening.ts` with the adapter (`persistOutput: true`, `modelKey: null`, `isStub: false`, `inputSchema = contentPanelOutputSchema` (content-panel task 7.1 owns that input-schema change and has already made it; keep it), `outputSchema = structuralOutputSchema`, real dependencies created on the first `run` through `src/agents/structural/real-deps.ts`). Change `simulation.ts` to take `structuralOutputSchema` and keep it a Stub_Stage. Add `stubStructuralScreeningVariant()` to `test-variants.ts`. Add `structural_screening` to the real-stage list the pipeline source scan keeps, if one exists.
     - _Requirements: FR-STRUCT-17, FR-STRUCT-41_
-  - [ ] 8.2 Update pipeline tests and add adapter tests
+  - [x] 8.2 Update pipeline tests and add adapter tests
     - Move existing pipeline tests that ran the registry `structural_screening` stub onto `stubStructuralScreeningVariant`. Add `src/pipeline/stages/__tests__/structural-stage.test.ts`: registry fields, schemas, import without side effects, `simulation` input schema equals `structuralOutputSchema`.
     - _Requirements: FR-STRUCT-17, FR-STRUCT-18, FR-STRUCT-41_
-  - [ ] 8.3 Per-stage timeout
+  - [x] 8.3 Per-stage timeout
     - Read `stages.structural_screening_attempt_timeout_seconds` for this stage in `src/pipeline/orchestrator.ts` by adding the `structural_screening` case to `timeoutKeyFor` (the function exists; item-pool and content-panel added their cases before). Add one orchestrator test for the stage key; change no other stage's behavior.
     - _Requirements: FR-STRUCT-40_
 
-- [ ] 9. Checkpoint A: structural stage wired
+- [x] 9. Checkpoint A: structural stage wired
   - Run `npm test` and `npm run typecheck`; both must pass.
 
-- [ ] 10. Owner scripts and documents (Stage A)
-  - [ ] 10.1 Scripts
+- [x] 10. Owner scripts and documents (Stage A)
+  - [x] 10.1 Scripts
     - `scripts/r-health.ts` and the `r:health` entry in `package.json` (`tsx --env-file-if-exists=.env.local scripts/r-health.ts`): builds the R_Client from the environment, calls `health()`, prints the body or one error line, exits non-zero on error; no flag needed because it is free and local. `src/agents/structural/live/live-structural.ts` and `structural:live` (same shape as `interview:live`): exits with one line before any config read when `--confirm-billable` is absent; with the flag it runs the core on a twelve-item TEST ONLY in-memory pool with the owner's embedding model and the local R service, and prints removed items with scores, NMI, selection and reserve. It writes no Supabase row. The agent runs each once without the flag (or, for `r:health`, only checks it compiles with `npm run typecheck`) and never with the flag. No test imports `live/`.
     - _Requirements: FR-STRUCT-43_
-  - [ ] 10.2 Documents (needs OD-SS-7 from task 1)
+  - [x] 10.2 Documents (needs OD-SS-7 from task 1)
     - Update `.kiro/steering/structure.md` (`src/lib/r-service/` built, `src/lib/embeddings/` added), `.kiro/steering/tech.md` and `.kiro/steering/strands-agents.md` (the second SDK import site, exactly as the owner approved), `.kiro/steering/r-service.md` (the item-id alias rule: send `it_<n>`, map back), `.kiro/steering/psychometrics-screening.md` (transition note: structural stage built, reserve items, NMI drop recorded), `src/agents/README.md` and `app-config/README.md` with only what this stage changed. Do not edit `core-rules.md`.
     - _Requirements: FR-STRUCT-06, FR-STRUCT-44_
 

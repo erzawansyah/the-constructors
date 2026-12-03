@@ -21,7 +21,7 @@ Prefer this stack over alternatives. Package versions are pinned in `package.jso
 | Literature tools        | HTTP clients for Crossref, OpenAlex, Semantic Scholar (candidates) | Runtime tools, not MCP servers                                                    |
 | Dev docs                | Context7 MCP                                                       | Check library APIs before writing code against them                               |
 
-**Model vendors are decided.** Vendor and model names appear only as values in `app-config/model-config.yaml`. Never write a vendor or model name in code, prompts, comments or steering. The model factory module (one file) may import provider classes from their SDK subpaths and map a vendor key to its class; model ids are never in code, including in the factory.
+**Model vendors are decided.** Vendor and model names appear only as values in `app-config/model-config.yaml`. Never write a vendor or model name in code, prompts, comments or steering. The model factory module (one file) may import provider classes from their SDK subpaths and map a vendor key to its class; model ids are never in code, including in the factory. The second SDK import site is `src/lib/embeddings/providers.ts` (one file), which may import the vendor SDKs for embeddings under the same rule: vendor keys map to classes there, and no vendor or model name or model id appears in code.
 
 ## Deployment
 

@@ -13,6 +13,8 @@ import { interviewBriefSchema } from "@/agents/interviewer/brief-schema";
 import type { InterviewBrief } from "@/agents/interviewer/brief-schema";
 import { literatureReportSchema } from "@/agents/literature/schemas";
 import type { LiteratureReport } from "@/agents/literature/schemas";
+import { structuralOutputSchema } from "@/agents/structural/schemas";
+import type { StructuralOutput } from "@/agents/structural/schemas";
 import { get } from "@/lib/config";
 
 import type {
@@ -273,6 +275,42 @@ export function stubLanguageReviewerVariant(): StageImplementation {
     persistOutput: true,
     async run() {
       return { kind: "completed", output: TEST_ONLY_LANGUAGE_REVIEW_OUTPUT };
+    },
+  };
+}
+
+/** TEST ONLY Structural_Screening output. Passes `structuralOutputSchema`. */
+export const TEST_ONLY_STRUCTURAL_OUTPUT: StructuralOutput = {
+  report: TEST_ONLY_LITERATURE_REPORT,
+  responseFormat: TEST_ONLY_RESPONSE_FORMAT,
+  round: 0,
+  selectedItemIds: ["it-1", "it-2"],
+  reserveItemIds: [],
+  removed: { uva: [], bootega: [] },
+  nmi: { initial: null, final: null },
+  nmiDrop: false,
+  embedding: {
+    provider: "test-provider",
+    model: "test-embedding-model",
+    dimensions: 2,
+  },
+  copyKeys: {
+    label: "labels.structural_screening",
+    statement: "statements.structural_screening",
+  },
+};
+
+/** A structural_screening stage that completes with `TEST_ONLY_STRUCTURAL_OUTPUT`. Calls no model, embedding or R service. */
+export function stubStructuralScreeningVariant(): StageImplementation {
+  return {
+    name: "structural_screening",
+    inputSchema: contentPanelOutputSchema,
+    outputSchema: structuralOutputSchema,
+    modelKey: null,
+    isStub: true,
+    persistOutput: true,
+    async run() {
+      return { kind: "completed", output: TEST_ONLY_STRUCTURAL_OUTPUT };
     },
   };
 }

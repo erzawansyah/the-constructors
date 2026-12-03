@@ -147,7 +147,35 @@ const structuralScreeningShape = {
   bootstrap_type: methodName(),
 } satisfies Record<EgaContractField, z.ZodType>;
 
-const structuralScreeningSchema = z.strictObject(structuralScreeningShape);
+/**
+ * structural-and-rehearsal FR-STRUCT-39: selection criteria order (OD-SS-2).
+ * Not an `/ega` contract field, so it is never sent to R and sits outside
+ * `structuralScreeningShape`.
+ */
+const selectionOrderSchema = emptyToNull(
+  z
+    .array(
+      z.enum(["i_cvi", "kappa_star", "stability", "attribute_flags"], {
+        error: "must be one of: i_cvi, kappa_star, stability, attribute_flags",
+      }),
+    )
+    .min(1, { error: "must be a list with at least one criterion" })
+    .superRefine((list, ctx) => {
+      list.forEach((name, index) => {
+        if (list.indexOf(name) !== index) {
+          ctx.addIssue({
+            code: "custom",
+            path: [index],
+            message: `criterion '${name}' is listed more than once`,
+          });
+        }
+      });
+    }),
+);
+const structuralScreeningSchema = z.strictObject({
+  ...structuralScreeningShape,
+  selection_order: selectionOrderSchema,
+});
 
 const simulationSchema = z.strictObject({
   persona_multiplier: positiveNumber(),

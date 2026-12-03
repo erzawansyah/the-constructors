@@ -137,6 +137,15 @@ A failing item gets a `revision_request` and the stage returns `loop_back panel_
 
 `npm run panel:live -- --confirm-billable` runs the core on a four-item test pool in memory with the owner's Judges. It makes billable calls, writes no Supabase row, and exits non-zero before any config read without `--confirm-billable`. Only the owner runs it: no test, hook or agent starts it with the flag.
 
+## Structural screening
+`src/agents/structural/` screens the pool on item text embeddings. This is structural semantic screening: an embedding network is not a factor analysis, and no response data is used. The embedding client and its provider adapters live in `src/lib/embeddings/`. R calls go through `src/lib/r-service/`, which sends item ids as `it_<n>` and maps them back.
+| Path | Purpose |
+| ---- | ------- |
+| `screening.ts` | The core: embed, call `/ega`, record UVA and bootEGA removals, select, return the output. |
+| `selection.ts` | Per-dimension selection in the configured `selection_order`; surplus items become `reserve`. |
+| `schemas.ts`, `pool-port.ts`, `real-deps.ts` | Output schemas, the pool port and the real dependencies. |
+Removed items get a full `dropped_items` row. Reserve items keep status `reserve` and are not dropped. The output carries `nmi.initial`, `nmi.final` and `nmiDrop`, true when the final NMI is lower than the initial one; report it as an anomaly. The keys are listed in `app-config/README.md`; a `null` key stops the stage with a `ConfigError` that names it.
+
 ## Exit codes
 
 Defined as `EXIT_CODES` in `smoke/plan.ts`.

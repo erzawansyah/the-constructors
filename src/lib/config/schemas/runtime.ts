@@ -31,7 +31,14 @@ export const runtimeSchema = z.strictObject({
     item_writer_attempt_timeout_seconds: positiveNumber(),
     language_reviewer_attempt_timeout_seconds: positiveNumber(),
     content_panel_attempt_timeout_seconds: positiveNumber(),
+    structural_screening_attempt_timeout_seconds: positiveNumber(),
   }),
+  // structural-and-rehearsal FR-STRUCT-39. Optional so older files still parse; an absent key reads as unset.
+  r_service: z
+    .strictObject({
+      request_timeout_seconds: positiveNumber(),
+    })
+    .optional(),
   runs: z.strictObject({
     max_active_per_creator: positiveInt(),
     max_request_chars: positiveInt(),

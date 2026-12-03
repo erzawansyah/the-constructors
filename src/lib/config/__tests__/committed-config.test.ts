@@ -179,11 +179,17 @@ describe("committed config files: parse and schema validation (14.10)", () => {
 });
 
 describe("committed psychometric-procedure.yaml structure", () => {
-  it("structural_screening keys in the file equal EGA_CONTRACT_FIELDS (4.1)", () => {
+  it("structural_screening keys in the file equal EGA_CONTRACT_FIELDS plus selection_order (4.1, 4.2)", () => {
     const section = getMapping(readRaw("procedure"), "structural_screening");
     expect(Object.keys(section).sort()).toEqual(
-      [...EGA_CONTRACT_FIELDS].sort(),
+      [...EGA_CONTRACT_FIELDS, "selection_order"].sort(),
     );
+  });
+
+  it("selection_order is not an /ega contract field (never sent to R)", () => {
+    expect(
+      (EGA_CONTRACT_FIELDS as readonly string[]).includes("selection_order"),
+    ).toBe(false);
   });
 
   it("contains every required key (3.2-3.14, 3.20, 5.1, 5.4, 5.6)", () => {
@@ -580,10 +586,13 @@ describe("committed catalog-respondent keys", () => {
   );
 
   it("runtime key ui.catalog_search_max_chars is present and null or a positive integer", () => {
-    expect(hasKeyPath(readRaw("runtime"), "ui.catalog_search_max_chars")).toBe(true);
+    expect(hasKeyPath(readRaw("runtime"), "ui.catalog_search_max_chars")).toBe(
+      true,
+    );
     const value = valueAt(readRaw("runtime"), "ui.catalog_search_max_chars");
     expect(
-      value === null || (typeof value === "number" && Number.isInteger(value) && value > 0),
+      value === null ||
+        (typeof value === "number" && Number.isInteger(value) && value > 0),
     ).toBe(true);
   });
 });

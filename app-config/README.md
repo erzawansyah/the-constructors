@@ -56,6 +56,10 @@ Keys marked "starts null" stop the run at the point they are read until the owne
 | `psychometric-procedure.yaml` | `literature.criteria.measures_construct`                | Non-empty text; closed question. The section is optional; an absent key reads as unset. Owner pastes it. |
 | `psychometric-procedure.yaml` | `literature.criteria.business_key_decision`             | Non-empty text; closed question. Same rules as above.                                            |
 | `pipeline-runtime.yaml`       | `stages.literature_attempt_timeout_seconds`             | Positive number (seconds); starts null; Stage_Attempt timeout of the literature stage only       |
+| `psychometric-procedure.yaml` | `structural_screening.selection_order`                  | List of `i_cvi`, `kappa_star`, `stability`, `attribute_flags`; non-empty, no repeat; OD-SS-2. Owner pastes it (block below). Never sent to the R service. |
+| `model-config.yaml`           | `embedding.max_batch_size`                              | Positive integer; texts per embedding request. Set to 100 by the owner.                          |
+| `pipeline-runtime.yaml`       | `stages.structural_screening_attempt_timeout_seconds`   | Positive number (seconds); starts null (OD-SS-6); Stage_Attempt timeout of the structural screening stage only |
+| `pipeline-runtime.yaml`       | `r_service.request_timeout_seconds`                     | Positive number (seconds); starts null (OD-SS-6); timeout of one R service request. The section is optional; an absent key reads as unset. |
 | `pipeline-runtime.yaml`       | `literature_tools.<api>.timeout_seconds`                | Positive number (seconds); starts null; `<api>` is `openalex`, `crossref` or `semantic_scholar`  |
 | `pipeline-runtime.yaml`       | `literature_tools.<api>.min_interval_seconds`           | Positive number (seconds); starts null; same three APIs                                          |
 | `pipeline-runtime.yaml`       | `literature_tools.max_results_per_search`               | Positive integer; starts null; results requested per search call, within each API's page limit   |
@@ -98,6 +102,10 @@ Keys marked "starts null" or "starts unset" stop the run at the point they are r
 ## Committee keys (visual-committee)
 
 `copy-text.yaml` holds `committee.members.<stage>.name` for the eight stages in Stage_Order. Each is a Drafted_Chrome_Key committed as `null`; the owner approves the text (OD-VIS-3). The run page reads them on the server, so a `null` name stops the run page with a `ConfigError` naming the key.
+
+### Tier B keys (visual-committee)
+
+Committed as `null` until the owner approves the text (OD-VIS-8): `run_page.step_progress_template` (placeholders `{n}`, `{total}`), `run_page.minutes_heading`, `run_page.cancelled_stage_template` (`{stage}`), `catalog.heading`, `measure.tagline`, `measure.role_desc_scientist`, `measure.role_desc_business`, `validity_ladder.heading`. `validity_ladder.max_rung_note` is an owner-written key. A component reads a key only after it is set; a `null` key makes the task that reads it skip its text.
 
 ## How the owner decides a value
 
@@ -163,8 +171,24 @@ A relative path is resolved against `process.cwd()`. Results are cached per dire
 - The fields come from the exported constant `EGA_CONTRACT_FIELDS`. A test compares it to the contract.
 - If any contract field is `null`, the builder throws `ConfigError` naming the first such key, for example `structural_screening.wto_threshold`. No partial object is returned, so a `null` never reaches the R service.
 - `uva_method` must be `mbr` (any letter case). Any other value throws `ConfigError` with key `structural_screening.uva_method`, because the R service accepts only `mbr`.
-- Extra keys added to `structural_screening` are never sent to the R service.
+- Extra keys added to `structural_screening` are never sent to the R service. `selection_order` is one such key.
+
+### Owner paste block for `selection_order` (OD-SS-2)
+
+Only the owner edits `psychometric-procedure.yaml`. Paste this at the end of the `structural_screening` section, indented two spaces, and reorder the list if you decide another order. Each name appears once; the four names are `i_cvi`, `kappa_star`, `stability`, `attribute_flags`.
+
+```yaml
+  selection_order: # OD-SS-2
+    - i_cvi
+    - kappa_star
+    - stability
+    - attribute_flags
+```
 - The builder does not read `R_SERVICE_URL`.
+
+### Structural screening and embeddings
+- `embedding.provider`, `embedding.model`, `embedding.dimensions` and `embedding.max_batch_size` in `model-config.yaml` choose the embedding model. Only `src/lib/embeddings/providers.ts` maps a provider key to an SDK class (see `.kiro/steering/tech.md`).
+- `structural_screening.selection_order` and `stages.structural_screening_attempt_timeout_seconds` are described in the keys table above.
 
 ## Other accessors
 

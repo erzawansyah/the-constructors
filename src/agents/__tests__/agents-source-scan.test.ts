@@ -626,6 +626,28 @@ function loadSrcNonTest(): SourceFile[] {
     .map(({ rel, full }) => ({ rel, text: fs.readFileSync(full, "utf8") }));
 }
 
+/** Replaces module specifiers (`from "x"`) with spaces; offsets and newlines kept. */
+function blankModuleSpecifiers(text: string): string {
+  return text.replace(/from\s+["'][^"']*["']/g, (m) =>
+    m.replace(/[^\n]/g, " "),
+  );
+}
+
+/**
+ * The only file besides models/factory.ts allowed to spell vendor keys and
+ * import vendor SDKs (OD-SS-7, FR-STRUCT-06). Path relative to `src/`.
+ */
+const EMBEDDING_PROVIDERS = "lib/embeddings/providers.ts";
+
+/** Scan names for providers.ts: every name except the vendor keys. */
+function embeddingProviderNames(
+  names: readonly string[],
+  vendorKeys: readonly string[],
+): string[] {
+  const allowed = new Set(vendorKeys.map((k) => k.toLowerCase()));
+  return names.filter((n) => !allowed.has(n.toLowerCase()));
+}
+
 /** Lines with a DOI or an author-year citation; `.ts` comments are blanked first (code and prompts are checked). */
 export function findCitationPatterns(text: string, isCode: boolean): string[] {
   const hits: string[] = [];
@@ -742,13 +764,60 @@ describe("src/agents/literature source scan", () => {
       .flatMap((f) =>
         // Module specifiers are fixed by their packages (for example a font subpath).
         findWholeWords(
-          f.text.replace(/from\s+["'][^"']*["']/g, (m) =>
-            m.replace(/[^\n]/g, " "),
-          ),
-          names,
+          blankModuleSpecifiers(f.text),
+          f.rel === EMBEDDING_PROVIDERS
+            ? embeddingProviderNames(names, keys)
+            : names,
         ).map((h) => `src/${f.rel}: ${h}`),
       );
     expect(violations).toEqual([]);
+  });
+
+  // OD-SS-7 / FR-STRUCT-06: the one allowance is src/lib/embeddings/providers.ts,
+  // for vendor keys and vendor SDK imports only. It must hold no model id and no
+  // other model-config.yaml name (model ids arrive as arguments). client.ts and
+  // every other file stay fully scanned by the rule above.
+  it("2.16 / OD-SS-7: providers.ts holds no model id or model-config name (vendor keys and SDK imports allowed)", () => {
+    const factoryText = (
+      loadFiles().find((f) => f.rel === FACTORY) as SourceFile
+    ).text;
+    const keys = vendorKeysFromFactory(factoryText);
+    const yamlText = fs.readFileSync(
+      path.join(REPO_ROOT, "app-config", "model-config.yaml"),
+      "utf8",
+    );
+    const names = embeddingProviderNames(
+      [...keys, ...collectNameValues(parse(yamlText))],
+      keys,
+    );
+    const target = loadSrcNonTest().find((f) => f.rel === EMBEDDING_PROVIDERS);
+    expect(target).toBeDefined();
+    const text = blankModuleSpecifiers((target as SourceFile).text);
+    expect(findWholeWords(text, names)).toEqual([]);
+    // No string literal that looks like a model id (digit plus dash or dot) unless it is a vendor key.
+    const spelled = [...text.matchAll(/["']([a-z][a-z0-9_.-]*)["']/g)].map(
+      (m) => m[1] as string,
+    );
+    const modelLike = spelled.filter(
+      (s) => /\d/.test(s) && /[-.]/.test(s) && !keys.includes(s),
+    );
+    expect(modelLike).toEqual([]);
+  });
+
+  it("2.16 / OD-SS-7: the providers.ts allowance is narrow (mechanism on injected samples)", () => {
+    const keys = ["zzvendor"];
+    const names = embeddingProviderNames(
+      ["zzvendor", "zzmodel-1", "zzprovider"],
+      keys,
+    );
+    expect([...names].sort()).toEqual(["zzmodel-1", "zzprovider"]);
+    expect(findWholeWords("const k = 'zzvendor';", names)).toEqual([]);
+    expect(findWholeWords("const m = 'zzmodel-1';", names)).toHaveLength(1);
+    // Any other file keeps the full name list, vendor keys included.
+    expect(
+      findWholeWords("const k = 'zzvendor';", ["zzvendor", "zzmodel-1"]),
+    ).toHaveLength(1);
+    expect(EMBEDDING_PROVIDERS).toBe("lib/embeddings/providers.ts");
   });
 
   it("9.8: resetLimitersForTests is called only from test files", () => {

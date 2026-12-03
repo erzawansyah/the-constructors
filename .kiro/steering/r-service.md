@@ -64,6 +64,7 @@ Choose the HTTP status by condition class (`validation_error` → 400, any other
 - Read the base URL from `R_SERVICE_URL`; never hardcode a host or port.
 - Build the `/ega` config with the config-structure builder (`buildEgaConfig`), which throws before any HTTP call if a field is null. Never send null.
 - Check the HTTP status, then parse JSON, then check `status` (`"success"`, `"warning"`, `"error"`). A `"warning"` from `/cfa` is non-convergence, not success.
+- Item ids: the R service needs valid R identifiers, so the client sends `it_<n>` for item `it-<n>` and maps every id in the response back (`src/lib/r-service/ids.ts`: `toRItemId`, `fromRItemId`). Never send `it-<n>` and never store `it_<n>`.
 - Log each call (endpoint, `request_id`, duration, removed items and scores) for traceability.
 
 ## Deployment

@@ -80,6 +80,7 @@ const embeddingSchema = z.strictObject({
   provider: methodName(),
   model: methodName(),
   dimensions: positiveInt(),
+  max_batch_size: positiveInt(),
 });
 
 // `satisfies` rejects a missing or extra stage, so the keys equal PROMPT_STAGES.

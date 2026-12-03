@@ -46,6 +46,7 @@ export type NullableCategory =
   | "methodName"
   | "optionList"
   | "enumOf"
+  | "enumList" // nullable non-empty list of unique values drawn from `enumValues`
   | "openText"
   | "openTemplate" // nullable; when set, contains the required placeholders
   | "responseOptions"; // nullable list of `{ value, label }` (item-pool response format)
@@ -98,6 +99,7 @@ const NULLABLE: ReadonlySet<LeafCategory> = new Set<LeafCategory>([
   "methodName",
   "optionList",
   "enumOf",
+  "enumList",
   "openText",
   "openTemplate",
   "responseOptions",
@@ -121,6 +123,7 @@ function baseTypeOf(category: LeafCategory): BaseType {
     case "template":
       return "string";
     case "optionList":
+    case "enumList":
     case "textList":
     case "nameList":
     case "flagList":
@@ -228,6 +231,13 @@ const PROCEDURE_LEAVES = table([
   ["structural_screening.random_seed", "seed"],
   ["structural_screening.uva_method", "methodName"],
   ["structural_screening.bootstrap_type", "methodName"],
+  [
+    "structural_screening.selection_order",
+    {
+      category: "enumList",
+      enumValues: ["i_cvi", "kappa_star", "stability", "attribute_flags"],
+    },
+  ],
   ["simulation.persona_multiplier", "positiveNumber"],
   ["simulation.latent_trait_distribution", "methodName"],
   ["simulation.latent_trait_mean", "unboundedNumber"],
@@ -264,6 +274,7 @@ const MODEL_LEAVES = table([
   ["embedding.provider", "methodName"],
   ["embedding.model", "methodName"],
   ["embedding.dimensions", "positiveInt"],
+  ["embedding.max_batch_size", "positiveInt"],
   ...PROMPT_STAGES.map((s) => [`prompt_versions.${s}`, "text"] as const),
 ]);
 
@@ -644,6 +655,8 @@ const RUNTIME_LEAVES = table([
   ["stages.item_writer_attempt_timeout_seconds", "positiveNumber"],
   ["stages.language_reviewer_attempt_timeout_seconds", "positiveNumber"],
   ["stages.content_panel_attempt_timeout_seconds", "positiveNumber"],
+  ["stages.structural_screening_attempt_timeout_seconds", "positiveNumber"],
+  ["r_service.request_timeout_seconds", "positiveNumber"],
   ["runs.max_active_per_creator", "positiveInt"],
   ["runs.max_request_chars", "positiveInt"],
   ["runs.max_answer_chars", "positiveInt"],
@@ -883,6 +896,11 @@ export function arbValidValue(
       return arbNonEmptyString;
     case "enumOf":
       return fc.constantFrom(...(spec.enumValues ?? []));
+    case "enumList":
+      return fc.uniqueArray(fc.constantFrom(...(spec.enumValues ?? [])), {
+        minLength: 1,
+        maxLength: (spec.enumValues ?? []).length,
+      });
     case "optionList":
     case "textList":
       return fc.array(arbNonEmptyString, { minLength: 1, maxLength: 5 });

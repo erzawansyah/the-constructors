@@ -110,6 +110,16 @@ function isSupportedVendorKey(value: string): value is SupportedVendorKey {
   return Object.prototype.hasOwnProperty.call(VENDOR_KEY_MAP, value);
 }
 
+/**
+ * Name of the API_Key_Variable of a vendor key, or undefined for an unknown
+ * vendor key. Used by the Embedding_Client so both read the same variable.
+ */
+export function apiKeyVariableFor(vendorKey: string): string | undefined {
+  return isSupportedVendorKey(vendorKey)
+    ? VENDOR_KEY_MAP[vendorKey].apiKeyVariable
+    : undefined;
+}
+
 function isStageKey(value: string): value is StageKey {
   return (STAGE_KEYS as readonly string[]).includes(value);
 }
@@ -234,10 +244,7 @@ export function buildStageModel(
 const JUDGES_KEY = "stages.content_panel.judges";
 
 /** Builds the model of one content-panel judge (Requirement 3). */
-export function buildJudgeModel(
-  id: string,
-  options?: LoadOptions,
-): BuiltModel {
+export function buildJudgeModel(id: string, options?: LoadOptions): BuiltModel {
   const file = modelFilePath(options);
   const raw = loadConfig("model", options).stages.content_panel.judges;
   if (!raw.some((judge) => judge.id === id)) {

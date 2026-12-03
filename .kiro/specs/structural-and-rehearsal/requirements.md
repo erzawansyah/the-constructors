@@ -2,7 +2,7 @@
 
 ## Introduction
 
-The structural-and-rehearsal spec replaces the `structural_screening` and `simulation` Stub_Stages with the sixth and seventh real stages of The Constructors (PRD 7.7 FR-STRUCT-1 to FR-STRUCT-6 and PRD 7.8 FR-SIM-1 to FR-SIM-6). It also builds the two server-only clients both stages need: an Embedding_Client and an R_Client for `r-service/CONTRACT.md`.
+The structural-and-rehearsal spec replaces the `structural_screening` and `simulation` Stub_Stages with the sixth and seventh real stages of The Constructors (PRD 7.7 FR-STRUCT-1 to FR-STRUCT-6 and PRD 7.8 FR-SIM-1 to FR-SIM-6). It also builds the two worker-safe server clients both stages need: an Embedding_Client and an R_Client for `r-service/CONTRACT.md`.
 
 - **Structural screening (AI-GENIE).** The stage embeds the text of every active item, calls the R service `/ega`, applies the removals (UVA redundancy, bootEGA instability), records NMI before and after, runs the Coverage_Gate, and selects the final draft items per dimension. The rest become `reserve`. No language model is called. The results are labeled structural semantic screening and are never described as factor analysis of human responses.
 - **Technical rehearsal.** The stage samples Personas by code from configured latent-trait parameters, asks the `persona_simulator` model to answer the selected items in character (one structured call per Persona), turns labels into numbers, calls `/cfa` (ordinal), and stores the outcome in the existing `sim_*` tables. It is a technical rehearsal (smoke test), not validation. No fit cut-off decides anything. When `simulation.enabled` is `false` the stage ends `completed` with `skipped: true`, and the run continues without it.
@@ -48,9 +48,9 @@ Reused unchanged from earlier specs: Creator, Creator_Role, Stage_Outcome, Stage
 
 - **Structural_Screening_Stage**: the real Stage_Implementation of Stage_Name `structural_screening`.
 - **Simulation_Stage**: the real Stage_Implementation of Stage_Name `simulation`.
-- **Embedding_Client**: server-only module that returns one vector per input text from the configured embedding provider.
+- **Embedding_Client**: worker-safe server module, no server-only, never reachable from a 'use client' module that returns one vector per input text from the configured embedding provider.
 - **Embedding_Adapter**: the per-provider function inside the one adapter map of `src/lib/embeddings/providers.ts`.
-- **R_Client**: server-only module that calls `GET /health`, `POST /ega` and `POST /cfa` of the R service at `R_SERVICE_URL`.
+- **R_Client**: worker-safe server module, no server-only, never reachable from a 'use client' module that calls `GET /health`, `POST /ega` and `POST /cfa` of the R service at `R_SERVICE_URL`.
 - **R_Item_Id**: the alias of an Item_Id sent to R: `it-<n>` becomes `it_<n>`. Results are mapped back to Item_Ids by code.
 - **EGA_Request**, **EGA_Response**: the `/ega` bodies of `r-service/CONTRACT.md`. **CFA_Request**, **CFA_Response**: the `/cfa` bodies.
 - **UVA_Removal**: an item in `uva.removed_items` with its entry in `uva.removed_wto_scores` (`redundant_with`, `wto`).
@@ -81,7 +81,7 @@ Each criterion has a flat id `FR-STRUCT-NN` or `FR-SIM-NN`. Tasks link to these 
 3. `FR-STRUCT-03` IF a returned vector's length differs from `embedding.dimensions`, or a vector holds a value that is not a finite number, or the count of vectors differs from the count of texts, THEN THE Embedding_Client SHALL throw an error that names the provider, the expected and the actual value, and the text index.
 4. `FR-STRUCT-04` THE Embedding_Client SHALL read the API key from the provider's existing env variable through the same lookup the model factory uses, SHALL throw `MissingApiKeyError` when it is absent, and SHALL never log, return or store it.
 5. `FR-STRUCT-05` THE Embedding_Client SHALL return, with the vectors, the provider, model, dimensions, batch count, latency and token usage (`null` when the provider reports none). THE stage SHALL store them in the `structural_result` entry and SHALL write nothing to `agent_calls`.
-6. `FR-STRUCT-06` THE Embedding_Client and its adapters SHALL import `server-only`, SHALL create no SDK client and read no env variable at import time, and SHALL be the only code outside `src/agents/models/factory.ts` that imports a vendor SDK (the steering line is updated in task 10.2 after the owner approves it in task 1).
+6. `FR-STRUCT-06` THE Embedding_Client and its adapters SHALL be worker-safe server modules (no `server-only` import, never reachable from a 'use client' module), SHALL create no SDK client and read no env variable at import time, and SHALL be the only code outside `src/agents/models/factory.ts` that imports a vendor SDK (the steering line is updated in task 10.2 after the owner approves it in task 1).
 7. `FR-STRUCT-07` THE Embedding_Client SHALL reject an empty text list and an empty text with an error that names the index, before any network call.
 
 ### Requirement 2: R_Client

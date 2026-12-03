@@ -1,8 +1,10 @@
 /** Stub_Stage: simulation. Calls no model and writes no scale data. */
-import type { StageImplementation } from "../outcomes";
-import { stubInputSchema, stubOutput, stubOutputSchema } from "./stub-common";
+import { structuralOutputSchema } from "@/agents/structural/schemas";
 
-export const simulationInputSchema = stubInputSchema("structural_screening");
+import type { StageImplementation } from "../outcomes";
+import { stubOutput, stubOutputSchema } from "./stub-common";
+
+export const simulationInputSchema = structuralOutputSchema;
 export const simulationOutputSchema = stubOutputSchema("simulation");
 
 export const simulationStage: StageImplementation = {
