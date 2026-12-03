@@ -1,5 +1,7 @@
 # Requirements Document
 
+> Note: the accent colour (indigo-600, static `--color-accent` in `@theme`) and the Geist UI font are superseded by the visual-committee spec. The current values are described in `.kiro/steering/ui-components.md`.
+
 ## Introduction
 
 The UI shell is the first set of user-facing screens of The Constructors. The screens are built on what exists today: the config loader in `src/lib/config/` (`get`, `isSet`, `ConfigError`), the Supabase schema and RPCs in `supabase/migrations/`, and `app-config/copy-text.yaml`. The shell adds one database migration of its own (Requirements 14 and 15) and one change to the copy-text test (Requirement 16). No pipeline agent is involved. The creator run screen (committee, item funnel, interrupts), item editing and the publish form belong to later specs.

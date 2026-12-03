@@ -11,7 +11,7 @@ Rules for every component under `src/components/` and every route under `src/app
 
 Every component lives in exactly one layer:
 
-- **tokens** — Tailwind v4 theme variables in `src/app/globals.css` (`@theme`): neutral white/grey base, indigo-600 accent, green for kept or passed, muted red for dropped, amber for waiting on the user. Geist for UI text, Geist Mono for every metric number.
+- **tokens** — colours live in `:root` and `.dark` in `src/app/globals.css` and are mapped in `@theme inline`: cool grey-lavender base, `accent-mark` indigo (`oklch(0.47 0.2 276)` light, `oklch(0.7 0.15 276)` dark), green for kept or passed, red for dropped, amber for waiting on the user; radius `0.875rem`. Hanken Grotesk for UI text, Bricolage Grotesque for display, Newsreader for question text, Geist Mono for every metric number. Dark mode follows the system setting (`THEME_SCRIPT` in `layout.tsx` sets `.dark`).
 - **atoms** — `src/components/atoms/`.
 - **molecules** — `src/components/molecules/`.
 - **organisms** — `src/components/organisms/`.

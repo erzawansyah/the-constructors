@@ -1,5 +1,7 @@
 # Design Document
 
+> Note: the Stage_List / StageList parts of this spec are superseded by the visual-committee spec (CommitteeBench, FloorCard, MinutesList). `run_page.succeeded_body` will be removed by report-and-review task 9.5.
+
 ## Overview
 
 The run screen joins the ui-shell screens to the pipeline-skeleton backend. A Creator types a topic and picks a role in the Measure_Box, presses Generate, lands on `/runs/[id]`, watches the eight Stage_Slots update by polling, answers the open Stage_Question, can cancel the run, and sees how it ended. The Dashboard gains a Run_List. A signed-out visitor keeps the typed text and role in the tab's sessionStorage through sign-up or sign-in and finds them restored on the Landing_Page. The `/generate` placeholder is retired.

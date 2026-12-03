@@ -1,5 +1,7 @@
 # Implementation Plan: UI Shell
 
+> Note: the accent colour (indigo-600, static `--color-accent` in `@theme`) and the Geist UI font are superseded by the visual-committee spec. The current values are described in `.kiro/steering/ui-components.md`.
+
 ## Overview
 
 The UI shell is built in TypeScript (Next.js 16 App Router, React 19, Tailwind v4, shadcn/ui on Radix, `@supabase/ssr`), plus one SQL migration with pgTAP tests and a bash/SQL demo loader. The order follows the design: foundation and theme, copy helper and copy keys, the database migration, pure respondent helpers, then the Atomic layers (atoms, molecules, organisms, templates), then pages and routes, then the boundary tests, the demo fixture and the steering check.

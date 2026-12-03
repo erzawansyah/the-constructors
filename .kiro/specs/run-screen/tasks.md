@@ -1,5 +1,7 @@
 # Implementation Plan: run-screen
 
+> Note: the Stage_List / StageList parts of this spec are superseded by the visual-committee spec (CommitteeBench, FloorCard, MinutesList). `run_page.succeeded_body` will be removed by report-and-review task 9.5.
+
 ## Overview
 
 The run screen is built in TypeScript (Next.js 16 App Router, React 19, Tailwind v4, shadcn/ui, `@supabase/ssr`, vitest, fast-check). It adds no migration, so no task runs `npx supabase db reset` and pgTAP is run only at checkpoints to confirm nothing changed. The order follows the design:

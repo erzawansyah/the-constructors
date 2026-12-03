@@ -1,5 +1,7 @@
 # Design Document
 
+> Note: the accent colour (indigo-600, static `--color-accent` in `@theme`) and the Geist UI font are superseded by the visual-committee spec. The current values are described in `.kiro/steering/ui-components.md`.
+
 ## Overview
 
 The UI shell is the first set of user-facing screens of The Constructors. It is built on the pieces already committed: the config loader in `src/lib/config/`, the Supabase schema and RPCs in `supabase/migrations/`, and `app-config/copy-text.yaml`. The shell adds a styling foundation, a server-side copy helper, an Atomic-Design component library, the landing page with the catalog, Creator authentication, the anonymous respondent flow at `/s/[token]`, the Creator dashboard, one new database migration (the respondent-feedback function and a required option-label rule), one change to the copy-text test, and a development-only demo data fixture with a load command that needs no `psql` on the host.

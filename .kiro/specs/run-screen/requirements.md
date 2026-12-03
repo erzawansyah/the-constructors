@@ -1,5 +1,7 @@
 # Requirements Document
 
+> Note: the Stage_List / StageList parts of this spec are superseded by the visual-committee spec (CommitteeBench, FloorCard, MinutesList). `run_page.succeeded_body` will be removed by report-and-review task 9.5.
+
 ## Introduction
 
 The run screen connects the ui-shell screens to the pipeline-skeleton backend. A Creator starts a Pipeline_Run from the Measure_Box on the Landing_Page, watches the run on its own page, answers the run's Stage_Questions and cancels the run. Every Stage_Implementation is still a Stub_Stage; this spec builds screens and wiring, not agents.
@@ -199,7 +201,7 @@ New terms:
 7. WHEN the Run_Status is `failed` and the Run_Read_Model returns a Failure_Reason, THE Terminal_Panel SHALL show the text returned by `renderFailureText` for that Failure_Reason.
 8. WHEN the Failure_Reason carries a config file name, THE Terminal_Panel SHALL also show the template `run_page.failure_config_file_template` with `{file}` filled with that file name.
 9. IF the Run_Status is `failed` and the Run_Read_Model returns no Failure_Reason, THEN THE Terminal_Panel SHALL show the text of `pipeline_run.failed_generic` and THE Run_Page SHALL write a server log line naming the run id and the missing Failure_Reason.
-10. WHEN the Run_Status is `cancelled`, THE Terminal_Panel SHALL show the label `pipeline_run.status_cancelled` and no further outcome text.
+10. WHEN the Run_Status is `cancelled`, THE Terminal_Panel SHALL show the label `pipeline_run.status_cancelled` and, when a Stage_Slot has the status `cancelled`, the template `run_page.cancelled_stage_template` with `{stage}` filled from `stage_names.<stage>` of that slot. THE Run_Page SHALL hide the header status chip at every Terminal_Status and show the Terminal_Panel directly under the Request_Text, and SHALL move focus to the Terminal_Panel after a cancel result.
 11. THE Terminal_Panel SHALL show no stack trace, no `stage_results.error_message` and no Worker_State data.
 
 ### Requirement 10: Stub honesty notice
