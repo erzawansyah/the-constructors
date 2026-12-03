@@ -28,7 +28,8 @@ Terms reused unchanged from earlier specs: Creator, Creator_Role, Request_Text, 
 - **Semantic_Scholar_Tool**: the tool that searches Semantic Scholar papers and reads the details of one paper.
 - **Http_Client**: the plain HTTP client behind one Literature_Tool, with an injected fetch function, a request timeout and a Rate_Limiter.
 - **Rate_Limiter**: the per-API component that spaces requests to one API by that API's configured minimum interval and honors a `Retry-After` header.
-- **Contact_Email**: the value of the optional environment variable `LITERATURE_CONTACT_EMAIL`, sent as the polite-pool contact to OpenAlex and Crossref when set.
+- **Contact_Email**: the value of the optional environment variable `LITERATURE_CONTACT_EMAIL`, sent as the polite-pool contact to Crossref only when set (owner decision OD-L13).
+- **OpenAlex_Key**: the value of the optional environment variable `OPENALEX_API_KEY`, sent to OpenAlex when set (owner decision OD-L13).
 - **Semantic_Scholar_Key**: the value of the optional environment variable `SEMANTIC_SCHOLAR_API_KEY`, sent to Semantic Scholar when set.
 - **Tool_Base_Url_Variable**: one of the environment variables `OPENALEX_API_URL`, `CROSSREF_API_URL` and `SEMANTIC_SCHOLAR_API_URL`, each holding the base URL of one literature API.
 - **Tool_Call_Record**: the persisted record of one Literature_Tool call: tool name, validated arguments, start time, duration, outcome (`ok`, `not_found`, `error`), the HTTP status when one was received, and the Work_Keys returned.
@@ -96,7 +97,7 @@ Terms reused unchanged from earlier specs: Creator, Creator_Role, Request_Text, 
 3. THE Semantic_Scholar_Tool SHALL search Semantic Scholar papers by a query string and SHALL read the details of one paper by its Semantic Scholar id.
 4. THE OpenAlex_Tool, THE Crossref_Tool and THE Semantic_Scholar_Tool SHALL read the base URL of their API from `OPENALEX_API_URL`, `CROSSREF_API_URL` and `SEMANTIC_SCHOLAR_API_URL` respectively, and IF the Tool_Base_Url_Variable of a tool is unset, THEN THE Http_Client SHALL fail the tool call with an error that names the variable.
 5. WHERE `SEMANTIC_SCHOLAR_API_KEY` is set, THE Semantic_Scholar_Tool SHALL send the Semantic_Scholar_Key with each request in the header the Semantic Scholar API defines; WHERE the variable is unset, THE Semantic_Scholar_Tool SHALL send requests without a key.
-6. WHERE `LITERATURE_CONTACT_EMAIL` is set, THE OpenAlex_Tool and THE Crossref_Tool SHALL send the Contact_Email as the polite-pool contact in the form each API defines; WHERE the variable is unset, THE OpenAlex_Tool and THE Crossref_Tool SHALL send no contact value.
+6. WHERE `LITERATURE_CONTACT_EMAIL` is set, THE Crossref_Tool SHALL send the Contact_Email as the polite-pool contact in the form the Crossref API defines; WHERE the variable is unset, THE Crossref_Tool SHALL send no contact value; THE OpenAlex_Tool SHALL send no Contact_Email in either case (owner decision OD-L13).
 7. Each Http_Client SHALL abort a request that exceeds `literature_tools.<api>.timeout_seconds` read through the Config_Loader, and SHALL report the outcome `error` with the timeout named.
 8. THE Rate_Limiter of each API SHALL start no request to that API earlier than `literature_tools.<api>.min_interval_seconds` after the start of the previous request to the same API in the same process.
 9. WHEN an API answers with HTTP status 429, THE Rate_Limiter SHALL start no further request to that API before the time the `Retry-After` header states, and THE tool call SHALL report the outcome `error` with the status to the Research_Loop.
@@ -104,11 +105,12 @@ Terms reused unchanged from earlier specs: Creator, Creator_Role, Request_Text, 
 11. IF a `literature_tools.*` key is a Null_Value, THEN THE Literature_Stage SHALL propagate the ConfigError that names the key before the first model call of the Stage_Attempt.
 12. Each Http_Client SHALL validate every response body with a Zod schema, and IF a body fails the schema, THEN THE tool call SHALL report the outcome `error` naming the API, and SHALL pass no unvalidated field to the model.
 13. Each Literature_Tool SHALL declare a Zod input schema for its arguments and SHALL reject arguments outside it before any HTTP request.
-14. WHEN a tool call fails (timeout, network error, HTTP status other than 200, invalid body), THE Literature_Tool SHALL return the failure to the Research_Loop as a tool error result, and THE Research_Loop SHALL continue within the Literature_Bound.
-15. THE Http_Clients SHALL write no Semantic_Scholar_Key and no Contact_Email into a Tool_Call_Record, a Trace_Record, a log line or an error message.
+14. WHEN a tool call fails (timeout, network error, HTTP status other than 200, invalid body), THE Literature_Tool SHALL return the failure to the Research_Loop as a tool error result, and THE Research_Loop SHALL continue within the Literature_Bound. An OpenAlex response that refuses or limits a request, with or without an OpenAlex_Key, is such a failure: a status 429 follows criterion 2.9 and any other status other than 200 follows this criterion.
+15. THE Http_Clients SHALL write no OpenAlex_Key, no Semantic_Scholar_Key and no Contact_Email into a Tool_Call_Record, a Trace_Record, a tool result returned to the Research_Loop, a log line or an error message.
 16. THE Http_Clients SHALL build every request URL with URL and query-parameter encoding APIs, and SHALL place no tool argument into a URL by string concatenation.
 17. FOR ALL sequences of request times and minimum intervals, THE Rate_Limiter SHALL keep consecutive request starts to one API at least the minimum interval apart (property, with a fake clock).
 18. FOR ALL DOI strings, normalizing a Normalized_DOI again SHALL return the same Normalized_DOI (idempotence property).
+19. WHERE `OPENALEX_API_KEY` is set, THE OpenAlex_Tool SHALL send the OpenAlex_Key with each request as the OpenAlex API documents (the `api_key` query parameter or an `Authorization: Bearer` header; the design chooses one); WHERE the variable is unset, THE OpenAlex_Tool SHALL send requests without a key (owner decision OD-L13).
 
 ### Requirement 3: The bounded research loop
 
@@ -142,7 +144,7 @@ Terms reused unchanged from earlier specs: Creator, Creator_Role, Request_Text, 
 2. THE Draft_Report schema and `literatureReportSchema` SHALL express every Citation as a Work_Key and SHALL contain no free-text citation, DOI, title, author or year written by the model.
 3. THE Literature_Stage SHALL fill the citation fields of the Literature_Report (title, authors, year, DOI, source tool) by copying them from the cited Work in the Research_Record.
 4. IF a Citation names a Work_Key that is not in the current run's Research_Record, THEN THE Grounding_Check SHALL fail validation with an error that names the Work_Key and the statement.
-5. THE Construct_Framework definition and each dimension SHALL carry at least `literature.min_citations_per_decision` distinct Citations, read through the Config_Loader, or SHALL be a Model_Knowledge_Statement with an Empty_Search_Basis.
+5. THE Construct_Framework definition and each dimension SHALL carry at least `literature.min_citations_per_decision` distinct Citations, read through the Config_Loader, or SHALL be a Model_Knowledge_Statement with an Empty_Search_Basis; THE Grounding_Check SHALL count Citations to Works with the same Normalized_DOI as one distinct Citation, so that one publication returned by two Literature_Tools counts once (owner decision OD-L17).
 6. IF `literature.min_citations_per_decision` is a Null_Value, THEN THE Literature_Stage SHALL propagate the ConfigError with reason `unset` that names the key before the first model call.
 7. Each indicator, each Orbiting_Construct definition and each Theory_Choice alternative SHALL carry at least one Citation or SHALL be a Model_Knowledge_Statement with an Empty_Search_Basis.
 8. IF a Model_Knowledge_Statement names no Tool_Call_Record, or names a Tool_Call_Record that is not in the current run's Research_Record, is not a search call, has an outcome other than `ok` or returned one or more Works, THEN THE Grounding_Check SHALL fail validation with an error that names the statement and the Tool_Call_Record.
@@ -204,7 +206,7 @@ Terms reused unchanged from earlier specs: Creator, Creator_Role, Request_Text, 
 4. WHEN at least one Matching_Scale exists, THE Literature_Stage SHALL ask one Existing_Scale_Gate that lists every Matching_Scale, whose text is the Owner_Wording_Key `literature.existing_scale_question` filled with `{scale_list}`, and whose options are, in this order, the Drafted_Chrome_Keys `literature.option_use_existing_scale` and `literature.option_build_new_scale`.
 5. WHEN no Matching_Scale exists, THE Literature_Stage SHALL ask no Existing_Scale_Gate.
 6. THE Existing_Scale_Gate text SHALL be the owner's text of `literature.existing_scale_question` with only `{scale_list}` filled, so that any suggestion to contact the author or publisher comes from the owner's wording, and THE Literature_Stage SHALL add no model-written text to it.
-7. THE `{scale_list}` value SHALL list each Matching_Scale with its citation fields copied from the Work, its DOI with the DOI_Status label (`literature.doi_verified_label` or `literature.doi_unverified_label`) and its License_Status label `literature.license_status.unknown`, each line rendered by the Drafted_Chrome_Key `literature.scale_list_item_template`.
+7. THE `{scale_list}` value SHALL list each Matching_Scale with its citation fields copied from the Work, its DOI (or the Drafted_Chrome_Key `literature.doi_missing_label` when the Matching_Scale has no DOI) with the DOI_Status label (`literature.doi_verified_label` or `literature.doi_unverified_label`) and its License_Status label `literature.license_status.unknown`, each line rendered by the Drafted_Chrome_Key `literature.scale_list_item_template`.
 8. THE Existing_Scale_Gate SHALL carry the Question_Purpose `existing_scale_gate`.
 9. THE Run_Page Question_Panel SHALL show the two options of the Existing_Scale_Gate with the option presentation it uses for every other Stage_Question, unchanged by this spec.
 10. WHEN the Creator answers the Existing_Scale_Gate with `literature.option_use_existing_scale`, THE Literature_Stage SHALL return `end_early` with code `existing_scale`, stage `literature`, and a `basis` that holds, for each Matching_Scale, its Work_Key, its DOI and its catalog row id or `null`, so that the Run_Page shows `pipeline_run.early_end_existing_scale`.
@@ -244,7 +246,7 @@ Terms reused unchanged from earlier specs: Creator, Creator_Role, Request_Text, 
 6. WHEN the number of Theory_Questions asked reaches the Theory_Question_Bound and an unresolved Theory_Choice remains, THE Literature_Stage SHALL resolve each remaining Theory_Choice as a Committee_Decision under criterion 10.5, for both Creator_Roles.
 7. IF `literature.max_theory_questions` is a Null_Value when a Theory_Question or Key_Decision_Check is needed, THEN THE Literature_Stage SHALL propagate the ConfigError that names the key before any model call of that Stage_Attempt.
 8. IF `literature.criteria.business_key_decision` is a Null_Value when a Key_Decision_Check is needed, THEN THE Literature_Stage SHALL propagate the ConfigError that names the key.
-9. WHEN the Creator answers a Theory_Question, THE Literature_Stage SHALL apply the chosen alternative to the Draft_Report without a new Research_Loop and SHALL record in the Literature_Report that the Creator chose it.
+9. WHEN the Creator answers a Theory_Question, THE Literature_Stage SHALL record the chosen alternative as the resolution of that Theory_Choice in the Literature_Report, together with the fact that the Creator chose it, without a new Research_Loop and without rewriting the Construct_Framework text (owner decision OD-L16).
 10. IF an answer to a Theory_Question is not one of the stored options, THEN THE Literature_Stage SHALL fail the Stage_Attempt with an error that names the Interrupt_Row id.
 11. THE Literature_Stage SHALL write an `agent_decisions` row for every Committee_Decision and for no Theory_Choice the Creator answered.
 12. FOR ALL Theory_Question_Bound values, Creator_Roles and Key_Decision_Check answers, THE number of Theory_Questions asked in a run SHALL be less than or equal to the Theory_Question_Bound, and every Theory_Choice SHALL end resolved by a Creator answer or a Committee_Decision (property).
@@ -297,11 +299,11 @@ Terms reused unchanged from earlier specs: Creator, Creator_Role, Request_Text, 
 2. THE Runtime_Config schema SHALL gain the section `literature_tools` with `openalex.timeout_seconds`, `openalex.min_interval_seconds`, `crossref.timeout_seconds`, `crossref.min_interval_seconds`, `semantic_scholar.timeout_seconds`, `semantic_scholar.min_interval_seconds` (positive numbers) and `max_results_per_search` (positive integer), all `null` in the committed file with an owner-facing comment and no number.
 3. THE Runtime_Config schema SHALL gain `stages.literature_attempt_timeout_seconds` (positive number) in the `stages` section of `app-config/pipeline-runtime.yaml`, next to `stages.attempt_timeout_seconds`, `null` in the committed file with an owner-facing comment and no number.
 4. THE copy-text schema SHALL gain the Owner_Wording_Keys `literature.existing_scale_question` (template `{scale_list}`), `literature.license_status.unknown`, `literature.doi_unverified_label` and `pipeline_run.failed_literature_incomplete`, all `null` in the committed file.
-5. THE copy-text schema SHALL gain the Drafted_Chrome_Keys `literature.option_use_existing_scale`, `literature.option_build_new_scale`, `literature.doi_verified_label` and `literature.scale_list_item_template` (template with the placeholders the design names), whose texts the design drafts for owner approval and which stay `null` until the owner approves them.
+5. THE copy-text schema SHALL gain the Drafted_Chrome_Keys `literature.option_use_existing_scale`, `literature.option_build_new_scale`, `literature.doi_verified_label`, `literature.doi_missing_label` and `literature.scale_list_item_template` (template with the placeholders `{scale_name}`, `{citation}`, `{doi}`, `{doi_status}` and `{license_status}`), and THE implementation SHALL write into `app-config/copy-text.yaml` exactly the owner-approved texts of the table "Approved Drafted_Chrome_Keys" (owner decisions OD-L14, OD-L15).
 6. THE existing Owner_Wording_Key `pipeline_run.early_end_existing_scale` SHALL stay the text of the `existing_scale` early end, and THE implementation SHALL write no value into it.
-7. THE `.env.example` file SHALL list `OPENALEX_API_URL`, `CROSSREF_API_URL`, `SEMANTIC_SCHOLAR_API_URL`, `SEMANTIC_SCHOLAR_API_KEY` and `LITERATURE_CONTACT_EMAIL` with placeholders only, and `.kiro/steering/tech.md` SHALL list them in its environment-variable table.
+7. THE `.env.example` file SHALL list `OPENALEX_API_URL`, `CROSSREF_API_URL`, `SEMANTIC_SCHOLAR_API_URL`, `OPENALEX_API_KEY`, `SEMANTIC_SCHOLAR_API_KEY` and `LITERATURE_CONTACT_EMAIL` with placeholders only, and `.kiro/steering/tech.md` SHALL list them in its environment-variable table.
 8. THE model-config schema and file SHALL gain one `prompt_versions` key per new Prompt_Stage of this spec (non-psychometric version strings).
-9. THE implementation SHALL fill no Null_Config_Key, Owner_Wording_Key or Drafted_Chrome_Key, SHALL write no vendor or model name, and SHALL use no fallback (`??`, `||`, default parameter) for any of these keys.
+9. THE implementation SHALL fill no Null_Config_Key and no Owner_Wording_Key, SHALL write no Drafted_Chrome_Key text other than the owner-approved texts of criterion 14.5, SHALL write no vendor or model name, and SHALL use no fallback (`??`, `||`, default parameter) for any of these keys.
 
 ### Requirement 15: Tests and the manual live script
 
@@ -312,7 +314,7 @@ Terms reused unchanged from earlier specs: Creator, Creator_Role, Request_Text, 
 1. THE unit and property tests of this spec SHALL use Fake_Models, fake fetch functions for the Http_Clients and in-memory Research_Store, Catalog_Writer, Decision_Writer and TraceSink only, SHALL make no network call and SHALL read no real API key or contact address.
 2. THE test fixtures SHALL use only obviously fake identifiers, titles, authors and DOIs labeled TEST ONLY, and SHALL contain no real DOI and no real citation.
 3. THE property tests SHALL cover the properties of Requirements 2.17, 2.18, 3.15, 4.12, 4.13, 5.8, 7.6, 8.14, 9.10, 10.12 and 11.7, each with a fixed documented seed, at least the run count the existing property tests use, and a printed failing input.
-4. THE tests of the Http_Clients SHALL cover: each tool's request with and without Contact_Email and Semantic_Scholar_Key; an unset Tool_Base_Url_Variable; a timeout; a 429 with `Retry-After`; an invalid body; a non-200 status; and that no key or contact address appears in a Tool_Call_Record or error.
+4. THE tests of the Http_Clients SHALL cover: the OpenAlex_Tool request with and without OpenAlex_Key and with no Contact_Email when `LITERATURE_CONTACT_EMAIL` is set; the Crossref_Tool request with and without Contact_Email; the Semantic_Scholar_Tool request with and without Semantic_Scholar_Key; an OpenAlex refusal status and a 429 mapped to a tool error result; an unset Tool_Base_Url_Variable; a timeout; a 429 with `Retry-After`; an invalid body; a non-200 status; and that no OpenAlex_Key, Semantic_Scholar_Key or Contact_Email appears in a Tool_Call_Record, a Trace_Record, a tool result or an error.
 5. THE tests of the Literature_Stage SHALL cover: null `literature.max_iterations`, `literature.min_citations_per_decision`, `literature.max_theory_questions`, each `literature.criteria.*` and each `literature_tools.*` key with no model call; null `stages.literature_attempt_timeout_seconds` with no Stage_Attempt started; the Literature_Stage timed out by the Literature_Attempt_Timeout and another stage still timed out by `stages.attempt_timeout_seconds`; the Literature_Bound_Failure with no retry; a Citation to an unknown Work_Key; the Citation_Minimum; a Model_Knowledge_Statement with and without an Empty_Search_Basis; DOI verification outcomes; License_Status `unknown` for every entry and catalog row, including when a tool returned publication license information; the Existing_Scale_Gate with both answers including the early end; no gate when every Scale_Match_Decision is `false` or Uncertain; catalog deduplication; no catalog row for an unverified DOI or a missing DOI; `status` `draft` and the `verification_note` record on added rows; Scientist and Business Theory_Choice paths including the bound; an `agent_decisions` row per Committee_Decision; resume without a new Research_Loop; the mismatch errors of Requirement 11.4; and one Trace_Record per model request.
 6. THE pgTAP tests SHALL cover each schema change of this spec: the Normalized_DOI uniqueness of external scales, the Research_Store table with its RLS, grants and cascade, no new column on `public.scales`, and the absence of any change to existing policies.
 7. THE agents source scan SHALL fail on a DOI pattern or an author-year citation in code, prompts or migrations outside TEST ONLY fixtures, on a vendor or model name outside the places steering allows, and on any reference to the Literature_Live_Script from a test or hook.
@@ -341,12 +343,12 @@ Terms reused unchanged from earlier specs: Creator, Creator_Role, Request_Text, 
 
 | Id | Decision |
 | --- | --- |
-| D-L1 | Tools: OpenAlex (search works; title, abstract, year, DOI, authors), Crossref (verify a DOI, read its metadata), Semantic Scholar (search, paper details). Plain HTTP clients as runtime tools with timeouts. Semantic Scholar without a key; optional `SEMANTIC_SCHOLAR_API_KEY` used when set. Optional `LITERATURE_CONTACT_EMAIL` sent as polite-pool contact to OpenAlex and Crossref when set, nothing sent when unset. Each API's rate limits respected. |
+| D-L1 | Tools: OpenAlex (search works; title, abstract, year, DOI, authors), Crossref (verify a DOI, read its metadata), Semantic Scholar (search, paper details). Plain HTTP clients as runtime tools with timeouts. Semantic Scholar without a key; optional `SEMANTIC_SCHOLAR_API_KEY` used when set. Optional `LITERATURE_CONTACT_EMAIL` sent as polite-pool contact to OpenAlex and Crossref when set, nothing sent when unset. Each API's rate limits respected. Refined by OD-L13: the Contact_Email goes to Crossref only, and an optional `OPENALEX_API_KEY` is sent to OpenAlex when set. |
 | D-L2 | Model: `stages.literature` uses the same vendor and model as the interviewer; the owner fills `model-config.yaml`. |
 | D-L3 | Loop: a Strands agent loop with those tools, bounded by `literature.max_iterations`; at the bound without a complete report the stage fails non-retryably, like the interviewer's bound failure. |
 | D-L4 | Grounding: every citation refers to a work a tool returned in this run, checked in code; an unreturned citation fails validation. Model-knowledge statements only when literature is unavailable, flagged. `literature.min_citations_per_decision` is the minimum for the definition and for each dimension. |
 | D-L5 | Output persisted in `stage_results.metrics.output`: construct framework, existing scales (citation, DOI verified through Crossref or marked unverified, license status), orbiting constructs with definitions, all cited. |
-| D-L6 | Existing scales: the Creator can use an existing scale, which ends the run early with code `existing_scale` and copy key `pipeline_run.early_end_existing_scale`, or build a new scale. All question and option texts are Owner_Wording_Keys or Drafted_Chrome_Keys for owner approval. Refined by OD-L1 and OD-L6: because every license is `unknown`, there is no separate open-license question; any suggestion to contact the author or publisher lives in the owner's question text; the "build a new scale" option is no longer de-emphasised. |
+| D-L6 | Existing scales: the Creator can use an existing scale, which ends the run early with code `existing_scale` and copy key `pipeline_run.early_end_existing_scale`, or build a new scale. All question and option texts are Owner_Wording_Keys or Drafted_Chrome_Keys for owner approval. Refined by OD-L1 and OD-L6: because every license is `unknown`, there is no separate open-license question; any suggestion to contact the author or publisher lives in the owner's question text; the "build a new scale" option is no longer de-emphasised. Refined by OD-L14 and OD-L15: the option texts and the DOI and list-line chrome texts are approved. |
 | D-L7 | License status default `unknown`; an article's license is never treated as the scale's license. Refined by OD-L1: nothing automated sets a license. |
 | D-L8 | Catalog: scales found are added as external scales with no items, deduplicated by DOI, written through a service-role path. Items of existing scales are never stored or used verbatim. Refined by OD-L7 and OD-L12: only scales with a Crossref-verified DOI are added, as `draft`; no items are stored for any scale. |
 | D-L9 | Theory choices: Scientist asked through `ask` when ambiguous; Business decided by the committee with rationale in `agent_decisions`, asked only key decisions in plain language; the number of such questions bounded by an owner key. |
@@ -368,6 +370,12 @@ Terms reused unchanged from earlier specs: Creator, Creator_Role, Request_Text, 
 | OD-L10 | New owner key `stages.literature_attempt_timeout_seconds` (`null`) in `app-config/pipeline-runtime.yaml`, used only by the Literature_Stage instead of the shared `stages.attempt_timeout_seconds`. | 3.13, 3.14, 14.3 |
 | OD-L11 | Base-URL environment variables: `OPENALEX_API_URL`, `CROSSREF_API_URL`, `SEMANTIC_SCHOLAR_API_URL`. | 2.4, 14.7 |
 | OD-L12 | No items are stored for any scale in this spec. | 9.1, 9.7, 9.8 |
+| OD-L13 | OpenAlex (design item N-1): the OpenAlex_Tool stops sending `LITERATURE_CONTACT_EMAIL`; the Contact_Email goes to Crossref only. A new optional `OPENALEX_API_KEY` is sent to OpenAlex as the OpenAlex API documents (the `api_key` query parameter or an `Authorization: Bearer` header, per [OpenAlex authentication](https://help.openalex.org/api/authentication/)) when set; nothing is sent when unset. The key is never logged and never appears in a Trace_Record, Tool_Call_Record or tool result, like `SEMANTIC_SCHOLAR_API_KEY`. OpenAlex moved to key-based metering on 2026-02-13, so without a key OpenAlex may limit or refuse calls; such responses are tool errors under the existing HTTP status handling (2.9, 2.14), with no new behavior. | 2.6, 2.14, 2.15, 2.19, 14.7, 15.4 |
+| OD-L14 | Drafted_Chrome_Key `literature.doi_missing_label` (design item N-2) approved with the text `no DOI`; it fills the DOI of a Matching_Scale that has no DOI in `{scale_list}`. | 8.7, 14.5 |
+| OD-L15 | Drafted_Chrome_Keys `literature.option_use_existing_scale`, `literature.option_build_new_scale`, `literature.doi_verified_label` and `literature.scale_list_item_template` approved as drafted in design.md (texts in "Approved Drafted_Chrome_Keys"). | 8.4, 8.7, 14.5, 14.9 |
+| OD-L16 | Design choice accepted: a Creator's theory answer is recorded as that Theory_Choice's resolution; the Construct_Framework text is not rewritten. | 10.9 |
+| OD-L17 | Design choice accepted: a Work returned by two Literature_Tools (same Normalized_DOI) counts once toward the Citation_Minimum. | 4.5 |
+| OD-L18 | Design choice accepted: any future seed of external scales stores DOIs as Normalized_DOIs, so that the uniqueness of SC-L2 holds for every writer. | 9.4, 9.5 |
 | SC-L1 | Confirmed: a new Research_Store table, `service_role` writes, Creator read of own runs through RLS, cascade delete with the run. | 11.6 |
 | SC-L2 | Confirmed: a partial unique index on the Normalized_DOI of external scales, with a service-role write path. | 9.4, 9.5 |
 | SC-L3 | Confirmed: no new column; the existing `verification_note` holds the machine-generated DOI verification record. | 9.6 |
@@ -389,7 +397,8 @@ Only interviewer OD-8 (crisis signs) is still open. No literature-stage requirem
 
 - SC-L2 write path: a `SECURITY DEFINER` RPC `upsert_external_scale` for `service_role` only, or a direct service-role insert with conflict handling.
 - Requirement 3.2: extend the Structured_Call_Helper, or add a second named helper permitted by the agents source scan.
-- The Normalized_DOI rule, the Work_Key format, the fixed format of the `verification_note` record, the placeholders of `literature.scale_list_item_template`, and how a Model_Knowledge_Statement names its Empty_Search_Basis in the schema.
+- The Normalized_DOI rule, the Work_Key format, the fixed format of the `verification_note` record, and how a Model_Knowledge_Statement names its Empty_Search_Basis in the schema. (The placeholders of `literature.scale_list_item_template` are fixed by the approved text, OD-L15.)
+- Requirement 2.19: whether the OpenAlex_Key is sent as the `api_key` query parameter or as an `Authorization: Bearer` header.
 
 ### Null config keys to fill
 
@@ -408,7 +417,16 @@ Only interviewer OD-8 (crisis signs) is still open. No literature-stage requirem
 | `literature_tools.max_results_per_search` | `pipeline-runtime.yaml` | new, `null` | every search call |
 | `prompt_versions.<new literature Prompt_Stages>` | `model-config.yaml` | new; non-psychometric version strings the implementation adds | every Stage_Attempt |
 
-Environment variables: `OPENALEX_API_URL`, `CROSSREF_API_URL`, `SEMANTIC_SCHOLAR_API_URL` (required, OD-L11); `SEMANTIC_SCHOLAR_API_KEY` and `LITERATURE_CONTACT_EMAIL` (optional, D-L1).
+### Environment variables
+
+| Variable | Required | Sent to |
+| --- | --- | --- |
+| `OPENALEX_API_URL` | yes (OD-L11) | base URL of OpenAlex |
+| `CROSSREF_API_URL` | yes (OD-L11) | base URL of Crossref |
+| `SEMANTIC_SCHOLAR_API_URL` | yes (OD-L11) | base URL of Semantic Scholar |
+| `OPENALEX_API_KEY` | optional (OD-L13) | OpenAlex only; without it OpenAlex may limit or refuse calls |
+| `SEMANTIC_SCHOLAR_API_KEY` | optional (D-L1) | Semantic Scholar only |
+| `LITERATURE_CONTACT_EMAIL` | optional (D-L1, OD-L13) | Crossref only |
 
 ### Owner_Wording_Keys (owner writes; `null` until then)
 
@@ -422,14 +440,17 @@ Environment variables: `OPENALEX_API_URL`, `CROSSREF_API_URL`, `SEMANTIC_SCHOLAR
 
 No wording key exists for the License_Status `open` or `closed`, because this spec never shows those values (OD-L1).
 
-### Drafted_Chrome_Keys (design drafts the text; owner approves)
+### Approved Drafted_Chrome_Keys (owner approved; the implementation writes these texts into `copy-text.yaml`)
 
-| Key | Shown when |
-| --- | --- |
-| `literature.option_use_existing_scale` | first option of the Existing_Scale_Gate |
-| `literature.option_build_new_scale` | second option of the Existing_Scale_Gate |
-| `literature.doi_verified_label` | a DOI_Status is `verified` |
-| `literature.scale_list_item_template` | each line of `{scale_list}` |
+| Key | Approved text | Shown when |
+| --- | --- | --- |
+| `literature.option_use_existing_scale` | `Use an existing scale` | first option of the Existing_Scale_Gate |
+| `literature.option_build_new_scale` | `Build a new scale` | second option of the Existing_Scale_Gate |
+| `literature.doi_verified_label` | `DOI found in Crossref` | a DOI_Status is `verified` |
+| `literature.doi_missing_label` | `no DOI` | a Matching_Scale has no DOI |
+| `literature.scale_list_item_template` | `{scale_name}: {citation}. DOI: {doi} ({doi_status}). License: {license_status}` | each line of `{scale_list}` |
+
+No Drafted_Chrome_Key of this spec is still awaiting approval.
 
 ### Confirmed schema changes
 
