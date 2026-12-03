@@ -5,8 +5,13 @@
 item_generation:
   # Owner decision. A reference length, not a quota (PRD FR-ITEM-4).
   target_items_per_dimension: 5
-  pool_multiplier: null # positive number; PRD FR-ITEM-4 mentions about 3x the reference
+  pool_multiplier: null # positive number
   max_pool_size: null # positive integer
+  pool_rounding: null # ceil | floor | round
+  response_format: # option labels are shown to respondents
+    min_option: null # number
+    max_option: null # number
+    options: null # list of { value: <number>, label: <text> }
 
 language_review: # PRD FR-LANG-2
   defect_flags: # remove or revise the item

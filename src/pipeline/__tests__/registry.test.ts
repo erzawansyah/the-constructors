@@ -9,6 +9,8 @@ import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
 
 import { interviewBriefSchema } from "@/agents/interviewer/brief-schema";
+import { itemWriterOutputSchema } from "@/agents/item-writer/schemas";
+import { languageReviewOutputSchema } from "@/agents/language-reviewer/schemas";
 import { literatureReportSchema } from "@/agents/literature/schemas";
 import { getByPath } from "@/lib/config";
 
@@ -19,6 +21,8 @@ import {
   endEarlyVariant,
   loopBackVariant,
   stubInterviewerVariant,
+  stubItemWriterVariant,
+  stubLanguageReviewerVariant,
   stubLiteratureVariant,
 } from "../stages/test-variants";
 
@@ -35,14 +39,20 @@ const EXPECTED_ORDER = [
   "reporter",
 ];
 
-/** The registry interviewer and literature stages are real; tests that run them use the stub variants. */
+/** The registry interviewer, literature, item_writer and language_reviewer stages are real; tests that run them use the stub variants. */
 function stageForRun(name: StageName) {
   if (name === "interviewer") return stubInterviewerVariant();
   if (name === "literature") return stubLiteratureVariant();
+  if (name === "item_writer") return stubItemWriterVariant();
+  if (name === "language_reviewer") return stubLanguageReviewerVariant();
   return STAGE_REGISTRY[name];
 }
 
-function ctxFor(name: StageName, input: unknown, answer?: unknown): StageContext {
+function ctxFor(
+  name: StageName,
+  input: unknown,
+  answer?: unknown,
+): StageContext {
   return {
     runId: "00000000-0000-4000-8000-000000000000", // TEST ONLY
     creatorRole: "scientist",
@@ -72,9 +82,14 @@ async function runChain() {
     const stage = stageForRun(name);
     const input = stage.inputSchema.parse(previous);
     const outcome = await stage.run(
-      ctxFor(name, input, name === "interviewer" ? "TEST ONLY answer" : undefined),
+      ctxFor(
+        name,
+        input,
+        name === "interviewer" ? "TEST ONLY answer" : undefined,
+      ),
     );
-    if (outcome.kind !== "completed") throw new Error(`${name} did not complete`);
+    if (outcome.kind !== "completed")
+      throw new Error(`${name} did not complete`);
     outputs.set(name, outcome.output);
     previous = outcome.output;
   }
@@ -84,7 +99,9 @@ async function runChain() {
 describe("Stage_Registry", () => {
   it("lists the eight Stage_Names in order", () => {
     expect([...STAGE_ORDER]).toEqual(EXPECTED_ORDER);
-    expect(Object.keys(STAGE_REGISTRY).sort()).toEqual([...EXPECTED_ORDER].sort());
+    expect(Object.keys(STAGE_REGISTRY).sort()).toEqual(
+      [...EXPECTED_ORDER].sort(),
+    );
   });
 
   it("maps each entry to its model key", () => {
@@ -124,9 +141,15 @@ describe("Stage_Registry", () => {
 });
 
 describe("Stub flags", () => {
-  it("marks only the interviewer and literature as real stages", () => {
+  it("marks only the interviewer, literature, item_writer and language_reviewer as real stages", () => {
+    const real = [
+      "interviewer",
+      "literature",
+      "item_writer",
+      "language_reviewer",
+    ];
     for (const name of STAGE_ORDER) {
-      expect(STAGE_REGISTRY[name].isStub, name).toBe(name !== "interviewer" && name !== "literature");
+      expect(STAGE_REGISTRY[name].isStub, name).toBe(!real.includes(name));
     }
   });
 });
@@ -141,6 +164,28 @@ describe("Real literature stage", () => {
   });
 });
 
+describe("Real item_writer and language_reviewer stages", () => {
+  it("declare their contracts", () => {
+    expect(STAGE_REGISTRY.item_writer.isStub).toBe(false);
+    expect(STAGE_REGISTRY.item_writer.inputSchema).toBe(literatureReportSchema);
+    expect(STAGE_REGISTRY.language_reviewer.isStub).toBe(false);
+    expect(STAGE_REGISTRY.language_reviewer.inputSchema).toBe(
+      itemWriterOutputSchema,
+    );
+    expect(STAGE_REGISTRY.content_panel.inputSchema).toBe(
+      languageReviewOutputSchema,
+    );
+    for (const name of [
+      "content_panel",
+      "structural_screening",
+      "simulation",
+      "reporter",
+    ] as const) {
+      expect(STAGE_REGISTRY[name].isStub, name).toBe(true);
+    }
+  });
+});
+
 describe("Stub_Stages", () => {
   it("passes each output through its own and the next slot's schema", async () => {
     const outputs = await runChain();
@@ -149,7 +194,7 @@ describe("Stub_Stages", () => {
       expect(stageForRun(name).outputSchema.safeParse(out).success).toBe(true);
       const next = STAGE_ORDER[i + 1];
       if (next) {
-        expect(STAGE_REGISTRY[next].inputSchema.safeParse(out).success).toBe(true);
+        expect(stageForRun(next).inputSchema.safeParse(out).success).toBe(true);
       }
     });
   });
@@ -157,8 +202,15 @@ describe("Stub_Stages", () => {
   it("labels every string fixture value TEST ONLY", async () => {
     const outputs = await runChain();
     for (const [name, out] of outputs) {
-      // The interviewer and literature fixtures hold enum and id values that are not free text.
-      if (name === "interviewer" || name === "literature") continue;
+      // The interviewer, literature, item_writer and language_reviewer fixtures hold enum, id and nested report values that are not free text.
+      if (
+        name === "interviewer" ||
+        name === "literature" ||
+        name === "item_writer" ||
+        name === "language_reviewer"
+      ) {
+        continue;
+      }
       const strings = stringValues(out);
       expect(strings.length, name).toBeGreaterThan(0);
       for (const s of strings) {
@@ -171,14 +223,19 @@ describe("Stub_Stages", () => {
 
   it("asks exactly once in the interviewer, then completes", async () => {
     const stage = stubInterviewerVariant();
-    const input = { requestText: "TEST ONLY request", creatorRole: "scientist" };
+    const input = {
+      requestText: "TEST ONLY request",
+      creatorRole: "scientist",
+    };
     const first = await stage.run(ctxFor("interviewer", input));
     expect(first.kind).toBe("ask");
     if (first.kind === "ask") {
       expect(first.question.length).toBeGreaterThan(0);
       expect(first.options).toHaveLength(1);
     }
-    const second = await stage.run(ctxFor("interviewer", input, "TEST ONLY answer"));
+    const second = await stage.run(
+      ctxFor("interviewer", input, "TEST ONLY answer"),
+    );
     expect(second.kind).toBe("completed");
   });
 
@@ -200,7 +257,12 @@ describe("Stub_Stages", () => {
     const offenders: string[] = [];
     const walk = (dir: string) => {
       for (const entry of readdirSync(dir)) {
-        if (entry === "node_modules" || entry === ".next" || entry === "__tests__") continue;
+        if (
+          entry === "node_modules" ||
+          entry === ".next" ||
+          entry === "__tests__"
+        )
+          continue;
         const full = path.join(dir, entry);
         if (statSync(full).isDirectory()) walk(full);
         else if (/\.(ts|tsx|mts|js|mjs)$/.test(entry)) {

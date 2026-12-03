@@ -16,6 +16,7 @@ import { z } from "zod";
 import { type EgaContractField } from "../ega-contract";
 import {
   correlation,
+  emptyToNull,
   enumOf,
   methodName,
   optionList,
@@ -32,10 +33,28 @@ function nameList() {
   return z.array(z.string().min(1, { error: "must be a non-empty string" }));
 }
 
+/** One labelled option of the response format (item-pool FR-ITEM-14.1). */
+const responseOptionSchema = z.strictObject({
+  value: z.number(),
+  label: z.string().min(1, { error: "must be a non-empty string" }),
+});
+const responseFormatSchema = emptyToNull(
+  z.strictObject({
+    min_option: unboundedNumber(),
+    max_option: unboundedNumber(),
+    options: emptyToNull(
+      z
+        .array(responseOptionSchema)
+        .min(1, { error: "must be a list with at least one option" }),
+    ),
+  }),
+);
 const itemGenerationSchema = z.strictObject({
   target_items_per_dimension: positiveInt(),
   pool_multiplier: positiveNumber(),
   max_pool_size: positiveInt(),
+  pool_rounding: enumOf(["ceil", "floor", "round"] as const),
+  response_format: responseFormatSchema,
 });
 
 /**
@@ -46,6 +65,13 @@ const languageReviewSchema = z
   .strictObject({
     defect_flags: nameList(),
     attribute_flags: nameList(),
+    // item-pool FR-LANG-1: names are checked against the flag registry at read time.
+    active_flags: emptyToNull(
+      z
+        .array(z.string().min(1, { error: "must be a non-empty string" }))
+        .min(1, { error: "must be a list with at least one flag" }),
+    ),
+    uncertain_defect_rule: enumOf(["keep_flagged", "drop"] as const),
   })
   .superRefine((value, ctx) => {
     const seen = new Map<string, "defect_flags" | "attribute_flags">();

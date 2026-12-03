@@ -20,6 +20,8 @@ import { STAGE_REGISTRY, type StageName } from "../../registry";
 import type { StageImplementation } from "../../outcomes";
 import {
   stubInterviewerVariant,
+  stubItemWriterVariant,
+  stubLanguageReviewerVariant,
   stubLiteratureVariant,
 } from "../../stages/test-variants";
 import { createWorker } from "../../worker";
@@ -62,10 +64,14 @@ describe("stub run against the local stack", () => {
   >;
   const realInterviewer = STAGE_REGISTRY.interviewer;
   const realLiterature = STAGE_REGISTRY.literature;
+  const realItemWriter = STAGE_REGISTRY.item_writer;
+  const realLanguageReviewer = STAGE_REGISTRY.language_reviewer;
   beforeAll(async () => {
     // The real interviewer and literature stages call a model; these tests use the one-question stub.
     registry.interviewer = stubInterviewerVariant();
     registry.literature = stubLiteratureVariant();
+    registry.item_writer = stubItemWriterVariant();
+    registry.language_reviewer = stubLanguageReviewerVariant();
     tmp = writeTempConfigDir(RUNTIME);
     previousConfigDir = process.env.APP_CONFIG_DIR;
     process.env.APP_CONFIG_DIR = tmp.dir;
@@ -86,6 +92,8 @@ describe("stub run against the local stack", () => {
   afterAll(async () => {
     registry.interviewer = realInterviewer;
     registry.literature = realLiterature;
+    registry.item_writer = realItemWriter;
+    registry.language_reviewer = realLanguageReviewer;
     if (previousConfigDir === undefined) delete process.env.APP_CONFIG_DIR;
     else process.env.APP_CONFIG_DIR = previousConfigDir;
     tmp?.remove();

@@ -47,7 +47,8 @@ export type NullableCategory =
   | "optionList"
   | "enumOf"
   | "openText"
-  | "openTemplate"; // nullable; when set, contains the required placeholders
+  | "openTemplate" // nullable; when set, contains the required placeholders
+  | "responseOptions"; // nullable list of `{ value, label }` (item-pool response format)
 
 /** Required categories: never a Null_Value in a valid file. */
 export type RequiredCategory =
@@ -99,6 +100,7 @@ const NULLABLE: ReadonlySet<LeafCategory> = new Set<LeafCategory>([
   "enumOf",
   "openText",
   "openTemplate",
+  "responseOptions",
 ]);
 
 function baseTypeOf(category: LeafCategory): BaseType {
@@ -125,6 +127,7 @@ function baseTypeOf(category: LeafCategory): BaseType {
     case "placeholderList":
       return "stringArray";
     case "judgeList":
+    case "responseOptions":
       return "objectArray";
   }
 }
@@ -174,8 +177,20 @@ const PROCEDURE_LEAVES = table([
   ["item_generation.target_items_per_dimension", "positiveInt"],
   ["item_generation.pool_multiplier", "positiveNumber"],
   ["item_generation.max_pool_size", "positiveInt"],
+  [
+    "item_generation.pool_rounding",
+    { category: "enumOf", enumValues: ["ceil", "floor", "round"] },
+  ],
+  ["item_generation.response_format.min_option", "unboundedNumber"],
+  ["item_generation.response_format.max_option", "unboundedNumber"],
+  ["item_generation.response_format.options", "responseOptions"],
   ["language_review.defect_flags", "flagList"],
   ["language_review.attribute_flags", "flagList"],
+  ["language_review.active_flags", "optionList"],
+  [
+    "language_review.uncertain_defect_rule",
+    { category: "enumOf", enumValues: ["keep_flagged", "drop"] },
+  ],
   ["content_panel.i_cvi_threshold", "unitInterval"],
   ["content_panel.s_cvi_ave_threshold", "unitInterval"],
   ["content_panel.kappa_star_threshold", "unitInterval"],
@@ -421,6 +436,8 @@ const COPY_LEAVES = table([
   ["pipeline_run.stub_run_notice", "openText"],
   ["pipeline_run.partial_stub_notice", "openText"],
   ["pipeline_run.early_end_existing_scale", "openText"],
+  ["pipeline_run.failed_pool_too_large", "openText"],
+  ["pipeline_run.failed_language_flag_invalid", "openText"],
   ["interview.revise_request_question", "openText"],
   [
     "literature.existing_scale_question",
@@ -445,6 +462,54 @@ const COPY_LEAVES = table([
       ],
     },
   ],
+  [
+    "pool.coverage_question",
+    {
+      category: "openTemplate",
+      requiredPlaceholders: ["{dimension_name}", "{active_count}", "{minimum}"],
+    },
+  ],
+  [
+    "pool.merge_question",
+    { category: "openTemplate", requiredPlaceholders: ["{dimension_name}"] },
+  ],
+  [
+    "pool.committee_rationale",
+    {
+      category: "openTemplate",
+      requiredPlaceholders: [
+        "{dimension_name}",
+        "{active_count}",
+        "{minimum}",
+        "{choice}",
+      ],
+    },
+  ],
+  ["pool.option_rewrite", "openText"],
+  ["pool.option_merge", "openText"],
+  ["pool.option_drop", "openText"],
+  ["language_flags.double_barreled", "openText"],
+  ["language_flags.negation_multiple", "openText"],
+  ["language_flags.ambiguous_reference", "openText"],
+  ["language_flags.jargon", "openText"],
+  ["language_flags.identity_bias", "openText"],
+  ["language_flags.format_mismatch", "openText"],
+  ["language_flags.negation_single", "openText"],
+  ["language_flags.direction", "openText"],
+  ["language_flags.absolute_term", "openText"],
+  ["language_flags.endorsement_extreme", "openText"],
+  ["language_flags.colloquial_or_dated", "openText"],
+  ["language_flags.wordy", "openText"],
+  ["language_flags.reading_load", "openText"],
+  ["language_flags.time_frame", "openText"],
+  ["language_flags.negative_affect_term", "openText"],
+  ["language_flags.evaluative_loading", "openText"],
+  ["language_flags.affect_without_object", "openText"],
+  ["language_flags.hypothetical", "openText"],
+  ["language_flags.indicator_fit", "openText"],
+  ["language_flags.surface_redundancy", "openText"],
+  ["language_flags.direction_mixed", "openText"],
+  ["language_flags.published_item_similarity", "openText"],
   ["run_page.heading", "text"],
   ["run_page.stages_heading", "text"],
   ["run_page.current_step_label", "text"],
@@ -513,9 +578,12 @@ const RUNTIME_LEAVES = table([
   ["stages.max_attempts", "positiveInt"],
   ["stages.attempt_timeout_seconds", "positiveNumber"],
   ["stages.literature_attempt_timeout_seconds", "positiveNumber"],
+  ["stages.item_writer_attempt_timeout_seconds", "positiveNumber"],
+  ["stages.language_reviewer_attempt_timeout_seconds", "positiveNumber"],
   ["runs.max_active_per_creator", "positiveInt"],
   ["runs.max_request_chars", "positiveInt"],
   ["runs.max_answer_chars", "positiveInt"],
+  ["decisions.max_concurrent", "positiveInt"],
   ["ui.poll_interval_seconds", "positiveNumber"],
   ["literature_tools.openalex.timeout_seconds", "positiveNumber"],
   ["literature_tools.openalex.min_interval_seconds", "positiveNumber"],
@@ -770,6 +838,11 @@ export function arbValidValue(
       return arbTemplate(spec.requiredPlaceholders ?? []);
     case "judgeList":
       return arbJudgeList(options);
+    case "responseOptions":
+      return fc.array(
+        fc.record({ value: fc.integer(), label: arbNonEmptyString }),
+        { minLength: 1, maxLength: 5 },
+      );
   }
 }
 

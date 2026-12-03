@@ -172,6 +172,10 @@ pipeline_run:
   stub_run_notice: "This is a test run. Each step is a placeholder that uses no AI model and builds no scale."
   partial_stub_notice: "The interview uses an AI model. The later steps are still placeholders that use no AI model."
   early_end_existing_scale: "You chose to use an existing scale for this construct, so the committee did not build a new one."
+  # Owner_Wording_Key (item-pool). Stays null until the owner writes it. No placeholder.
+  failed_pool_too_large: null
+  # Owner_Wording_Key (item-pool). Stays null until the owner writes it. No placeholder.
+  failed_language_flag_invalid: null
 
 # Interviewer (interviewer-agent). Owner_Wording stays null until the owner writes it.
 interview:
@@ -193,6 +197,46 @@ literature:
   doi_missing_label: "no DOI"
   # Owner-approved template (OD-L15); must contain the five placeholders.
   scale_list_item_template: "{scale_name}: {citation}. DOI: {doi} ({doi_status}). License: {license_status}"
+
+# Item pool coverage questions (item-pool). Every key stays null until the owner writes or approves the wording.
+pool:
+  # Owner_Wording_Key. Placeholders: {dimension_name}, {active_count}, {minimum}.
+  coverage_question: null
+  # Owner_Wording_Key. Placeholder: {dimension_name}.
+  merge_question: null
+  # Owner_Wording_Key. Placeholders: {dimension_name}, {active_count}, {minimum}, {choice}.
+  committee_rationale: null
+  # Drafted_Chrome_Key. No placeholder.
+  option_rewrite: null
+  # Drafted_Chrome_Key. No placeholder.
+  option_merge: null
+  # Drafted_Chrome_Key. No placeholder.
+  option_drop: null
+
+# Language flag labels (item-pool). One Drafted_Chrome_Key per flag name in psychometric-procedure.yaml; all stay null until the owner approves the draft text. No placeholder.
+language_flags:
+  double_barreled: null
+  negation_multiple: null
+  ambiguous_reference: null
+  jargon: null
+  identity_bias: null
+  format_mismatch: null
+  negation_single: null
+  direction: null
+  absolute_term: null
+  endorsement_extreme: null
+  colloquial_or_dated: null
+  wordy: null
+  reading_load: null
+  time_frame: null
+  negative_affect_term: null
+  evaluative_loading: null
+  affect_without_object: null
+  hypothetical: null
+  indicator_fit: null
+  surface_redundancy: null
+  direction_mixed: null
+  published_item_similarity: null
 
 # Run page chrome (run-screen). Approved by the owner.
 run_page:

@@ -415,3 +415,128 @@ describe("committed copy-text.yaml structure", () => {
     expect(missingKeys(readRaw("copy"), COPY_REQUIRED_KEYS)).toEqual([]);
   });
 });
+
+// item-pool Requirements FR-ITEM-14.1, FR-ITEM-14.2, FR-ITEM-14.3, FR-LANG-7.3.
+const ITEM_POOL_RUNTIME_KEYS: readonly {
+  path: string;
+  leaf: string;
+  indent: number;
+}[] = [
+  {
+    path: "stages.item_writer_attempt_timeout_seconds",
+    leaf: "item_writer_attempt_timeout_seconds",
+    indent: 2,
+  },
+  {
+    path: "stages.language_reviewer_attempt_timeout_seconds",
+    leaf: "language_reviewer_attempt_timeout_seconds",
+    indent: 2,
+  },
+  { path: "decisions.max_concurrent", leaf: "max_concurrent", indent: 2 },
+];
+
+const ITEM_POOL_COPY_KEYS = [
+  "pool.coverage_question",
+  "pool.merge_question",
+  "pool.committee_rationale",
+  "pool.option_rewrite",
+  "pool.option_merge",
+  "pool.option_drop",
+  "pipeline_run.failed_pool_too_large",
+  "pipeline_run.failed_language_flag_invalid",
+] as const;
+
+const ITEM_POOL_PROMPT_STAGES = [
+  "item_writer_examples",
+  "item_writer_revision",
+  "language_trigger",
+  "language_flag_double_barreled",
+  "language_flag_negation",
+  "language_flag_ambiguous_reference",
+  "language_flag_jargon",
+  "language_flag_identity_bias",
+  "language_flag_format_mismatch",
+  "language_flag_direction",
+  "language_flag_absolute_term",
+  "language_flag_endorsement_extreme",
+  "language_flag_colloquial_or_dated",
+  "language_flag_wordy",
+  "language_flag_reading_load",
+  "language_flag_time_frame",
+  "language_flag_negative_affect_term",
+  "language_flag_evaluative_loading",
+  "language_flag_affect_without_object",
+  "language_flag_hypothetical",
+  "language_flag_indicator_fit",
+  "language_flag_surface_redundancy",
+  "language_flag_direction_mixed",
+] as const;
+
+describe("committed item-pool keys (FR-ITEM-14.1-14.3, FR-LANG-7.3)", () => {
+  it.each(ITEM_POOL_RUNTIME_KEYS)(
+    "runtime key $path is null or a positive number, with no number in its comment",
+    ({ path: keyPath, leaf, indent }) => {
+      expect(hasKeyPath(readRaw("runtime"), keyPath)).toBe(true);
+      const value = valueAt(readRaw("runtime"), keyPath);
+      expect(value === null || (typeof value === "number" && value > 0)).toBe(
+        true,
+      );
+      expect(
+        inlineComment(readCommittedConfigText("runtime"), leaf, indent),
+      ).not.toMatch(/\d/);
+    },
+  );
+
+  it.each(ITEM_POOL_COPY_KEYS)(
+    "copy key %s is present and null or a non-empty string",
+    (keyPath) => {
+      expect(hasKeyPath(readRaw("copy"), keyPath)).toBe(true);
+      const value = valueAt(readRaw("copy"), keyPath);
+      expect(
+        value === null || (typeof value === "string" && value.length > 0),
+      ).toBe(true);
+    },
+  );
+
+  it("every language_flags key is present and null or a non-empty string", () => {
+    const flags = getMapping(readRaw("copy"), "language_flags");
+    expect(Object.keys(flags).length).toBeGreaterThan(0);
+    for (const [key, value] of Object.entries(flags)) {
+      expect(
+        value === null || (typeof value === "string" && value.length > 0),
+        key,
+      ).toBe(true);
+    }
+  });
+
+  it("no comment in the item-pool copy sections or on the new pipeline_run keys holds a number", () => {
+    const lines = readCommittedConfigText("copy").split("\n");
+    const start = lines.findIndex((l) => l.startsWith("# Item pool coverage"));
+    expect(start).toBeGreaterThanOrEqual(0);
+    const poolComments = lines
+      .slice(start)
+      .filter((l) => l.includes("#"))
+      .map((l) => l.slice(l.indexOf("#")));
+    expect(poolComments.length).toBeGreaterThan(0);
+    for (const comment of poolComments) expect(comment).not.toMatch(/\d/);
+    for (const leaf of [
+      "failed_pool_too_large",
+      "failed_language_flag_invalid",
+    ]) {
+      const index = lines.findIndex((l) => l.startsWith(`  ${leaf}:`));
+      expect(index).toBeGreaterThan(0);
+      expect(lines[index - 1]).toMatch(/^\s*#/);
+      expect(lines[index - 1]).not.toMatch(/\d/);
+      expect(inlineComment(lines.join("\n"), leaf, 2)).not.toMatch(/\d/);
+    }
+  });
+
+  it.each(ITEM_POOL_PROMPT_STAGES)(
+    "model-config prompt_versions.%s is the approved version string",
+    (stage) => {
+      expect(valueAt(readRaw("model"), `prompt_versions.${stage}`)).toBe(
+        "0.1.0",
+      );
+    },
+  );
+});

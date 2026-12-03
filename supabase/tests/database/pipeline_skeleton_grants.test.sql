@@ -1,7 +1,7 @@
 -- Task 3.7: EXECUTE grants and security attributes of the pipeline-skeleton RPCs.
 -- Req 1.10, 2.7, 2.8, 6.14, 16.5. Catalog-only checks; no fixtures needed.
 begin;
-select plan(70);
+select plan(74);
 
 -- Worker-side RPCs (service_role only). 10 functions x 6 assertions = 60.
 create temp table worker_rpcs (sig regprocedure) on commit drop;
@@ -74,6 +74,21 @@ select is(has_table_privilege('authenticated', 'public.literature_research_entri
   false, 'literature_research_entries: authenticated has no write privilege');
 select is(has_table_privilege('anon', 'public.literature_research_entries', 'SELECT'),
   false, 'literature_research_entries: anon has no SELECT');
+
+-- item_pool_entries (SC-IP1) table grants. 4 assertions.
+select is(has_table_privilege('service_role', 'public.item_pool_entries', 'SELECT')
+        and has_table_privilege('service_role', 'public.item_pool_entries', 'INSERT')
+        and has_table_privilege('service_role', 'public.item_pool_entries', 'UPDATE')
+        and has_table_privilege('service_role', 'public.item_pool_entries', 'DELETE'),
+  true, 'item_pool_entries: service_role has SELECT, INSERT, UPDATE, DELETE');
+select is(has_table_privilege('authenticated', 'public.item_pool_entries', 'SELECT'),
+  true, 'item_pool_entries: authenticated has SELECT');
+select is(has_table_privilege('authenticated', 'public.item_pool_entries', 'INSERT')
+       or has_table_privilege('authenticated', 'public.item_pool_entries', 'UPDATE')
+       or has_table_privilege('authenticated', 'public.item_pool_entries', 'DELETE'),
+  false, 'item_pool_entries: authenticated has no write privilege');
+select is(has_table_privilege('anon', 'public.item_pool_entries', 'SELECT'),
+  false, 'item_pool_entries: anon has no SELECT');
 
 select * from finish();
 rollback;

@@ -168,7 +168,14 @@ export function withLiteratureTestValues(runtime: TestRuntimeConfig) {
   const api = { timeout_seconds: 5, min_interval_seconds: 1 }; // TEST ONLY
   return {
     ...runtime,
-    stages: { ...runtime.stages, literature_attempt_timeout_seconds: 20 }, // TEST ONLY
+    stages: {
+      ...runtime.stages,
+      literature_attempt_timeout_seconds: 20, // TEST ONLY
+      // item-pool keys, TEST ONLY: the orchestrator reads them for these stages.
+      item_writer_attempt_timeout_seconds: 20, // TEST ONLY
+      language_reviewer_attempt_timeout_seconds: 20, // TEST ONLY
+    },
+    decisions: { max_concurrent: 2 }, // TEST ONLY
     literature_tools: {
       openalex: api,
       crossref: api,

@@ -1,6 +1,6 @@
 -- Task 10.21 / Req 16.22, D-OWN-ROLE: RLS, search_path and security mode of every function.
 begin;
-select plan(30);
+select plan(33);
 
 -- RLS on every public table
 select is(
@@ -109,6 +109,20 @@ select is(
   (select count(*)::int from pg_catalog.pg_class c, pg_catalog.aclexplode(c.relacl) a
     where c.oid = 'public.literature_research_entries'::regclass and a.grantee in (0, 'anon'::regrole)),
   0, 'literature_research_entries grants nothing to public or anon');
+
+-- item_pool_entries (SC-IP1): RLS, one SELECT policy, no public or anon privilege
+select is((select relrowsecurity from pg_catalog.pg_class where oid = 'public.item_pool_entries'::regclass),
+  true, 'item_pool_entries has RLS enabled');
+select is(
+  (select array_agg(policyname::text order by policyname) from pg_catalog.pg_policies
+    where schemaname = 'public' and tablename = 'item_pool_entries' and cmd = 'SELECT'
+      and roles = array['authenticated']::name[]),
+  array['item_pool_entries_select_own_run'],
+  'item_pool_entries has only the authenticated SELECT policy');
+select is(
+  (select count(*)::int from pg_catalog.pg_class c, pg_catalog.aclexplode(c.relacl) a
+    where c.oid = 'public.item_pool_entries'::regclass and a.grantee in (0, 'anon'::regrole)),
+  0, 'item_pool_entries grants nothing to public or anon');
 
 select * from finish();
 rollback;

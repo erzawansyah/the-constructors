@@ -1,6 +1,6 @@
 -- Task 10.1 / Req 16.4: tables, columns, indexes, triggers, functions and RLS flags exist.
 begin;
-select plan(79);
+select plan(83);
 
 -- tables (13)
 select has_table('public', t, 'table public.' || t || ' exists')
@@ -8,7 +8,7 @@ select has_table('public', t, 'table public.' || t || ' exists')
     'scales', 'user_profiles', 'human_responses', 'share_links',
     'pipeline_runs', 'stage_results', 'agent_decisions', 'dropped_items',
     'interrupts', 'item_edits', 'sim_personas', 'sim_responses', 'sim_cfa_rehearsals',
-    'literature_research_entries'
+    'literature_research_entries', 'item_pool_entries'
   ]) as t;
 
 -- columns (13)
@@ -40,6 +40,8 @@ select columns_are('public', v.t, v.c, 'columns of public.' || v.t)
     ('sim_responses', array['id','run_id','persona_id','answers','dimension_scores','created_at']),
     ('sim_cfa_rehearsals', array['id','run_id','label_text','config_hash','results','created_at']),
     ('literature_research_entries', array['id','run_id','stage_result_id','seq','kind','subject',
+      'payload','created_at']),
+    ('item_pool_entries', array['id','run_id','stage_result_id','seq','kind','subject',
       'payload','created_at'])
   ) as v(t, c);
 
@@ -70,6 +72,8 @@ select has_index('public', v.t, v.i, 'index ' || v.i || ' on ' || v.t)
     ('literature_research_entries', 'literature_research_entries_run_seq'),
     ('literature_research_entries', 'literature_research_entries_one_draft'),
     ('literature_research_entries', 'literature_research_entries_one_subject'),
+    ('item_pool_entries', 'item_pool_entries_run_seq'),
+    ('item_pool_entries', 'item_pool_entries_run_kind_subject'),
     ('scales', 'scales_external_doi_unique')
   ) as v(t, i);
 

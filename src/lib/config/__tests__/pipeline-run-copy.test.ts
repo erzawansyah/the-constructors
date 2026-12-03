@@ -57,6 +57,9 @@ const OWNER_WORDING_KEYS = [
   "failed_interview_incomplete",
   // literature-agent Owner_Wording key, null until the owner writes it
   "failed_literature_incomplete",
+  // item-pool Owner_Wording keys, null until the owner writes them
+  "failed_pool_too_large",
+  "failed_language_flag_invalid",
 ] as const;
 
 const DRAFTED_STAGE_NAMES: Readonly<Record<string, string>> = {
@@ -169,6 +172,14 @@ describe("pipeline_run copy keys", () => {
       "The literature search did not finish within its step limit, so the run stopped. You can start a new run.",
     );
   });
+
+  it.each(["failed_pool_too_large", "failed_language_flag_invalid"])(
+    "item-pool key %s is null in the committed file (FR-ITEM-14.3, FR-LANG-7.3)",
+    (key) => {
+      expect(Object.hasOwn(committed().pipeline_run, key)).toBe(true);
+      expect(committed().pipeline_run[key]).toBeNull();
+    },
+  );
 
   it("holds exactly the drafted keys and the Owner_Wording keys", () => {
     expect(Object.keys(committed().pipeline_run).sort()).toEqual(

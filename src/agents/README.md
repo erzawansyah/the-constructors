@@ -22,7 +22,7 @@ Every vendor, model id, temperature, token limit, timeout and attempt bound is r
 | `trace/supabase-sink.ts` | `SupabaseSink` writes rows through an injected `AgentCallsClient`. |
 | `prompt-registry/template.ts` | Pure template parsing and rendering: `parseTemplate`, `formatTemplate`, `listPlaceholders`, `renderBody`. |
 | `prompt-registry/registry.ts` | `resolvePromptsDir` (option, then `PROMPTS_DIR`, then `src/agents/prompts`), `loadPrompt`, `renderPrompt`, `PromptTemplateError`. |
-| `prompts/` | Runtime prompt templates, one file per prompt stage. Empty until agent specs add them. |
+| `prompts/` | Runtime prompt templates, one file per prompt stage. |
 | `smoke/plan.ts` | Pure planning and reporting: `collectSmokePlan`, `pairOutcome`, `selectExitCode`, `redactSecrets`, `formatPairReport`, `EXIT_CODES`. |
 | `smoke/probes.ts` | `runDecisionProbe` and `runStructuredOutputProbe`. Prompts, input and schema are labeled `PROBE ONLY`. |
 | `smoke/tool-use-drop-probe.ts` | Manual, billable probe for the missing tool block failure. Not run by tests or hooks. See "Missing tool block". |
@@ -30,6 +30,9 @@ Every vendor, model id, temperature, token limit, timeout and attempt bound is r
 | `smoke/live-smoke.ts` | Entry file run by `tsx`. It loads `smoke/main.ts` dynamically, sets `process.exitCode`, and maps a module-load failure to the setup error exit code. |
 | `structured/tool-loop-call.ts` | `runToolLoopStructuredCall`: one tool-using structured-output loop bounded by the caller's turn limit (one model request per turn) and by `structured_output_attempts`. Also `FatalLatch` and `TracingLoopModel`. With `structured-call.ts`, the only files that construct an `Agent`. |
 | `literature/` | The Literature_Stage. See "Literature stage". |
+| `pool/` | Shared item pool: Item_Pool_Store (append-only log in `item_pool_entries`), record, coverage planner (`planCoverage`, `applyCoverageAnswer`), dropped-items writer and `renderPoolBlock`. See "Item pool and language review". |
+| `item-writer/` | The Item_Writer_Stage. See "Item pool and language review". |
+| `language-reviewer/` | The Language_Reviewer_Stage. See "Item pool and language review". |
 | `__tests__/` | Unit, property and source-scan tests. |
 
 ## Running the smoke test
@@ -95,6 +98,21 @@ Undecided config values (`stages.literature.*`, `literature.*`, `literature_tool
 ### Live literature script
 
 `npm run literature:live -- --confirm-billable` runs the Literature_Stage against real config, real models and the real literature APIs. It makes billable calls and exits non-zero, before any config read or network call, without `--confirm-billable`. Only the owner runs it: no test, hook or agent starts it.
+
+## Item pool and language review
+
+| Path | Purpose |
+| ---- | ------- |
+| `pool/` | `pool-store.ts` and `record.ts` keep the pool as an append-only log; `coverage.ts` plans and applies the coverage questions; `dropped-writer.ts` writes `dropped_items` rows; `data-block.ts` renders untrusted text as data. |
+| `item-writer/` | `item-writer.ts` generates items per indicator (resuming from stored counts), drops duplicates, revises and adds items; `plan.ts` computes the pool plan; `prompts.ts` loads the templates; `schemas.ts` holds the output schemas. Calls use `item_generation` and `item_revision`. A pool above the configured maximum returns `pool_too_large` before any call. |
+| `language-reviewer/` | `reviewer.ts` runs one `decide()` per active flag decision key and one `language_trigger` call per raised flag; `flags.ts` is the flag registry; `limit.ts` is `runLimited`. An invalid active flag set returns `flag_config_invalid` before any call. |
+| `prompts/` | `item_writer.md` owns the item-writing rules; `item_writer_examples.md`, `item_writer_revision.md`, `language_reviewer.md`, `language_trigger.md` and one `language_flag_<key>.md` per decision key. The steering file `psychometrics-item-writing.md` gives the reasons only. |
+
+The keys these stages read are listed in `app-config/README.md`, under "Item pool and language review keys". A `null` key stops the stage with a `ConfigError` that names it.
+
+### Live scripts
+
+`npm run items:live -- --confirm-billable` and `npm run language:live -- --confirm-billable` run the Item_Writer_Stage and the Language_Reviewer_Stage against real config and real models. They make billable calls and exit non-zero without `--confirm-billable`. Only the owner runs them: no test, hook or agent starts them.
 
 ## Exit codes
 

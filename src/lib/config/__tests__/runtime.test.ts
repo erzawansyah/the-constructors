@@ -427,3 +427,86 @@ describe("getConfigHashes with the runtime file", () => {
     expect(after.copy).toBe(before.copy);
   });
 });
+
+const ITEM_POOL_KEYS = [
+  "stages.item_writer_attempt_timeout_seconds",
+  "stages.language_reviewer_attempt_timeout_seconds",
+  "decisions.max_concurrent",
+] as const;
+
+/** Committed runtime text parsed to a mutable object, with one dotted key set (TEST ONLY value). */
+function committedWith(key: string, value: unknown): string {
+  const root = YAML.parse(readCommittedConfigText("runtime")) as Record<
+    string,
+    unknown
+  >;
+  const segments = key.split(".");
+  let node = root;
+  for (const segment of segments.slice(0, -1)) {
+    node = node[segment] as Record<string, unknown>;
+  }
+  node[segments[segments.length - 1] as string] = value;
+  return YAML.stringify(root);
+}
+
+describe("item-pool runtime keys (FR-ITEM-10.7, FR-LANG-4.6)", () => {
+  const temp = useTempDirs();
+
+  it("the committed file parses with the three new keys null", () => {
+    const parsed = parse(readCommittedConfigText("runtime")) as {
+      stages: Record<string, unknown>;
+      decisions: Record<string, unknown>;
+    };
+    expect(parsed.stages.item_writer_attempt_timeout_seconds).toBeNull();
+    expect(parsed.stages.language_reviewer_attempt_timeout_seconds).toBeNull();
+    expect(parsed.decisions.max_concurrent).toBeNull();
+  });
+
+  it.each(ITEM_POOL_KEYS)("get throws unset naming %s and the file", (key) => {
+    const dir = temp.copyCommittedConfig(["runtime"]);
+    // The committed file holds null for these keys; force it for TEST ONLY.
+    writeConfigText(dir, "runtime", committedWith(key, null));
+    const error = catchError(() => get("runtime", key, { configDir: dir }));
+    expect(error.reason).toBe("unset");
+    expect(error.key).toBe(key);
+    expect(error.message).toContain(key);
+    expect(error.message).toContain("pipeline-runtime.yaml");
+  });
+
+  it.each(ITEM_POOL_KEYS)(
+    "accepts a TEST ONLY positive value for %s",
+    (key) => {
+      const dir = temp.makeTempDir();
+      writeConfigText(dir, "runtime", committedWith(key, 4)); // TEST ONLY
+      expect(get("runtime", key, { configDir: dir })).toBe(4);
+    },
+  );
+
+  it.each(ITEM_POOL_KEYS)(
+    "rejects zero and a negative value for %s (TEST ONLY)",
+    (key) => {
+      for (const bad of [0, -2]) {
+        expect(
+          catchError(() => parse(committedWith(key, bad))).reason,
+          `${key} ${bad}`,
+        ).toBe("invalid_value");
+      }
+    },
+  );
+
+  it("accepts a fractional TEST ONLY timeout and rejects a non-integer max_concurrent", () => {
+    expect(() =>
+      parse(committedWith("stages.item_writer_attempt_timeout_seconds", 0.5)),
+    ).not.toThrow();
+    expect(
+      catchError(() => parse(committedWith("decisions.max_concurrent", 2.5)))
+        .reason,
+    ).toBe("invalid_value");
+  });
+
+  it("rejects an unknown key under decisions", () => {
+    expect(
+      catchError(() => parse(committedWith("decisions.extra", 1))).reason,
+    ).toBe("unknown_key");
+  });
+});

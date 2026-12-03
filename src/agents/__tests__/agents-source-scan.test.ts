@@ -887,3 +887,89 @@ describe("src/agents/literature source scan", () => {
     expect(findUrlConcatenation("const x = new URL(path, base);")).toEqual([]);
   });
 });
+
+// ---- item-pool FR-LANG-8.4 ---------------------------------------------------
+
+const POOL_DIRS = ["item-writer/", "language-reviewer/", "pool/"] as const;
+const FLAGS_FILE = "language-reviewer/flags.ts";
+
+/** Lines with a quoted string literal equal to one of `names` (comments skipped). */
+export function findQuotedNames(
+  text: string,
+  names: readonly string[],
+): string[] {
+  const re = new RegExp(`["'\`](?:${names.join("|")})["'\`]`);
+  const hits: string[] = [];
+  blankComments(text)
+    .split(/\r?\n/)
+    .forEach((line, i) => {
+      if (re.test(line)) hits.push(`line ${i + 1} ${line.trim()}`);
+    });
+  return hits;
+}
+
+describe("src/agents item-pool source scan (FR-LANG-8.4)", () => {
+  const files = loadFiles().filter(
+    (f) => POOL_DIRS.some((d) => f.rel.startsWith(d)) && f.rel.endsWith(".ts"),
+  );
+
+  it("scans the item-writer, language-reviewer and pool files", () => {
+    for (const d of POOL_DIRS)
+      expect(
+        files.some((f) => f.rel.startsWith(d)),
+        d,
+      ).toBe(true);
+    expect(files.some((f) => f.rel === FLAGS_FILE)).toBe(true);
+  });
+
+  it("runStructuredCall is not called under item-writer/, language-reviewer/ or pool/", () => {
+    const violations = files.flatMap((f) =>
+      findRunStructuredCalls(f.text).map((h) => `${f.rel}: ${h}`),
+    );
+    expect(violations).toEqual([]);
+  });
+
+  it("no file there names scales, validity_tier or agent_decisions", () => {
+    const violations = files.flatMap((f) =>
+      findInterviewerTableNames(f.text).map((h) => `${f.rel}: ${h}`),
+    );
+    expect(violations).toEqual([]);
+  });
+
+  it("no file there imports from src/pipeline/", () => {
+    const violations = files.flatMap((f) =>
+      findPipelineImports(f.text).map((h) => `${f.rel}: ${h}`),
+    );
+    expect(violations).toEqual([]);
+  });
+
+  it("no flag-name literal from FLAG_SPECS appears outside flags.ts (brief key and context kind excepted)", async () => {
+    const { FLAG_SPECS } = await import("../language-reviewer/flags");
+    const names = [
+      ...new Set(FLAG_SPECS.flatMap((s) => [s.decisionKey, ...s.covers])),
+    ];
+    expect(names.length).toBeGreaterThan(10);
+    // `time_frame` is also the brief checklist key and the FlagSpec.context
+    // kind; these files use it in that sense, not as a flag name.
+    const NOT_A_FLAG_NAME: Record<string, string[]> = {
+      "interviewer/brief-schema.ts": ["time_frame"],
+      "language-reviewer/prompts.ts": ["time_frame"],
+      "pool/data-block.ts": ["time_frame"],
+    };
+    const violations = loadFiles()
+      .filter((f) => f.rel.endsWith(".ts") && f.rel !== FLAGS_FILE)
+      .flatMap((f) =>
+        findQuotedNames(
+          f.text,
+          names.filter((n) => !NOT_A_FLAG_NAME[f.rel]?.includes(n)),
+        ).map((h) => `${f.rel}: ${h}`),
+      );
+    expect(violations).toEqual([]);
+  });
+
+  it("mechanisms: the flag-name scan flags a quoted name and skips comments and lookalikes", () => {
+    expect(findQuotedNames(`const k = "jargon";`, ["jargon"])).toHaveLength(1);
+    expect(findQuotedNames(`// "jargon"`, ["jargon"])).toEqual([]);
+    expect(findQuotedNames(`const k = "jargon_x";`, ["jargon"])).toEqual([]);
+  });
+});

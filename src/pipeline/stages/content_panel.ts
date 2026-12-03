@@ -1,8 +1,10 @@
 /** Stub_Stage: content_panel. Calls no model and writes no scale data. */
 import type { StageImplementation } from "../outcomes";
-import { stubInputSchema, stubOutput, stubOutputSchema } from "./stub-common";
+import { languageReviewOutputSchema } from "@/agents/language-reviewer/schemas";
 
-export const content_panelInputSchema = stubInputSchema("language_reviewer");
+import { stubOutput, stubOutputSchema } from "./stub-common";
+
+export const content_panelInputSchema = languageReviewOutputSchema;
 export const content_panelOutputSchema = stubOutputSchema("content_panel");
 
 export const content_panelStage: StageImplementation = {

@@ -105,6 +105,8 @@ function forbiddenFor(
 export const REAL_STAGE_MODULES: readonly string[] = [
   "src/pipeline/stages/interviewer.ts",
   "src/pipeline/stages/literature.ts", // literature-agent LD16
+  "src/pipeline/stages/item_writer.ts", // item-pool
+  "src/pipeline/stages/language_reviewer.ts", // item-pool
 ];
 
 /** Copy of the file map in which each real stage module has no imports (the walk stops there). */
@@ -237,7 +239,7 @@ describe("src/pipeline source scan: real tree", () => {
         !isTestPath(p) &&
         !REAL_STAGE_MODULES.includes(p),
     );
-    expect(stubFiles.length).toBeGreaterThanOrEqual(7);
+    expect(stubFiles.length).toBeGreaterThanOrEqual(6);
     const violations = stubFiles.flatMap(([p, text]) =>
       findTableWrites(text).map((h) => `${p}: ${h}`),
     );

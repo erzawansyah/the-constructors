@@ -34,8 +34,12 @@ import { STAGE_ORDER, STAGE_REGISTRY, type StageName } from "../registry";
 import { initialResumeState } from "../resume-state";
 import { stubOutput } from "../stages/stub-common";
 import {
+  stubItemWriterVariant,
+  stubLanguageReviewerVariant,
   stubLiteratureVariant,
   TEST_ONLY_INTERVIEW_BRIEF,
+  TEST_ONLY_ITEM_WRITER_OUTPUT,
+  TEST_ONLY_LANGUAGE_REVIEW_OUTPUT,
   TEST_ONLY_LITERATURE_REPORT,
 } from "../stages/test-variants";
 
@@ -146,6 +150,8 @@ describe("orchestrator stage order (Property 2)", () => {
     runtime.stages.max_attempts = 2; // TEST ONLY
     runtime.stages.attempt_timeout_seconds = 30; // TEST ONLY
     runtime.stages.literature_attempt_timeout_seconds = 30; // TEST ONLY
+    runtime.stages.item_writer_attempt_timeout_seconds = 30; // TEST ONLY
+    runtime.stages.language_reviewer_attempt_timeout_seconds = 30; // TEST ONLY
     writeConfigFile(configDir, "runtime", runtime);
     const procedure = YAML.parse(readCommittedConfigText("procedure")) as {
       content_panel: Record<string, unknown>;
@@ -177,7 +183,13 @@ describe("orchestrator stage order (Property 2)", () => {
           let pointer = 0;
           for (const name of STAGE_ORDER) {
             const base =
-              name === "literature" ? stubLiteratureVariant() : original[name];
+              name === "literature"
+                ? stubLiteratureVariant()
+                : name === "item_writer"
+                  ? stubItemWriterVariant()
+                  : name === "language_reviewer"
+                    ? stubLanguageReviewerVariant()
+                    : original[name];
             registry[name] = {
               ...base,
               async run() {
@@ -193,7 +205,11 @@ describe("orchestrator stage order (Property 2)", () => {
                       ? TEST_ONLY_INTERVIEW_BRIEF
                       : name === "literature"
                         ? TEST_ONLY_LITERATURE_REPORT
-                        : stubOutput(name),
+                        : name === "item_writer"
+                          ? TEST_ONLY_ITEM_WRITER_OUTPUT
+                          : name === "language_reviewer"
+                            ? TEST_ONLY_LANGUAGE_REVIEW_OUTPUT
+                            : stubOutput(name),
                 };
               },
             };

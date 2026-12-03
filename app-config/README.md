@@ -66,6 +66,25 @@ Keys marked "starts null" stop the run at the point they are read until the owne
 | `copy-text.yaml`              | `literature.option_use_existing_scale`, `literature.option_build_new_scale`, `literature.doi_verified_label`, `literature.doi_missing_label` | Non-empty text; owner-approved (OD-L14, OD-L15) |
 | `copy-text.yaml`              | `literature.scale_list_item_template`                   | Non-empty text that contains `{scale_name}`, `{citation}`, `{doi}`, `{doi_status}` and `{license_status}`; owner-approved (OD-L15) |
 
+## Item pool and language review keys (item-pool)
+Keys marked "starts null" or "starts unset" stop the run at the point they are read until the owner sets them.
+| File | Key | Allowed values |
+| ---- | --- | -------------- |
+| `psychometric-procedure.yaml` | `item_generation.pool_rounding` | `ceil`, `floor` or `round`; starts unset. Owner pastes it. |
+| `psychometric-procedure.yaml` | `item_generation.response_format.min_option`, `.max_option` | Any number; starts unset. Owner pastes it. |
+| `psychometric-procedure.yaml` | `item_generation.response_format.options` | List of `{ value, label }` with a number `value` and a non-empty `label`; at least one entry; the labels are shown to respondents. Owner pastes it. |
+| `psychometric-procedure.yaml` | `language_review.active_flags` | List of at least one non-empty flag name taken from `defect_flags` and `attribute_flags`; checked against the flag registry when the stage reads it. Owner pastes it. |
+| `psychometric-procedure.yaml` | `language_review.uncertain_defect_rule` | `keep_flagged` or `drop`; starts unset. Owner pastes it. |
+| `pipeline-runtime.yaml` | `stages.item_writer_attempt_timeout_seconds` | Positive number (seconds); starts null; Stage_Attempt timeout of the item writer stage only |
+| `pipeline-runtime.yaml` | `stages.language_reviewer_attempt_timeout_seconds` | Positive number (seconds); starts null; Stage_Attempt timeout of the language reviewer stage only |
+| `pipeline-runtime.yaml` | `decisions.max_concurrent` | Positive integer; starts null; decision calls in flight at once in one Stage_Attempt |
+| `copy-text.yaml` | `pool.coverage_question` | Non-empty text that contains `{dimension_name}`, `{active_count}` and `{minimum}`; starts null (owner wording) |
+| `copy-text.yaml` | `pool.merge_question` | Non-empty text that contains `{dimension_name}`; starts null (owner wording) |
+| `copy-text.yaml` | `pool.committee_rationale` | Non-empty text that contains `{dimension_name}`, `{active_count}`, `{minimum}` and `{choice}`; starts null (owner wording) |
+| `copy-text.yaml` | `pipeline_run.failed_pool_too_large`, `pipeline_run.failed_language_flag_invalid` | Non-empty text; starts null (owner wording) |
+| `copy-text.yaml` | `pool.option_rewrite`, `pool.option_merge`, `pool.option_drop` | Non-empty text; starts null (drafted chrome; the owner approves the draft) |
+| `copy-text.yaml` | `language_flags.<name>` | Non-empty text, one key for each of the 22 names in `defect_flags` and `attribute_flags`; starts null (drafted chrome; the owner approves the draft) |
+| `model-config.yaml` | `prompt_versions.item_writer_examples`, `item_writer_revision`, `language_trigger`, `language_flag_<key>` | Version string; set to the first version for the new prompt stages (20 `language_flag_<key>` entries) |
 ## How the owner decides a value
 
 1. Find the key. The `ConfigError` message names it, for example `content_panel.i_cvi_threshold` in `psychometric-procedure.yaml`.

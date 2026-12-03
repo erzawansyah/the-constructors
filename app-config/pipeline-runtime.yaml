@@ -10,10 +10,14 @@ stages:
   max_attempts: 3 # positive integer
   attempt_timeout_seconds: 300 # positive number
   literature_attempt_timeout_seconds: 900 # positive number; Stage_Attempt timeout of the literature stage only
+  item_writer_attempt_timeout_seconds: null # positive number; Stage_Attempt timeout of the item writer stage only; owner decision
+  language_reviewer_attempt_timeout_seconds: null # positive number; Stage_Attempt timeout of the language reviewer stage only; owner decision
 runs:
   max_active_per_creator: 2 # positive integer
   max_request_chars: 2000 # positive integer
   max_answer_chars: 2000 # positive integer; longest free-text answer in characters, checked by answer_interrupt
+decisions:
+  max_concurrent: null # positive integer; decision calls in flight at once in one Stage_Attempt; owner decision
 ui:
   poll_interval_seconds: 3 # positive number, seconds; Run_Page status poll interval
 literature_tools:

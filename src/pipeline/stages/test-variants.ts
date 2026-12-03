@@ -3,6 +3,10 @@
  */
 import { z } from "zod";
 
+import { itemWriterOutputSchema } from "@/agents/item-writer/schemas";
+import type { ItemWriterOutput } from "@/agents/item-writer/schemas";
+import { languageReviewOutputSchema } from "@/agents/language-reviewer/schemas";
+import type { LanguageReviewOutput } from "@/agents/language-reviewer/schemas";
 import { interviewBriefSchema } from "@/agents/interviewer/brief-schema";
 import type { InterviewBrief } from "@/agents/interviewer/brief-schema";
 import { literatureReportSchema } from "@/agents/literature/schemas";
@@ -143,6 +147,78 @@ export function stubInterviewerVariant(): StageImplementation {
         };
       }
       return { kind: "completed", output: TEST_ONLY_INTERVIEW_BRIEF };
+    },
+  };
+}
+
+const TEST_ONLY_RESPONSE_FORMAT = {
+  min_option: 1,
+  max_option: 2,
+  options: [
+    { value: 1, label: "TEST ONLY option one" },
+    { value: 2, label: "TEST ONLY option two" },
+  ],
+};
+
+const TEST_ONLY_POOL_PLAN = {
+  dimensions: [
+    {
+      dimensionId: "d1",
+      poolTarget: 2,
+      indicators: [{ indicatorId: "d1.i1", count: 2 }],
+    },
+  ],
+  total: 2,
+};
+
+/** TEST ONLY Item_Writer output. Passes `itemWriterOutputSchema`; names no real item. */
+export const TEST_ONLY_ITEM_WRITER_OUTPUT: ItemWriterOutput = {
+  report: TEST_ONLY_LITERATURE_REPORT,
+  responseFormat: TEST_ONLY_RESPONSE_FORMAT,
+  plan: TEST_ONLY_POOL_PLAN,
+  round: 0,
+  activeItemIds: ["it-1", "it-2"],
+  changedItemIds: ["it-1", "it-2"],
+};
+
+/** TEST ONLY Language_Reviewer output. Passes `languageReviewOutputSchema`. */
+export const TEST_ONLY_LANGUAGE_REVIEW_OUTPUT: LanguageReviewOutput = {
+  report: TEST_ONLY_LITERATURE_REPORT,
+  responseFormat: TEST_ONLY_RESPONSE_FORMAT,
+  plan: TEST_ONLY_POOL_PLAN,
+  round: 0,
+  activeItemIds: ["it-1", "it-2"],
+  reviewedItemIds: ["it-1", "it-2"],
+  droppedItemIds: [],
+  metrics: { decisions: 0, reused: 0, uncertain: 0, quotes: 0, skippedAfterDrop: 0 },
+};
+
+/** An item_writer stage that completes with `TEST_ONLY_ITEM_WRITER_OUTPUT`. Calls no model. */
+export function stubItemWriterVariant(): StageImplementation {
+  return {
+    name: "item_writer",
+    inputSchema: literatureReportSchema,
+    outputSchema: itemWriterOutputSchema,
+    modelKey: "item_writer",
+    isStub: true,
+    persistOutput: true,
+    async run() {
+      return { kind: "completed", output: TEST_ONLY_ITEM_WRITER_OUTPUT };
+    },
+  };
+}
+
+/** A language_reviewer stage that completes with `TEST_ONLY_LANGUAGE_REVIEW_OUTPUT`. Calls no model. */
+export function stubLanguageReviewerVariant(): StageImplementation {
+  return {
+    name: "language_reviewer",
+    inputSchema: itemWriterOutputSchema,
+    outputSchema: languageReviewOutputSchema,
+    modelKey: "language_reviewer",
+    isStub: true,
+    persistOutput: true,
+    async run() {
+      return { kind: "completed", output: TEST_ONLY_LANGUAGE_REVIEW_OUTPUT };
     },
   };
 }

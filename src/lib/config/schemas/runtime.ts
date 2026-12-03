@@ -28,12 +28,20 @@ export const runtimeSchema = z.strictObject({
     max_attempts: positiveInt(),
     attempt_timeout_seconds: positiveNumber(),
     literature_attempt_timeout_seconds: positiveNumber(),
+    item_writer_attempt_timeout_seconds: positiveNumber(),
+    language_reviewer_attempt_timeout_seconds: positiveNumber(),
   }),
   runs: z.strictObject({
     max_active_per_creator: positiveInt(),
     max_request_chars: positiveInt(),
     max_answer_chars: positiveInt(),
   }),
+  // Optional section so that runtime files written before item-pool still parse; an absent key reads as unset.
+  decisions: z
+    .strictObject({
+      max_concurrent: positiveInt(),
+    })
+    .optional(),
   ui: z.strictObject({
     poll_interval_seconds: positiveNumber(),
   }),

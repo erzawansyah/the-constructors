@@ -16,6 +16,7 @@
  */
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import YAML from "yaml";
 import { ConfigError } from "../errors";
 import { parseConfigText } from "../parse";
 import { readCommittedConfigText } from "./fixtures";
@@ -337,4 +338,94 @@ describe("literature copy keys (literature-agent Requirements 14.4, 14.5, 14.9)"
       expect(error.message).toContain("literature.scale_list_item_template");
     },
   );
+});
+
+describe("item-pool copy keys (FR-ITEM-14.2, FR-ITEM-14.4, FR-LANG-7.3)", () => {
+  type PoolCopy = {
+    pool: Record<string, unknown>;
+    language_flags: Record<string, unknown>;
+  };
+
+  const committedDoc = (): PoolCopy =>
+    parseConfigText(
+      "copy",
+      readCommittedConfigText("copy"),
+      COPY_PATH,
+    ) as PoolCopy;
+
+  const POOL_KEYS = [
+    "coverage_question",
+    "merge_question",
+    "committee_rationale",
+    "option_rewrite",
+    "option_merge",
+    "option_drop",
+  ] as const;
+
+  /** Committed copy text with the `coverage_question` line replaced (TEST ONLY wording). */
+  function withCoverageQuestion(line: string): string {
+    const lines = readCommittedConfigText("copy").split("\n");
+    const index = lines.findIndex((l) => l.startsWith("  coverage_question:"));
+    expect(index).toBeGreaterThanOrEqual(0);
+    lines[index] = line;
+    return lines.join("\n");
+  }
+
+  it.each(POOL_KEYS)("pool.%s is null in the committed file", (key) => {
+    const pool = committedDoc().pool;
+    expect(Object.hasOwn(pool, key)).toBe(true);
+    expect(pool[key]).toBeNull();
+  });
+
+  it("every language_flags key is null in the committed file", () => {
+    const flags = committedDoc().language_flags;
+    expect(Object.keys(flags).length).toBeGreaterThan(0);
+    for (const [key, value] of Object.entries(flags)) {
+      expect(value, key).toBeNull();
+    }
+  });
+
+  it("language_flags keys equal the union of defect_flags and attribute_flags in the committed procedure file", () => {
+    // Reads the list names only, never a threshold.
+    const procedure = YAML.parse(readCommittedConfigText("procedure")) as {
+      language_review: { defect_flags: string[]; attribute_flags: string[] };
+    };
+    const union = [
+      ...procedure.language_review.defect_flags,
+      ...procedure.language_review.attribute_flags,
+    ];
+    expect(Object.keys(committedDoc().language_flags).sort()).toEqual(
+      [...union].sort(),
+    );
+  });
+
+  it("rejects pool.coverage_question without a placeholder, naming the key (TEST ONLY wording)", () => {
+    let thrown: unknown;
+    try {
+      parseConfigText(
+        "copy",
+        withCoverageQuestion(
+          '  coverage_question: "TEST ONLY wording without the placeholder"',
+        ),
+        COPY_PATH,
+      );
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(ConfigError);
+    expect((thrown as ConfigError).message).toContain("pool.coverage_question");
+  });
+
+  it("accepts pool.coverage_question with every placeholder (TEST ONLY wording)", () => {
+    const doc = parseConfigText(
+      "copy",
+      withCoverageQuestion(
+        '  coverage_question: "TEST ONLY {dimension_name} {active_count} {minimum}"',
+      ),
+      COPY_PATH,
+    ) as PoolCopy;
+    expect(doc.pool.coverage_question).toBe(
+      "TEST ONLY {dimension_name} {active_count} {minimum}",
+    );
+  });
 });

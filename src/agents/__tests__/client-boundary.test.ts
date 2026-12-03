@@ -106,6 +106,14 @@ describe("client boundary on the real tree", () => {
     const allowed = new Set([
       "src/agents/interviewer/real-deps.ts -> src/lib/supabase/service-role.ts",
       "src/agents/literature/real-deps.ts -> src/lib/supabase/service-role.ts",
+      "src/agents/item-writer/real-deps.ts -> src/lib/supabase/service-role.ts",
+      "src/agents/language-reviewer/real-deps.ts -> src/lib/supabase/service-role.ts",
+      // The item-pool live smoke mains build their deps with createReal*Deps, so
+      // their chains end in the same real-deps edge.
+      "src/agents/item-writer/live/main.ts -> src/agents/item-writer/real-deps.ts -> src/lib/supabase/service-role.ts",
+      "src/agents/item-writer/live/live-items.ts -> src/agents/item-writer/live/main.ts -> src/agents/item-writer/real-deps.ts -> src/lib/supabase/service-role.ts",
+      "src/agents/language-reviewer/live/main.ts -> src/agents/language-reviewer/real-deps.ts -> src/lib/supabase/service-role.ts",
+      "src/agents/language-reviewer/live/live-language.ts -> src/agents/language-reviewer/live/main.ts -> src/agents/language-reviewer/real-deps.ts -> src/lib/supabase/service-role.ts",
     ]);
     expect(
       violations.map(formatViolation).filter((v) => !allowed.has(v)),

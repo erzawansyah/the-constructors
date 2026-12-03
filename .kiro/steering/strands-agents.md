@@ -111,6 +111,13 @@ const framework = ConstructFrameworkSchema.parse(result.structuredOutput);
 - **Per-request hook:** `TracingLoopModel` wraps the model and awaits `onModelRequest` after every request, so each request is traced before the next one starts.
 - **`Agent` construction:** only `structured/structured-call.ts` and `structured/tool-loop-call.ts` may construct an `Agent`. A stage calls a helper.
 
+## Call kinds, per-flag decisions and the limiter (item-pool)
+
+- **Call kinds:** `runTracedStructuredCall` takes a `callKind` (`StructuredCallKind` in `src/agents/structured/traced-structured-call.ts`). The item stages add `item_generation` and `item_revision` (Item_Writer) and `language_trigger` (the quote of a raised flag). The kind is written to the Trace_Record as `criterionKey`. Every call also sets the call context (run, stage, item, indicator).
+- **One `decide()` per flag:** the Language_Reviewer asks one closed-choice decision per decision key through `decide()`, with `Criterion.key` equal to the key. The flag registry (`src/agents/language-reviewer/flags.ts`) is the only file in `src/` that names flags. Each key has its own `language_flag_<key>` template; the active set comes from `language_review.active_flags` in config. A raised flag then gets one `language_trigger` structured call that quotes the item text. `Uncertain` is stored as uncertain and handled by `language_review.uncertain_defect_rule`.
+- **Limiter:** per-item tasks and the dimension and scale flags run through `runLimited` (`src/agents/language-reviewer/limit.ts`), capped by `decisions.max_concurrent` in `pipeline-runtime.yaml`. The cap is read before the first call; a `null` stops the stage with `ConfigError`.
+- **Untrusted text:** item, brief and report text reaches a prompt only through `renderPoolBlock` (`src/agents/pool/data-block.ts`), as data.
+
 ## Pipeline orchestration and mid-pipeline questions
 
 **Decision:** the pipeline is a plain orchestrator in `src/pipeline/`: a worker loop over the stage registry that reads each stage's typed `Stage_Outcome`. It does not use the Strands `Graph`. Evidence: "Smoke test evidence" in `.kiro/specs/pipeline-skeleton/design.md`.

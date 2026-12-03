@@ -25,6 +25,8 @@ import { STAGE_ORDER, STAGE_REGISTRY, type StageName } from "../../registry";
 import type { StageImplementation } from "../../outcomes";
 import {
   stubInterviewerVariant,
+  stubItemWriterVariant,
+  stubLanguageReviewerVariant,
   stubLiteratureVariant,
 } from "../../stages/test-variants";
 import { createStageRunners } from "../../traceability";
@@ -87,11 +89,15 @@ describe("resume and recovery against the local stack", () => {
   >;
   const realInterviewer = STAGE_REGISTRY.interviewer;
   const realLiterature = STAGE_REGISTRY.literature;
+  const realItemWriter = STAGE_REGISTRY.item_writer;
+  const realLanguageReviewer = STAGE_REGISTRY.language_reviewer;
 
   beforeAll(async () => {
     // The real interviewer and literature stages call a model; these tests use the one-question stub.
     registry.interviewer = stubInterviewerVariant();
     registry.literature = stubLiteratureVariant();
+    registry.item_writer = stubItemWriterVariant();
+    registry.language_reviewer = stubLanguageReviewerVariant();
     tmp = writeTempConfigDir(RUNTIME);
     previousConfigDir = process.env.APP_CONFIG_DIR;
     process.env.APP_CONFIG_DIR = tmp.dir;
@@ -112,6 +118,8 @@ describe("resume and recovery against the local stack", () => {
   afterAll(async () => {
     registry.interviewer = realInterviewer;
     registry.literature = realLiterature;
+    registry.item_writer = realItemWriter;
+    registry.language_reviewer = realLanguageReviewer;
     if (previousConfigDir === undefined) delete process.env.APP_CONFIG_DIR;
     else process.env.APP_CONFIG_DIR = previousConfigDir;
     tmp?.remove();
@@ -300,10 +308,13 @@ describe("resume and recovery against the local stack", () => {
       finished.config_snapshot.values.slice(0, valuesAfterAsk.length),
     ).toEqual(valuesAfterAsk);
     // The changed key plus the first read of the literature stage's timeout
-    // key, which the literature slot reads only after the asking slot.
+    // key, and of the item writer and language reviewer stages, which run
+    // after the asking slot.
     expect(added.map((e) => e.key)).toEqual([
       "stages.max_attempts",
       "stages.literature_attempt_timeout_seconds",
+      "stages.item_writer_attempt_timeout_seconds",
+      "stages.language_reviewer_attempt_timeout_seconds",
     ]);
     expect(added.every((e) => e.file === "pipeline-runtime.yaml")).toBe(true);
     expect(added[0].value).toBe(CHANGED_MAX_ATTEMPTS);

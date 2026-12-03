@@ -36,7 +36,10 @@ export type StructuredCallKind =
   | "interview_brief"
   | "theory_question"
   | "committee_decision"
-  | "framework_revision";
+  | "framework_revision"
+  | "item_generation"
+  | "item_revision"
+  | "language_trigger";
 
 const systemClock: Clock = {
   now: () => performance.now(),
