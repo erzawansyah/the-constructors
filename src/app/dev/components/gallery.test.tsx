@@ -103,7 +103,7 @@ describe("gallery samples", () => {
 
     // Enumerated values are not text; tierAfter is the suffix half of a
     // before/after pair whose "before" half carries the marker.
-    const enumKeys = /\.(sourceType|kind|status|creatorRole|tone|icon)$/;
+    const enumKeys = /\.(sourceType|kind|status|creatorRole|tone|icon|stage|state|currentStage|key)$/;
     const unmarked = strings.filter(([path, s]) => {
       if (enumKeys.test(path) || path === "atomSamples.tierAfter") return false;
       // Machine-readable timestamps are not text; URL tokens use the hyphenated marker.
@@ -135,4 +135,39 @@ describe("gallery source imports", () => {
       }
     });
   }
+});
+
+describe("visual-committee gallery samples (FR-VIS-34)", () => {
+  it("renders the bench and floor card samples, all marked TEST ONLY", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const { container } = render(<ComponentGalleryPage />);
+    const text = container.textContent ?? "";
+    const expected = [
+      ...samples.committeeBenches.flatMap((b) => [
+        b.heading,
+        ...b.items.flatMap((i) => [i.memberName, i.roleName, i.statusLabel]),
+      ]),
+      ...samples.floorCards.flatMap((c) => [c.memberName, c.statusLabel]),
+    ];
+    for (const s of expected) {
+      expect(s).toContain("TEST ONLY");
+      expect(text).toContain(s);
+    }
+  });
+
+  it("covers all ten stage statuses in the benches and all seven seat states", () => {
+    const statuses = new Set(
+      samples.committeeBenches.flatMap((b) => b.items.map((i) => i.status)),
+    );
+    expect(statuses.size).toBe(10);
+    expect(new Set(samples.memberSeatSamples.map((s) => s.state)).size).toBe(7);
+  });
+
+  it("shows each seat sample in light and dark", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const { container } = render(<ComponentGalleryPage />);
+    const seats = container.querySelectorAll('[data-slot="member-seat"]');
+    const inDark = [...seats].filter((s) => s.closest(".dark") !== null);
+    expect(inDark.length).toBeGreaterThanOrEqual(samples.memberSeatSamples.length);
+  });
 });

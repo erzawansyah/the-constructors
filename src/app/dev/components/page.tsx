@@ -9,6 +9,9 @@ import { StatusLabel } from "@/components/atoms/StatusLabel";
 import { TierBadge } from "@/components/atoms/TierBadge";
 import { RunStateChip } from "@/components/atoms/RunStateChip";
 import { RunNotFound } from "@/components/molecules/RunNotFound";
+import { MemberSeat } from "@/components/atoms/MemberSeat";
+import { CommitteeBench } from "@/components/molecules/CommitteeBench";
+import { FloorCard } from "@/components/molecules/FloorCard";
 import { StageList } from "@/components/molecules/StageList";
 import { StubNotice } from "@/components/molecules/StubNotice";
 import { TerminalPanel } from "@/components/molecules/TerminalPanel";
@@ -32,6 +35,9 @@ import {
   catalogCards,
   catalogEmptyText,
   catalogErrorText,
+  committeeBenches,
+  floorCards,
+  memberSeatSamples,
   countTemplate,
   dashboardList,
   dimensionFeedbacks,
@@ -181,6 +187,33 @@ export default function ComponentGalleryPage() {
             ))}
           </div>
         </Block>
+        <Block title="MemberSeat (light and dark)">
+          {[false, true].map((isDark) => (
+            <div
+              key={String(isDark)}
+              className={(isDark ? "dark " : "") + "flex flex-wrap gap-3 rounded-lg bg-background p-3"}
+            >
+              {memberSeatSamples.map((s) => (
+                <MemberSeat
+                  key={`${s.stage}-${s.state}`}
+                  stage={s.stage}
+                  state={s.state}
+                  size="lg"
+                />
+              ))}
+            </div>
+          ))}
+        </Block>
+        {committeeBenches.map((bench, index) => (
+          <Block key={index} title={`CommitteeBench (${index})`}>
+            <CommitteeBench {...bench} />
+          </Block>
+        ))}
+        {floorCards.map(({ child, ...card }) => (
+          <Block key={card.state} title={`FloorCard (${card.state})`}>
+            <FloorCard {...card}>{child}</FloorCard>
+          </Block>
+        ))}
         <Block title="StageList (all nine statuses)">
           <StageList {...stageList} />
         </Block>

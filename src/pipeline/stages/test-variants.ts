@@ -3,6 +3,8 @@
  */
 import { z } from "zod";
 
+import { contentPanelOutputSchema } from "@/agents/content-panel/schemas";
+import type { ContentPanelOutput } from "@/agents/content-panel/schemas";
 import { itemWriterOutputSchema } from "@/agents/item-writer/schemas";
 import type { ItemWriterOutput } from "@/agents/item-writer/schemas";
 import { languageReviewOutputSchema } from "@/agents/language-reviewer/schemas";
@@ -190,7 +192,13 @@ export const TEST_ONLY_LANGUAGE_REVIEW_OUTPUT: LanguageReviewOutput = {
   activeItemIds: ["it-1", "it-2"],
   reviewedItemIds: ["it-1", "it-2"],
   droppedItemIds: [],
-  metrics: { decisions: 0, reused: 0, uncertain: 0, quotes: 0, skippedAfterDrop: 0 },
+  metrics: {
+    decisions: 0,
+    reused: 0,
+    uncertain: 0,
+    quotes: 0,
+    skippedAfterDrop: 0,
+  },
 };
 
 /** An item_writer stage that completes with `TEST_ONLY_ITEM_WRITER_OUTPUT`. Calls no model. */
@@ -204,6 +212,52 @@ export function stubItemWriterVariant(): StageImplementation {
     persistOutput: true,
     async run() {
       return { kind: "completed", output: TEST_ONLY_ITEM_WRITER_OUTPUT };
+    },
+  };
+}
+
+/** TEST ONLY Content_Panel output. Passes `contentPanelOutputSchema`. */
+export const TEST_ONLY_CONTENT_PANEL_OUTPUT: ContentPanelOutput = {
+  report: TEST_ONLY_LITERATURE_REPORT,
+  responseFormat: TEST_ONLY_RESPONSE_FORMAT,
+  round: 0,
+  activeItemIds: ["it-1", "it-2"],
+  droppedItemIds: [],
+  panel: [
+    {
+      judgeId: "test-judge-1",
+      vendor: "test-vendor-1",
+      modelId: "test-model-1",
+    },
+    {
+      judgeId: "test-judge-2",
+      vendor: "test-vendor-2",
+      modelId: "test-model-2",
+    },
+  ],
+  uncertainRule: "count_as_not_relevant",
+  attainableICviValues: [0, 0.5, 1],
+  revisionRoundsUsed: 0,
+  sCviAve: null,
+  sCviMeetsThreshold: null,
+  items: [],
+  copyKeys: {
+    label: "labels.llm_content_screening",
+    statement: "statements.llm_judges",
+  },
+};
+
+/** A content_panel stage that completes with `TEST_ONLY_CONTENT_PANEL_OUTPUT`. Calls no model. */
+export function stubContentPanelVariant(): StageImplementation {
+  return {
+    name: "content_panel",
+    inputSchema: languageReviewOutputSchema,
+    outputSchema: contentPanelOutputSchema,
+    modelKey: null,
+    isStub: true,
+    persistOutput: true,
+    async run() {
+      return { kind: "completed", output: TEST_ONLY_CONTENT_PANEL_OUTPUT };
     },
   };
 }

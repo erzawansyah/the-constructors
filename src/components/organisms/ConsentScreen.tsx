@@ -7,6 +7,8 @@ export type ConsentScreenProps = {
   title: string;
   /** Already filled with the `{data_policy}` text by the page. */
   body: string;
+  /** Scale intro (`respondent.intro_template`), filled by the page; shown between title and body. */
+  intro: string;
   agreeLabel: string;
   declineLabel: string;
   /** Shown after decline; nothing is submitted (Requirement 7.6). */
@@ -19,6 +21,7 @@ export type ConsentScreenProps = {
 export function ConsentScreen({
   title,
   body,
+  intro,
   agreeLabel,
   declineLabel,
   declineClosing,
@@ -35,6 +38,9 @@ export function ConsentScreen({
   return (
     <section data-slot="consent-screen" className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">{title}</h1>
+      <p data-slot="consent-intro" className="text-sm text-muted-foreground">
+        {intro}
+      </p>
       <p className="leading-relaxed">{body}</p>
       <div className="flex flex-wrap gap-3">
         <Button type="button" onClick={onAgree}>

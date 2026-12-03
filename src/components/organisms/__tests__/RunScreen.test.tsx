@@ -10,6 +10,7 @@ vi.mock("next/navigation", () => ({
 
 import { STAGE_ORDER } from "@/pipeline/registry";
 import { RunScreen, type RunScreenProps } from "../RunScreen";
+import type { CommitteeLabels } from "@/lib/run-screen/committee-labels";
 import {
   ATTEMPT_STATUS_VALUES,
   RUN_STATUSES,
@@ -59,6 +60,14 @@ function labels(): RunScreenLabels {
   } as unknown as RunScreenLabels;
 }
 
+function committee(): CommitteeLabels {
+  return {
+    memberNames: Object.fromEntries(
+      STAGE_NAMES.map((s) => [s, `TEST ONLY member ${s}`]),
+    ) as CommitteeLabels["memberNames"],
+  };
+}
+
 function view(over: Partial<RunScreenView> = {}): RunScreenView {
   return {
     status: "running",
@@ -86,6 +95,7 @@ function setup(over: Partial<RunScreenProps> & { initialView?: RunScreenView } =
     requestText: "TEST ONLY request",
     initialView: view(),
     labels: labels(),
+    committee: committee(),
     pollIntervalSeconds: POLL_SECONDS,
     maxAnswerChars: 50, // TEST ONLY
     answerAction: vi.fn(async () => ({ status: "answered" as const })),
@@ -133,11 +143,12 @@ describe("RunScreen", () => {
     const { container } = setup({
       initialView: view({
         status: "running",
+        currentStage: null,
         stages: [{ name: "interviewer", status: "answered" }],
       }),
     });
     expect(screen.getByText("TEST ONLY answered")).toBeTruthy();
-    const chip = container.querySelector('[data-slot="stage-list"] [data-slot="run-state-chip"]');
+    const chip = container.querySelector('[data-slot="committee-bench"] [data-slot="run-state-chip"]');
     expect(chip?.getAttribute("data-tone")).toBe("neutral");
   });
 
@@ -402,5 +413,58 @@ describe("RunScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "TEST ONLY yes" }));
     await act(async () => {});
     expect(screen.getByRole("button", { name: "TEST ONLY submit" })).toBeTruthy();
+  });
+});
+
+describe("RunScreen committee bench and floor card (visual-committee)", () => {
+  it("shows member names in the bench and not the old stage list", () => {
+    const { container } = setup();
+    expect(container.querySelector('[data-slot="committee-bench"]')).not.toBeNull();
+    expect(container.querySelector('[data-slot="stage-list"]')).toBeNull();
+    expect(screen.getAllByText("TEST ONLY member interviewer").length).toBeGreaterThan(0);
+  });
+
+  it("puts the question in an asking floor card of the question's stage", () => {
+    const { container } = setup({
+      initialView: view({ status: "awaiting_input", openQuestion: QUESTION }),
+    });
+    const card = container.querySelector('[data-slot="floor-card"]');
+    expect(card?.getAttribute("data-state")).toBe("asking");
+    expect(card?.getAttribute("data-stage") ?? card?.querySelector("[data-stage]")?.getAttribute("data-stage")).toBe("interviewer");
+    expect(card?.textContent).toContain("TEST ONLY question?");
+  });
+
+  it("shows a working floor card while running with a current stage", () => {
+    const { container } = setup();
+    const card = container.querySelector('[data-slot="floor-card"]');
+    expect(card?.getAttribute("data-state")).toBe("working");
+  });
+
+  it("uses the preparing label in the working card", () => {
+    const { container } = setup({
+      initialView: view({ preparingNextQuestion: true }),
+    });
+    const card = container.querySelector('[data-slot="floor-card"]');
+    expect(card?.textContent).toContain("TEST ONLY preparing");
+  });
+
+  it.each(["succeeded", "failed", "cancelled"] as const)(
+    "shows no floor card at %s",
+    (status) => {
+      const { container } = setup({ initialView: view({ status }) });
+      expect(container.querySelector('[data-slot="floor-card"]')).toBeNull();
+    },
+  );
+
+  it("shows no floor card and no question while a cancel is in flight", async () => {
+    const cancelAction = vi.fn(() => new Promise<never>(() => {}));
+    const { container } = setup({
+      initialView: view({ status: "awaiting_input", openQuestion: QUESTION }),
+      cancelAction,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "TEST ONLY cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "TEST ONLY yes" }));
+    expect(container.querySelector('[data-slot="floor-card"]')).toBeNull();
+    expect(screen.queryByText("TEST ONLY question?")).toBeNull();
   });
 });

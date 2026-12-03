@@ -86,12 +86,12 @@ export function QuestionPanel({
   }
 
   return (
-    <section className="flex min-w-0 flex-col gap-3 rounded-lg border p-4">
+    <section className="flex min-w-0 flex-col gap-3 rounded-lg border-l-4 border-waiting-ink bg-waiting/15 p-4 text-foreground">
       <h2 className="text-base font-semibold">{questionHeading}</h2>
       <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
         {stageName}
       </p>
-      <p className="min-w-0 text-sm [overflow-wrap:anywhere]">{question}</p>
+      <p className="min-w-0 font-serif text-read [overflow-wrap:anywhere]">{question}</p>
       <form onSubmit={onSubmit} className="flex flex-col gap-3">
         {options !== null ? (
           <fieldset className="flex min-w-0 flex-col gap-2" disabled={disabled}>

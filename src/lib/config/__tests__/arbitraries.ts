@@ -200,6 +200,26 @@ const PROCEDURE_LEAVES = table([
   ["content_panel.min_items_per_dimension", "positiveInt"],
   ["content_panel.relevance_options", "optionList"],
   ["content_panel.distinctiveness_options", "optionList"],
+  ["content_panel.relevant_options", "optionList"],
+  [
+    "content_panel.uncertain_rule",
+    {
+      category: "enumOf",
+      enumValues: ["count_as_not_relevant", "exclude_from_denominator"],
+    },
+  ],
+  [
+    "content_panel.distinctiveness_mode",
+    { category: "enumOf", enumValues: ["off", "record"] },
+  ],
+  [
+    "content_panel.i_cvi_comparison",
+    { category: "enumOf", enumValues: ["gte", "gt"] },
+  ],
+  [
+    "content_panel.kappa_star_comparison",
+    { category: "enumOf", enumValues: ["gte", "gt"] },
+  ],
   ["structural_screening.wto_threshold", "unitInterval"],
   ["structural_screening.stability_threshold", "unitInterval"],
   ["structural_screening.boot_iterations", "positiveInt"],
@@ -328,6 +348,16 @@ const COPY_LEAVES = table([
     "catalog.response_count_template",
     { category: "template", requiredPlaceholders: ["{count}", "{target}"] },
   ],
+  ["catalog.search_label", "openText"],
+  ["catalog.search_placeholder", "openText"],
+  ["catalog.search_button", "openText"],
+  ["catalog.search_empty", "openText"],
+  ["catalog.citation_label", "openText"],
+  ["catalog.doi_label", "openText"],
+  ["catalog.license_label", "openText"],
+  ["catalog.license_status.open", "openText"],
+  ["catalog.license_status.closed", "openText"],
+  ["catalog.license_status.unknown", "openText"],
   ["respondent.unavailable", "text"],
   [
     "respondent.progress_template",
@@ -346,6 +376,13 @@ const COPY_LEAVES = table([
   ],
   ["respondent.share_label", "text"],
   ["respondent.share_confirm", "text"],
+  [
+    "respondent.intro_template",
+    {
+      category: "openTemplate",
+      requiredPlaceholders: ["{scale_name}", "{item_count}"],
+    },
+  ],
   ["feedback.tier1", "text"],
   [
     "feedback.tier2",
@@ -511,6 +548,8 @@ const COPY_LEAVES = table([
   ["language_flags.surface_redundancy", "openText"],
   ["language_flags.direction_mixed", "openText"],
   ["language_flags.published_item_similarity", "openText"],
+  ["content_panel.relevance_question", "openText"],
+  ["content_panel.distinctiveness_question", "openText"],
   ["run_page.heading", "text"],
   ["run_page.stages_heading", "text"],
   ["run_page.current_step_label", "text"],
@@ -568,6 +607,14 @@ const COPY_LEAVES = table([
   ["stage_names.structural_screening", "text"],
   ["stage_names.simulation", "text"],
   ["stage_names.reporter", "text"],
+  ["committee.members.interviewer.name", "openText"],
+  ["committee.members.literature.name", "openText"],
+  ["committee.members.item_writer.name", "openText"],
+  ["committee.members.language_reviewer.name", "openText"],
+  ["committee.members.content_panel.name", "openText"],
+  ["committee.members.structural_screening.name", "openText"],
+  ["committee.members.simulation.name", "openText"],
+  ["committee.members.reporter.name", "openText"],
 ]);
 
 /** Leaves of `pipeline-runtime.yaml`, in schema shape order (runtimeSchema). */
@@ -581,11 +628,13 @@ const RUNTIME_LEAVES = table([
   ["stages.literature_attempt_timeout_seconds", "positiveNumber"],
   ["stages.item_writer_attempt_timeout_seconds", "positiveNumber"],
   ["stages.language_reviewer_attempt_timeout_seconds", "positiveNumber"],
+  ["stages.content_panel_attempt_timeout_seconds", "positiveNumber"],
   ["runs.max_active_per_creator", "positiveInt"],
   ["runs.max_request_chars", "positiveInt"],
   ["runs.max_answer_chars", "positiveInt"],
   ["decisions.max_concurrent", "positiveInt"],
   ["ui.poll_interval_seconds", "positiveNumber"],
+  ["ui.catalog_search_max_chars", "positiveInt"],
   ["literature_tools.openalex.timeout_seconds", "positiveNumber"],
   ["literature_tools.openalex.min_interval_seconds", "positiveNumber"],
   ["literature_tools.crossref.timeout_seconds", "positiveNumber"],
@@ -1118,8 +1167,29 @@ function arbConfigFromTable(
           if (v !== ABSENT) out = setAtPath(out, spec.path, v);
         }
       }
-      return out;
+      return alignRelevantOptions(out);
     });
+}
+
+/**
+ * content-panel FR-PANEL-40: `relevant_options` must be a subset of
+ * `relevance_options` when both are set. Keeps the generated list's options
+ * that are allowed, or falls back to the first allowed option.
+ */
+function alignRelevantOptions(
+  config: Record<string, unknown>,
+): Record<string, unknown> {
+  const all = getAtPath(config, "content_panel.relevance_options");
+  const relevant = getAtPath(config, "content_panel.relevant_options");
+  if (!Array.isArray(all) || all.length === 0 || !Array.isArray(relevant)) {
+    return config;
+  }
+  const kept = relevant.filter((o) => all.includes(o));
+  return setAtPath(
+    config,
+    "content_panel.relevant_options",
+    kept.length > 0 ? kept : [all[0]],
+  );
 }
 
 /** Raw procedure configs that pass `procedureSchema`. */

@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { generateRun } from "@/app/actions/generate";
 import { signUpHref } from "@/lib/auth/auth-links";
+import { CatalogSearch } from "@/components/molecules/CatalogSearch";
 import { CatalogSection } from "@/components/organisms/CatalogSection";
 import { MeasureBox } from "@/components/organisms/MeasureBox";
 import type { CatalogCardProps } from "@/components/molecules/CatalogCard";
 import { PageShell } from "@/components/templates/PageShell";
 import { get } from "@/lib/config";
 import { withConfigErrorSurfaced } from "@/lib/config/surface-config-error";
+import { searchTerm } from "@/lib/catalog/search-term";
 import { copy } from "@/lib/copy/copy";
 import { createClient } from "@/lib/supabase/server";
 
@@ -17,14 +19,19 @@ type CatalogRow = {
   validity_tier: number | null;
   response_count: number;
   catalog_link_token: string | null;
+  citation: string | null;
+  doi: string | null;
+  license_status: "open" | "closed" | "unknown" | null;
 };
 
-async function loadCatalog(): Promise<
-  { ok: true; rows: CatalogRow[] } | { ok: false }
-> {
+async function loadCatalog(
+  term: string,
+): Promise<{ ok: true; rows: CatalogRow[] } | { ok: false }> {
   try {
     const supabase = await createClient();
-    const { data, error } = await supabase.rpc("catalog_list");
+    const { data, error } = await supabase.rpc("catalog_list", {
+      search_term: term === "" ? null : term,
+    });
     if (error !== null) return { ok: false };
     return { ok: true, rows: data as CatalogRow[] };
   } catch {
@@ -32,8 +39,15 @@ async function loadCatalog(): Promise<
   }
 }
 
-export default async function LandingPage() {
+export default async function LandingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string | string[] }>;
+}) {
+  const { q } = await searchParams;
   return withConfigErrorSurfaced(async () => {
+    const maxChars = get("runtime", "ui.catalog_search_max_chars");
+    const term = searchTerm(q, maxChars);
     // ConfigError stops the page here, before any card (Requirement 5.10).
     const normsTarget = get("procedure", "feedback_tiers.tier3_min");
 
@@ -48,8 +62,12 @@ export default async function LandingPage() {
     const badgeTemplate = get("copy", "badge.rung_template");
     const countTemplate = get("copy", "catalog.response_count_template");
     const externalLabel = copy("catalog.external_label");
-    const emptyText = copy("catalog.empty");
     const errorText = copy("catalog.error");
+    const searchTexts = {
+      label: copy("catalog.search_label"),
+      placeholder: copy("catalog.search_placeholder"),
+      buttonLabel: copy("catalog.search_button"),
+    };
 
     const restoredNotice = copy("measure.restored_notice");
     const signUpHrefs = {
@@ -61,7 +79,27 @@ export default async function LandingPage() {
     const signedIn = Boolean(claimsData?.claims);
     const dashboardLinkLabel = signedIn ? copy("nav.dashboard_link") : "";
 
-    const catalog = await loadCatalog();
+    const catalog = await loadCatalog(term);
+    const externalRows = catalog.ok
+      ? catalog.rows.filter((r) => r.source_type === "external")
+      : [];
+    // Resolve each license text once per distinct status (an empty catalog reads no license key).
+    const licenseTexts = new Map<string, string>();
+    for (const row of externalRows) {
+      if (row.license_status !== null && !licenseTexts.has(row.license_status)) {
+        licenseTexts.set(row.license_status, copy(`catalog.license_status.${row.license_status}`));
+      }
+    }
+    const citationLabels =
+      externalRows.length > 0
+        ? {
+            citationLabel: copy("catalog.citation_label"),
+            doiLabel: copy("catalog.doi_label"),
+            licenseLabel: copy("catalog.license_label"),
+          }
+        : null;
+    const noRows = catalog.ok && catalog.rows.length === 0;
+    const emptyText = term !== "" && noRows ? copy("catalog.search_empty") : copy("catalog.empty");
     const cards: CatalogCardProps[] = catalog.ok
       ? catalog.rows.map((row) => {
         const base = {
@@ -72,7 +110,16 @@ export default async function LandingPage() {
           linkToken: row.catalog_link_token,
         };
         if (row.source_type === "external") {
-          return { ...base, sourceType: "external", externalLabel };
+          return {
+            ...base,
+            sourceType: "external",
+            externalLabel,
+            citation: row.citation,
+            doi: row.doi,
+            licenseText:
+              row.license_status === null ? null : (licenseTexts.get(row.license_status) ?? null),
+            ...citationLabels,
+          };
         }
         const tier = row.validity_tier;
         if (tier === null || !Number.isInteger(tier) || tier < 0 || tier > 5) {
@@ -114,6 +161,7 @@ export default async function LandingPage() {
             signUpHrefs={signUpHrefs}
             generate={generateRun}
           />
+          <CatalogSearch {...searchTexts} defaultValue={term} maxLength={maxChars} />
           <CatalogSection
             cards={cards}
             emptyText={emptyText}

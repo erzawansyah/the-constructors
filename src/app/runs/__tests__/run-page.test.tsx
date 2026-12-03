@@ -38,8 +38,28 @@ const getRunViewMock = vi.mocked(getRunView);
 
 type Tree = Record<string, Record<string, unknown>>;
 
-function setConfig(opts: { pollSeconds: number | null; stubNotice: string | null }): void {
+const MEMBER_STAGES = [
+  "interviewer",
+  "literature",
+  "item_writer",
+  "language_reviewer",
+  "content_panel",
+  "structural_screening",
+  "simulation",
+  "reporter",
+] as const;
+
+function setConfig(opts: {
+  pollSeconds: number | null;
+  stubNotice: string | null;
+  nullMemberStage?: (typeof MEMBER_STAGES)[number];
+}): void {
   const copy = YAML.parse(readCommittedConfigText("copy")) as Tree;
+  const members = (copy.committee as unknown as { members: Record<string, { name: string | null }> })
+    .members;
+  for (const stage of MEMBER_STAGES) {
+    members[stage].name = stage === opts.nullMemberStage ? null : `TEST ONLY member ${stage}`; // TEST ONLY
+  }
   copy.pipeline_run.stub_run_notice = opts.stubNotice; // TEST ONLY
   copy.run_page.not_found = "TEST ONLY run not found"; // TEST ONLY
   const runtime = YAML.parse(readCommittedConfigText("runtime")) as Tree;
@@ -88,6 +108,20 @@ describe("Run_Page with a null read model", () => {
 });
 
 describe("Run_Page with unset config", () => {
+  it("rejects naming a committee member name key when it is null", async () => {
+    setConfig({
+      pollSeconds: 3,
+      stubNotice: "TEST ONLY stub notice",
+      nullMemberStage: "literature",
+    });
+    getRunViewMock.mockResolvedValue(null);
+
+    await expect(renderPage("00000000-0000-4000-8000-000000000000")).rejects.toThrow(
+      /committee\.members\.literature\.name/,
+    );
+    expect(getRunViewMock).not.toHaveBeenCalled();
+  });
+
   it("rejects naming ui.poll_interval_seconds when it is null", async () => {
     setConfig({ pollSeconds: null, stubNotice: "TEST ONLY stub notice" });
     getRunViewMock.mockResolvedValue(null);

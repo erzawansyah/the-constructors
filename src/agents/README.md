@@ -33,6 +33,7 @@ Every vendor, model id, temperature, token limit, timeout and attempt bound is r
 | `pool/` | Shared item pool: Item_Pool_Store (append-only log in `item_pool_entries`), record, coverage planner (`planCoverage`, `applyCoverageAnswer`), dropped-items writer and `renderPoolBlock`. See "Item pool and language review". |
 | `item-writer/` | The Item_Writer_Stage. See "Item pool and language review". |
 | `language-reviewer/` | The Language_Reviewer_Stage. See "Item pool and language review". |
+| `content-panel/` | The Content_Panel_Stage. See "Content panel". |
 | `__tests__/` | Unit, property and source-scan tests. |
 
 ## Running the smoke test
@@ -113,6 +114,28 @@ The keys these stages read are listed in `app-config/README.md`, under "Item poo
 ### Live scripts
 
 `npm run items:live -- --confirm-billable` and `npm run language:live -- --confirm-billable` run the Item_Writer_Stage and the Language_Reviewer_Stage against real config and real models. They make billable calls and exit non-zero without `--confirm-billable`. Only the owner runs them: no test, hook or agent starts them.
+
+## Content panel
+
+`src/agents/content-panel/` rates the pool with the configured Judges. Every Judge call goes through `decide()`. `content_panel` is a real pipeline stage; the registry stub is available as `stubContentPanelVariant()` in tests.
+
+| Path | Purpose |
+| ---- | ------- |
+| `indices.ts` | Pure functions: `tally`, `iCvi`, `sCviAve`, `chanceAgreement`, `modifiedKappa`, `attainableICviValues`. |
+| `verdict.ts`, `targets.ts` | `panelVerdict` (first failed criterion) and `comparisonTargets` (dimensions `d<i>`, orbiting constructs `oc<n>`). |
+| `schemas.ts` | Rating payload and stage output schemas. The output holds `c` and `d` as `null`. |
+| `prompts.ts`, `data-block.ts` | Input builders for `content_panel_relevance` and `content_panel_distinctiveness`, and `renderPanelBlock`. |
+| `pool-port.ts` | The only importer of `src/agents/pool/*`: idempotent appends of ratings, verdicts, revision requests and drops. |
+| `panel.ts`, `real-deps.ts` | The core and its real dependencies. |
+| `live/live-panel.ts` | The live script. |
+
+The new config keys (`content_panel.relevant_options`, `uncertain_rule`, `distinctiveness_mode`, `i_cvi_comparison`, `kappa_star_comparison`, `stages.content_panel_attempt_timeout_seconds` and the two copy keys) are listed in `app-config/README.md`. A `null` key stops the stage with a `ConfigError` that names it.
+
+A failing item gets a `revision_request` and the stage returns `loop_back panel_revision`. Once `boundReached` is set, the stage drops failing items with a full `dropped_items` row and returns no `loop_back`.
+
+### Live panel script
+
+`npm run panel:live -- --confirm-billable` runs the core on a four-item test pool in memory with the owner's Judges. It makes billable calls, writes no Supabase row, and exits non-zero before any config read without `--confirm-billable`. Only the owner runs it: no test, hook or agent starts it with the flag.
 
 ## Exit codes
 

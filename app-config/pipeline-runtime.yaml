@@ -12,6 +12,7 @@ stages:
   literature_attempt_timeout_seconds: 900 # positive number; Stage_Attempt timeout of the literature stage only
   item_writer_attempt_timeout_seconds: 600 # positive number; Stage_Attempt timeout of the item writer stage only; owner decision
   language_reviewer_attempt_timeout_seconds: 900 # positive number; Stage_Attempt timeout of the language reviewer stage only; owner decision
+  content_panel_attempt_timeout_seconds: 1800 # positive number; Stage_Attempt timeout of the content panel stage only; owner decision
 runs:
   max_active_per_creator: 2 # positive integer
   max_request_chars: 2000 # positive integer
@@ -20,6 +21,7 @@ decisions:
   max_concurrent: 8 # positive integer; decision calls in flight at once in one Stage_Attempt; owner decision
 ui:
   poll_interval_seconds: 3 # positive number, seconds; Run_Page status poll interval
+  catalog_search_max_chars: 100 # positive integer; owner decision
 literature_tools:
   openalex:
     timeout_seconds: 20 # positive number; seconds

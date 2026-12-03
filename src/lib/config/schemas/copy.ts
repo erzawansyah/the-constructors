@@ -131,6 +131,18 @@ export const copySchema = z.strictObject({
     empty: text(),
     error: text(),
     response_count_template: template("{count}", "{target}"),
+    search_label: openText(),
+    search_placeholder: openText(),
+    search_button: openText(),
+    search_empty: openText(),
+    citation_label: openText(),
+    doi_label: openText(),
+    license_label: openText(),
+    license_status: z.strictObject({
+      open: openText(),
+      closed: openText(),
+      unknown: openText(),
+    }),
   }),
   respondent: z.strictObject({
     unavailable: text(),
@@ -145,6 +157,7 @@ export const copySchema = z.strictObject({
     norms_progress_template: template("{count}", "{target}"),
     share_label: text(),
     share_confirm: text(),
+    intro_template: openTemplate("{scale_name}", "{item_count}"),
   }),
   feedback: z.strictObject({
     tier1: text(),
@@ -280,6 +293,10 @@ export const copySchema = z.strictObject({
     direction_mixed: openText(),
     published_item_similarity: openText(),
   }),
+  content_panel: z.strictObject({
+    relevance_question: openText(),
+    distinctiveness_question: openText(),
+  }),
   run_page: z.strictObject({
     heading: text(),
     stages_heading: text(),
@@ -338,6 +355,18 @@ export const copySchema = z.strictObject({
     structural_screening: text(),
     simulation: text(),
     reporter: text(),
+  }),
+  committee: z.strictObject({
+    members: z.strictObject({
+      interviewer: z.strictObject({ name: openText() }),
+      literature: z.strictObject({ name: openText() }),
+      item_writer: z.strictObject({ name: openText() }),
+      language_reviewer: z.strictObject({ name: openText() }),
+      content_panel: z.strictObject({ name: openText() }),
+      structural_screening: z.strictObject({ name: openText() }),
+      simulation: z.strictObject({ name: openText() }),
+      reporter: z.strictObject({ name: openText() }),
+    }),
   }),
 });
 

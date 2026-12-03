@@ -86,7 +86,10 @@ describe("Model_Factory", () => {
     const config = committedModelConfig();
     const stages = config.stages as Section;
     const panel = stages.content_panel as Section;
-    const judges = panel.judges as Section[];
+    // TEST ONLY: keep exactly two judges so tests do not depend on how many
+    // judges the committed config lists; each test overwrites both entries.
+    const judges = (panel.judges as Section[]).slice(0, 2);
+    panel.judges = judges;
     edit(config, stages, judges);
     const dir = temp.makeTempDir();
     writeConfigFile(dir, "model", config);

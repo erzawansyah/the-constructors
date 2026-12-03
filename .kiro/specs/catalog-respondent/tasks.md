@@ -32,82 +32,82 @@ The order:
 
 ## Tasks
 
-- [ ] 1. Seed core (pure)
-  - [ ] 1.1 Create `src/catalog-seed/schema.ts`
+- [x] 1. Seed core (pure)
+  - [x] 1.1 Create `src/catalog-seed/schema.ts`
     - `seedFileSchema` and `SeedFile` as design "Seed core": strict object, trimmed non-empty texts, `license` is the literal `open`, `doi` accepted only when `normalizeDoi` (from `src/agents/literature/doi.ts`) returns a value, `dimensions` with `name` and `definition`, `response_format` with `min_option`, `max_option`, `options`, `items` with optional `reverse_keyed`. `superRefine` adds one issue per defect with a precise path: duplicate dimension name, duplicate item id, item dimension not in dimensions, duplicate option value, `min_option` or `max_option` not the smallest or largest option value.
     - _Requirements: FR-CAT-02, FR-CAT-03_
 
-  - [ ] 1.2 Create `src/catalog-seed/plan.ts`
+  - [x] 1.2 Create `src/catalog-seed/plan.ts`
     - `planSeed(inputs, existingDois, { local })`, `SeedRow`, `SeedAction`, `SeedFailure`, `PlanResult` as design. It collects every failure of every file, rejects two files with the same Normalized_DOI (names both files), refuses any file with a string value containing `TEST ONLY` when `local` is false, sets `reverse_keyed` to `false` when omitted, and copies every text unchanged. It never throws on bad input.
     - _Requirements: FR-CAT-03, FR-CAT-04, FR-CAT-05, FR-CAT-09, FR-CAT-12_
 
-  - [ ] 1.3 Write tests
+  - [x] 1.3 Write tests
     - `src/catalog-seed/__tests__/schema.test.ts`: `accepts a valid TEST ONLY file`; `rejects license closed`; `rejects license unknown`; `rejects an empty verification_note`; `rejects a bad DOI`; `rejects unknown key`; `rejects an item with a dimension not in dimensions`; `rejects duplicate item id`; `rejects duplicate dimension name`; `rejects empty items`; `rejects min_option that is not the smallest option value`; `rejects a repeated option value`; each failure carries the expected path.
     - `src/catalog-seed/__tests__/plan.test.ts`: `marks insert for a new DOI and update for an existing DOI`; `normalizes the DOI in the row`; `reports failures of two files together`; `rejects the same DOI in two files and names both`; `refuses TEST ONLY text when the host is not local`; `allows TEST ONLY text when the host is local`; `sets reverse_keyed false when omitted`; `leaves item text unchanged`.
     - `src/catalog-seed/__tests__/plan.property.test.ts`: Property 1 `planSeed never throws and returns ok or failures`; Property 2 `item text, order and count are preserved`.
     - _Requirements: FR-CAT-01 to FR-CAT-05, FR-CAT-09, FR-CAT-12_
 
-- [ ] 2. Seed writer, runner and command
-  - [ ] 2.1 Create `src/catalog-seed/writer.ts`
+- [x] 2. Seed writer, runner and command
+  - [x] 2.1 Create `src/catalog-seed/writer.ts`
     - `SeedWriter`, `SupabaseSeedWriter` (client type `Pick<SupabaseClient, "from">`), `MemorySeedWriter`, as design. `existingDois` selects external scales with a non-null `doi`; `insert` inserts the row; `updateByDoi` updates the row where `source_type = 'external'` and `doi` matches. A Supabase error becomes an `Error` that names the DOI and the table `scales`. The memory writer enforces unique DOI like the index.
     - _Requirements: FR-CAT-09, FR-CAT-10, FR-CAT-11, FR-CAT-14_
 
-  - [ ] 2.2 Create `src/catalog-seed/run.ts` and `src/catalog-seed/cli.ts`
+  - [x] 2.2 Create `src/catalog-seed/run.ts` and `src/catalog-seed/cli.ts`
     - `runSeed(opts, deps)` and `RunReport` as design "Seed writer and CLI". Dry run unless `confirmWrite`. Print the Supabase host before the plan and before the first write. On a failure of a write, stop, print the DOI, the error and the scales already written, and return exit code 1; delete nothing.
     - `cli.ts`: parse `--confirm-write` and `--dir` (default `catalog-seed`); read the host from `checkPublicEnv()` (host only); build the client with `createServiceRoleClient()`; read `catalog-seed/*.json` (not subfolders) sorted by name; call `runSeed`; set `process.exitCode`. It is the only file of the folder with side effects and it is not imported by tests.
     - `package.json`: add `"catalog:seed": "tsx --env-file-if-exists=.env.local src/catalog-seed/cli.ts"` to `scripts`.
     - `catalog-seed/README.md`: the owner steps of design "Seed writer and CLI": copy items verbatim from the original source, check and note the license basis and date in `verification_note`, the file format with one example labeled `TEST ONLY` using fake text, the dry-run and write commands, that only `catalog-seed/*.json` is loaded, and that no agent writes these files. Create no `.json` file.
     - _Requirements: FR-CAT-06, FR-CAT-07, FR-CAT-08, FR-CAT-13, FR-CAT-14_
 
-  - [ ] 2.3 Write tests
+  - [x] 2.3 Write tests
     - `src/catalog-seed/__tests__/writer.test.ts` with a fake client: `existingDois selects external scales with a doi`; `insert sends the row unchanged`; `updateByDoi filters by source_type and doi`; `a database error names the DOI`.
     - `src/catalog-seed/__tests__/run.test.ts` with `MemorySeedWriter` and a log spy: `dry run prints host and plan and writes nothing`; `confirm-write inserts then updates`; `an invalid file stops before any write and exits 1`; `a failed write stops, lists written scales and exits 1`; `a second run only updates`; `the host is printed before the first write`.
     - `src/catalog-seed/__tests__/plan.property.test.ts` (add): Property 3 `a second run leaves one row per DOI`.
     - _Requirements: FR-CAT-07 to FR-CAT-11, FR-CAT-13_
 
 - [ ] 3. Checkpoint: seed against the local stack
-  - [ ] 3.1 Write `src/catalog-seed/__tests__/seed.integration.test.ts`
+  - [x] 3.1 Write `src/catalog-seed/__tests__/seed.integration.test.ts`
     - Against the local Supabase stack with the service-role client. Build `TEST ONLY` Seed_Files at runtime, never from a repo file. Cases: `inserts a published external scale and the database creates one catalog link`; `a second run updates and keeps one link`; `updates a draft created by upsert_external_scale for the same DOI to published`; `catalog_list(null) returns the citation, doi and license_status columns`; `catalog_list with a word of the name finds the scale`; `the row has no creator, role or validity_tier`; `corrects an item text on a published scale through the service role`. Delete the rows it created by id in `afterAll`.
     - _Requirements: FR-CAT-09, FR-CAT-10, FR-CAT-11, FR-CAT-17_
 
   - [ ] 3.2 Checkpoint
     - Run `npx supabase db reset`, `npm test`, `npm run typecheck` and `npm run test:integration`; all must pass. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 4. Config and copy keys (all committed `null`)
-  - [ ] 4.1 Add the copy keys
+- [x] 4. Config and copy keys (all committed `null`)
+  - [x] 4.1 Add the copy keys
     - `app-config/copy-text.yaml` and `src/lib/config/schemas/copy.ts`: under `catalog`, add `search_label`, `search_placeholder`, `search_button`, `search_empty`, `citation_label`, `doi_label`, `license_label` and the section `license_status` with `open`, `closed`, `unknown`; under `respondent`, add `intro_template` with the placeholders `{scale_name}` and `{item_count}`. Use `openText()` for texts and the open-template helper of `src/lib/config/schemas/fields.ts` for the template. Every new value is `null` with the comment `# Owner wording.` Existing `catalog.*` and `respondent.*` keys keep their schema and value.
     - _Requirements: FR-CAT-27, FR-CAT-29, FR-CAT-30_
 
-  - [ ] 4.2 Add the runtime key
+  - [x] 4.2 Add the runtime key
     - `app-config/pipeline-runtime.yaml` and `src/lib/config/schemas/runtime.ts`: `ui.catalog_search_max_chars`, `positiveInt()`, committed `null`, comment `# positive integer; owner decision`.
     - _Requirements: FR-CAT-28, FR-CAT-29, FR-CAT-30_
 
-  - [ ] 4.3 Update the config tests and `app-config/README.md`
+  - [x] 4.3 Update the config tests and `app-config/README.md`
     - Add the new keys to `src/lib/config/__tests__/arbitraries.ts`, `committed-config.test.ts` (the keys read as `null`), `copy-text.test.ts` and `src/lib/copy/__tests__/owner-texts.test.ts` (new keys are not asserted to hold text). Add rows for the keys to `app-config/README.md` with "starts null (owner wording)". Write `src/lib/config/__tests__/catalog-respondent-config.test.ts`: `reading each new key while null throws ConfigError naming the key`; `a template without {item_count} is rejected`; `a template without {scale_name} is rejected`; `a non-integer ui.catalog_search_max_chars is rejected`.
     - _Requirements: FR-CAT-27 to FR-CAT-30_
 
-- [ ] 5. **Owner gate A: wording and search cap**
+- [x] 5. **Owner gate A: wording and search cap**
   - The owner decides (OD-CR-3, OD-CR-4): the 11 copy texts and `ui.catalog_search_max_chars`. The agent may show proposals in the report (neutral chrome only: no diagnosis, no clinical or validity claim for a seeded scale) and does not write them. The owner pastes the values into `app-config/copy-text.yaml` and `app-config/pipeline-runtime.yaml`. The agent then confirms with a read-only load check (`npx vitest run src/lib/config/__tests__/committed-config.test.ts src/lib/config/__tests__/copy-text.test.ts`) that the files still parse. Tasks 6 and 7 are coded and tested with `TEST ONLY` values before this gate, but the landing page and the consent screen show `ConfigError` for a null key until it is done.
   - _Requirements: FR-CAT-27, FR-CAT-28, FR-CAT-30_
 
-- [ ] 6. Catalog UI: search and citation line
-  - [ ] 6.1 Create `src/lib/catalog/search-term.ts`
+- [x] 6. Catalog UI: search and citation line
+  - [x] 6.1 Create `src/lib/catalog/search-term.ts`
     - `searchTerm(q: string | string[] | undefined, max: number): string`: first value when an array, `trim`, cut to `max` code points with `Array.from`, `""` for undefined. Pure; no config import.
     - _Requirements: FR-CAT-16_
 
-  - [ ] 6.2 Create `src/components/molecules/CatalogSearch.tsx`
+  - [x] 6.2 Create `src/components/molecules/CatalogSearch.tsx`
     - `CatalogSearchProps` as design. A `<form method="get" action="/" role="search" data-slot="catalog-search">` with a label, an input `name="q"` (`defaultValue`, `maxLength`, `placeholder`) and a submit button. No hooks, no client directive. All texts are props.
     - _Requirements: FR-CAT-15, FR-CAT-18_
 
-  - [ ] 6.3 Extend `src/components/molecules/CatalogCard.tsx`
+  - [x] 6.3 Extend `src/components/molecules/CatalogCard.tsx`
     - The external branch gains `citation`, `doi`, `licenseText`, `citationLabel`, `doiLabel`, `licenseLabel` as design D-CR6. Render a `<dl data-slot="citation-line">` with one pair per non-null part. The DOI link is `https://doi.org/` plus `encodeURI(doi)`, `target="_blank"`, `rel="noopener noreferrer"`, only when `doi` matches `DOI_SHAPE` (import from `src/agents/literature/doi.ts`), else plain text. The app-built branch is unchanged. `verification_note` is not a prop.
     - _Requirements: FR-CAT-21, FR-CAT-22, FR-CAT-23, FR-CAT-24, FR-CAT-25, FR-CAT-26_
 
-  - [ ] 6.4 Wire `src/app/page.tsx`
+  - [x] 6.4 Wire `src/app/page.tsx`
     - `LandingPage({ searchParams })` with `searchParams: Promise<{ q?: string | string[] }>`. Read `get("runtime", "ui.catalog_search_max_chars")`; compute `term`; `loadCatalog(term)` passes `search_term: term === "" ? null : term`; extend `CatalogRow` with `citation`, `doi`, `license_status`; resolve `catalog.license_status.<status>` once per distinct status among the returned external rows; choose `catalog.search_empty` when `term` is not empty and there are no rows, else `catalog.empty`; render `CatalogSearch` above `CatalogSection`; pass the new external props. Add nothing else.
     - _Requirements: FR-CAT-15 to FR-CAT-20, FR-CAT-21, FR-CAT-29_
 
-  - [ ] 6.5 Write and update tests
+  - [x] 6.5 Write and update tests
     - `src/lib/catalog/__tests__/search-term.test.ts`: `trims`; `cuts to max code points without splitting a surrogate pair`; `takes the first of an array`; `returns empty for undefined and for whitespace`.
     - `src/lib/catalog/__tests__/search-term.property.test.ts`: Property 4 `no edge whitespace and at most max code points`.
     - `src/components/molecules/__tests__/catalog-search.test.tsx`: `renders a GET form to / with an input named q`; `shows the default value`; `sets maxLength`; `has a submit button with the given label`.
@@ -116,18 +116,18 @@ The order:
     - Update `src/app/__tests__/landing-nav.test.tsx`: call `LandingPage({ searchParams: Promise.resolve({}) })` and make the `get` mock return a TEST ONLY positive integer for `ui.catalog_search_max_chars`; keep its two existing assertions unchanged.
     - _Requirements: FR-CAT-15 to FR-CAT-26_
 
-- [ ] 7. Scale intro on the consent screen
-  - [ ] 7.1 Extend `src/lib/respondent/resolved-link.ts`
+- [x] 7. Scale intro on the consent screen
+  - [x] 7.1 Extend `src/lib/respondent/resolved-link.ts`
     - `ResolvedLink.scaleName: string` from `row.name`; throw `resolve_share_link returned a row without a name` when it is not a string. Update `src/lib/respondent/__tests__/resolved-link.test.ts` fixtures to include `name` and add `throws when name is missing`.
     - _Requirements: FR-RESP-02_
 
-  - [ ] 7.2 Extend `ConsentScreen` and the page
+  - [x] 7.2 Extend `ConsentScreen` and the page
     - `src/components/organisms/ConsentScreen.tsx`: add `intro: string` to `ConsentScreenProps` and render `<p data-slot="consent-intro">` between the title and the body. `RespondentFlow.tsx` needs no change.
     - `src/app/s/[token]/page.tsx`: `intro: copy("respondent.intro_template", { scale_name: link.scaleName, item_count: ... })`; check `src/lib/copy/interpolate.ts` for the accepted value type and pass `link.items.length` in that type.
     - Update the existing tests that render `ConsentScreen` or `RespondentFlow` (search `src/components/organisms/__tests__/` and `src/lib/respondent/__tests__/`) to pass `intro`.
     - _Requirements: FR-RESP-01, FR-RESP-03, FR-RESP-04_
 
-  - [ ] 7.3 Write tests
+  - [x] 7.3 Write tests
     - `src/components/organisms/__tests__/consent-intro.test.tsx`: `shows the intro above the body`; `still shows the body, agree and decline buttons`; `decline still shows the closing text`.
     - `src/app/s/__tests__/respondent-intro.test.tsx` (mock the RPC and `copy`): `the intro template receives the scale name and the item count`; `a scale name with markup renders as text`; `an external scale gets the same intro as an app-built scale`.
     - _Requirements: FR-RESP-01 to FR-RESP-04_
@@ -135,25 +135,25 @@ The order:
 - [ ] 8. Checkpoint: UI
   - Run `npm test` and `npm run typecheck`; both must pass. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 9. **Owner gate B: `feedback_tiers.tier2_min` and the tier check**
-  - [ ] 9.1 Owner sets the value (OD-CR-2)
+- [x] 9. **Owner gate B: `feedback_tiers.tier2_min` and the tier check**
+  - [x] 9.1 Owner sets the value (OD-CR-2)
     - The owner pastes a positive integer, at most `tier3_min`, into `feedback_tiers.tier2_min` of `app-config/psychometric-procedure.yaml`. The agent does not write it and does not propose a number. Until it is set, a respondent cannot submit (FR-RESP-06); the report says so.
     - _Requirements: FR-RESP-05, FR-RESP-06_
 
-  - [ ] 9.2 Verify the tier behavior
+  - [x] 9.2 Verify the tier behavior
     - After 9.1, run `npx vitest run src/lib/respondent/__tests__/submit-flow.test.tsx src/lib/respondent/__tests__/feedback-tier.property.test.ts` (they use `TEST ONLY` thresholds and must still pass) and `npx vitest run src/lib/config/__tests__/committed-config.test.ts`. If the committed-config test asserted `tier2_min` as `null`, report it to the owner; do not edit the test to hide it. Then check by reading `src/lib/respondent/submit-flow.tsx` and the `respondent_feedback` RPC that fewer than `tier2_min` other responses give tier 1 and at least `tier2_min` give tier 2, and that the result page keeps `respondent.result_disclaimer`. Report any gap; patch nothing here.
     - _Requirements: FR-RESP-07, FR-RESP-08_
 
-- [ ] 10. R token auth in the service
-  - [ ] 10.1 Read the installed plumber
+- [x] 10. R token auth in the service
+  - [x] 10.1 Read the installed plumber
     - Read the installed `plumber` package source for `forward()` and for the request field that holds the `Authorization` header (expected `req$HTTP_AUTHORIZATION`). Record in a comment above `is_authorized` what was found. If the header field differs, use the real name. No install.
     - _Requirements: FR-RAUTH-01_
 
-  - [ ] 10.2 Change `r-service/api.R`
+  - [x] 10.2 Change `r-service/api.R`
     - Add `tokens_equal`, `is_authorized` and `make_auth_filter` as design "R token auth". `build_router(cors, token = Sys.getenv("R_SERVICE_TOKEN"))` registers the auth filter after the CORS filter only when `nzchar(token)`. `cors_filter` allows `Content-Type, Authorization`. The start block prints one `auth_disabled` warning line when the token is empty, and the startup line gains `auth` (a logical, never the token). Update the header comment (environment variable, 401 status). The 401 body is `{"status":"error","message":"Unauthorized","request_id":...}` with `WWW-Authenticate: Bearer`. `/health` is open. No new package.
     - _Requirements: FR-RAUTH-01 to FR-RAUTH-06_
 
-  - [ ] 10.3 Write `r-service/tests/test_auth.R`
+  - [x] 10.3 Write `r-service/tests/test_auth.R`
     - Use `helpers.R` (`assert_true`, `assert_equal`). Cases: `tokens_equal` equal, different, different length, empty vs non-empty, multibyte; `is_authorized` with no header, `Basic x`, `Bearer ` with an empty value, wrong token, right token, extra spaces; the filter with no token header returns status 401, header `WWW-Authenticate`, and the fixed body; wrong token 401; non-Bearer scheme 401; right token forwards (test style chosen in 10.1: `withRestarts` or a router-level check of the registered filters); `/health` forwards with a token set and no header; `build_router(token = "")` registers no auth filter; the CORS `OPTIONS` preflight answers 204 without a token when CORS is on; the 401 body and captured stdout and stderr do not contain the test token (`TEST ONLY token`). Run `Rscript tests/run_all.R` from `r-service/`; all existing tests must still pass.
     - _Requirements: FR-RAUTH-09, FR-RAUTH-05_
 
@@ -166,7 +166,7 @@ The order:
     - Apply the design change: `buildHeaders(env = process.env)` adds `Authorization: Bearer <token>` when `R_SERVICE_TOKEN` is non-empty. Check that the client's logger and error paths do not log headers. Write `src/lib/r-service/__tests__/client-auth.test.ts`: `no header when R_SERVICE_TOKEN is unset`; `no header when it is empty`; `adds the Bearer header when set`; `a failed call's error text does not contain the token`.
     - _Requirements: FR-RAUTH-07, FR-RAUTH-05_
 
-- [ ] 12. Documents for the R auth
+- [x] 12. Documents for the R auth
   - Update `r-service/CONTRACT.md` (replace "Authentication: none today..." with the header, the 401 body, `/health` open and the unset-token mode; add `tests/test_auth.R` to the test table), `r-service/README.md` (environment variables, a `curl` example with and without the header, the new test file), `.kiro/steering/tech.md` (the deployment sentence and a `R_SERVICE_TOKEN` row: worker and R service), `.kiro/steering/r-service.md` (replace "Token auth is planned in the deploy spec" with the rule: the token filter exists, never log or commit the token, `/health` stays open). Show no token value anywhere.
   - _Requirements: FR-RAUTH-08, FR-RAUTH-10_
 

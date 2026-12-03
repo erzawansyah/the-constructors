@@ -107,6 +107,7 @@ export const REAL_STAGE_MODULES: readonly string[] = [
   "src/pipeline/stages/literature.ts", // literature-agent LD16
   "src/pipeline/stages/item_writer.ts", // item-pool
   "src/pipeline/stages/language_reviewer.ts", // item-pool
+  "src/pipeline/stages/content_panel.ts", // content-panel
 ];
 
 /** Copy of the file map in which each real stage module has no imports (the walk stops there). */
@@ -239,7 +240,8 @@ describe("src/pipeline source scan: real tree", () => {
         !isTestPath(p) &&
         !REAL_STAGE_MODULES.includes(p),
     );
-    expect(stubFiles.length).toBeGreaterThanOrEqual(6);
+    // simulation, structural_screening, reporter, stub-common, test-variants (content_panel is a real stage since content-panel 7.1)
+    expect(stubFiles.length).toBeGreaterThanOrEqual(5);
     const violations = stubFiles.flatMap(([p, text]) =>
       findTableWrites(text).map((h) => `${p}: ${h}`),
     );

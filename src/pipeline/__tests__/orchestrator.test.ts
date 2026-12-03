@@ -65,6 +65,7 @@ interface ConfigValues {
   literatureTimeoutSeconds?: number | null;
   itemWriterTimeoutSeconds?: number | null;
   languageReviewerTimeoutSeconds?: number | null;
+  contentPanelTimeoutSeconds?: number | null;
   panel?: number | null;
   scientist?: number | null;
   business?: number | null;
@@ -103,6 +104,10 @@ function makeConfigDir(v: ConfigValues = {}): string {
     [
       ["stages", "language_reviewer_attempt_timeout_seconds"],
       pick(v.languageReviewerTimeoutSeconds, 60), // TEST ONLY
+    ],
+    [
+      ["stages", "content_panel_attempt_timeout_seconds"],
+      pick(v.contentPanelTimeoutSeconds, 60), // TEST ONLY
     ],
   ]);
   return dir;
@@ -389,25 +394,25 @@ describe("retries and timeout", () => {
 
   it("a stage over the timeout fails as retryable naming the stage and key", async () => {
     installFakes({
-      content_panel: () => new Promise<StageOutcome>(() => {}),
+      structural_screening: () => new Promise<StageOutcome>(() => {}),
     });
     const rec = recorder();
     const run = makeRun(
       makeConfigDir({ maxAttempts: 1, timeoutSeconds: 0.01 }),
       {
-        resumeState: resumeAt("content_panel"),
+        resumeState: resumeAt("structural_screening"),
       },
     );
     await go(run, rec);
 
     expect(rec.ends).toHaveLength(1);
     expect(rec.ends[0].status).toBe("failed");
-    expect(rec.ends[0].errorMessage).toContain("content_panel");
+    expect(rec.ends[0].errorMessage).toContain("structural_screening");
     expect(rec.ends[0].errorMessage).toContain(
       "stages.attempt_timeout_seconds",
     );
     expect(rec.finishes[0].failureReason?.code).toBe("attempts_exhausted");
-    expect(rec.finishes[0].failureReason?.stage).toBe("content_panel");
+    expect(rec.finishes[0].failureReason?.stage).toBe("structural_screening");
   });
 });
 
@@ -418,6 +423,7 @@ describe("per-stage timeout key", () => {
       literature: "stages.literature_attempt_timeout_seconds",
       item_writer: "stages.item_writer_attempt_timeout_seconds",
       language_reviewer: "stages.language_reviewer_attempt_timeout_seconds",
+      content_panel: "stages.content_panel_attempt_timeout_seconds",
     };
     for (const stage of STAGE_ORDER) {
       expect(timeoutKeyFor(stage)).toBe(
@@ -429,6 +435,7 @@ describe("per-stage timeout key", () => {
   it.each([
     ["item_writer", "itemWriterTimeoutSeconds"],
     ["language_reviewer", "languageReviewerTimeoutSeconds"],
+    ["content_panel", "contentPanelTimeoutSeconds"],
   ] as const)(
     "a null %s timeout starts no attempt and names the key",
     async (stage, field) => {
@@ -490,7 +497,9 @@ describe("per-stage timeout key", () => {
   });
 
   it("another stage still uses stages.attempt_timeout_seconds", async () => {
-    installFakes({ content_panel: () => new Promise<StageOutcome>(() => {}) });
+    installFakes({
+      structural_screening: () => new Promise<StageOutcome>(() => {}),
+    });
     const rec = recorder();
     const run = makeRun(
       makeConfigDir({
@@ -498,7 +507,7 @@ describe("per-stage timeout key", () => {
         timeoutSeconds: 0.01,
         literatureTimeoutSeconds: 60,
       }),
-      { resumeState: resumeAt("content_panel") },
+      { resumeState: resumeAt("structural_screening") },
     );
     await go(run, rec);
 
@@ -507,6 +516,25 @@ describe("per-stage timeout key", () => {
       "stages.attempt_timeout_seconds",
     );
     expect(rec.ends[0].errorMessage).not.toContain("literature_attempt");
+  });
+
+  it("content_panel uses its own timeout key", async () => {
+    installFakes({ content_panel: () => new Promise<StageOutcome>(() => {}) });
+    const rec = recorder();
+    const run = makeRun(
+      makeConfigDir({
+        maxAttempts: 1,
+        timeoutSeconds: 60,
+        contentPanelTimeoutSeconds: 0.01, // TEST ONLY
+      }),
+      { resumeState: resumeAt("content_panel") },
+    );
+    await go(run, rec);
+
+    expect(rec.ends).toHaveLength(1);
+    expect(rec.ends[0].errorMessage).toContain(
+      "stages.content_panel_attempt_timeout_seconds",
+    );
   });
 
   it("a null literature timeout starts no attempt and fails with config_error", async () => {
@@ -983,6 +1011,12 @@ describe("config snapshot (rule CS-1)", () => {
           {
             at,
             key: "stages.language_reviewer_attempt_timeout_seconds",
+            file: "pipeline-runtime.yaml",
+            value: 60,
+          },
+          {
+            at,
+            key: "stages.content_panel_attempt_timeout_seconds",
             file: "pipeline-runtime.yaml",
             value: 60,
           },

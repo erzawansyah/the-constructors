@@ -41,6 +41,10 @@ export default async function RespondentPage({ params }: { params: Params }) {
           <RespondentFlow
             consent={{
               title: copy("informed_consent.title"),
+              intro: copy("respondent.intro_template", {
+                scale_name: link.scaleName,
+                item_count: link.items.length,
+              }),
               body: copy("informed_consent.body", { data_policy: policy }),
               agreeLabel: copy("informed_consent.agree_button"),
               declineLabel: copy("informed_consent.decline_button"),

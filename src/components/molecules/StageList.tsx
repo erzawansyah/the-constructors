@@ -1,18 +1,5 @@
-import {
-  Ban,
-  CircleCheck,
-  CircleDashed,
-  CirclePause,
-  CircleX,
-  Flag,
-  Loader,
-  MessageCircleQuestion,
-  MessageCircleReply,
-  Undo2,
-  type LucideIcon,
-} from "lucide-react";
-
 import { RunStateChip } from "@/components/atoms/RunStateChip";
+import { iconFor } from "@/components/molecules/stage-status-icons";
 import type { StageDisplayStatus, Tone } from "@/lib/run-screen/view";
 
 export type StageListItem = {
@@ -29,27 +16,6 @@ export type StageListProps = {
   currentStage: string | null;
   items: StageListItem[];
 };
-
-const STATUS_ICONS = new Map<StageDisplayStatus, LucideIcon>([
-  ["not_started", CircleDashed],
-  ["running", Loader],
-  ["succeeded", CircleCheck],
-  ["failed", CircleX],
-  ["asked", MessageCircleQuestion],
-  ["answered", MessageCircleReply],
-  ["ended_early", Flag],
-  ["looped_back", Undo2],
-  ["abandoned", CirclePause],
-  ["cancelled", Ban],
-]);
-
-function iconFor(status: StageDisplayStatus): LucideIcon {
-  const icon = STATUS_ICONS.get(status);
-  if (icon === undefined) {
-    throw new Error(`No stage icon for attempt status "${String(status)}".`);
-  }
-  return icon;
-}
 
 /** Ordered stage list (Requirements 5.2 to 5.4, 5.8). Presentational: no lookup. */
 export function StageList({
@@ -70,7 +36,7 @@ export function StageList({
               aria-current={current ? "step" : undefined}
               className={
                 "flex flex-wrap items-center justify-between gap-2 rounded-md border border-l-4 px-3 py-2 " +
-                (current ? "border-l-accent" : "border-l-transparent")
+                (current ? "border-l-accent-mark" : "border-l-transparent")
               }
             >
               <span className="min-w-0 [overflow-wrap:anywhere]">

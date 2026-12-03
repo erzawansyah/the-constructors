@@ -1,9 +1,13 @@
 /** Stub_Stage: structural_screening. Calls no model and writes no scale data. */
 import type { StageImplementation } from "../outcomes";
-import { stubInputSchema, stubOutput, stubOutputSchema } from "./stub-common";
+import { contentPanelOutputSchema } from "@/agents/content-panel/schemas";
 
-export const structural_screeningInputSchema = stubInputSchema("content_panel");
-export const structural_screeningOutputSchema = stubOutputSchema("structural_screening");
+import { stubOutput, stubOutputSchema } from "./stub-common";
+
+export const structural_screeningInputSchema = contentPanelOutputSchema;
+export const structural_screeningOutputSchema = stubOutputSchema(
+  "structural_screening",
+);
 
 export const structural_screeningStage: StageImplementation = {
   name: "structural_screening",

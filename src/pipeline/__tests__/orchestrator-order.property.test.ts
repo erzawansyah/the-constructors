@@ -35,8 +35,10 @@ import { initialResumeState } from "../resume-state";
 import { stubOutput } from "../stages/stub-common";
 import {
   stubItemWriterVariant,
+  stubContentPanelVariant,
   stubLanguageReviewerVariant,
   stubLiteratureVariant,
+  TEST_ONLY_CONTENT_PANEL_OUTPUT,
   TEST_ONLY_INTERVIEW_BRIEF,
   TEST_ONLY_ITEM_WRITER_OUTPUT,
   TEST_ONLY_LANGUAGE_REVIEW_OUTPUT,
@@ -152,6 +154,7 @@ describe("orchestrator stage order (Property 2)", () => {
     runtime.stages.literature_attempt_timeout_seconds = 30; // TEST ONLY
     runtime.stages.item_writer_attempt_timeout_seconds = 30; // TEST ONLY
     runtime.stages.language_reviewer_attempt_timeout_seconds = 30; // TEST ONLY
+    runtime.stages.content_panel_attempt_timeout_seconds = 30; // TEST ONLY
     writeConfigFile(configDir, "runtime", runtime);
     const procedure = YAML.parse(readCommittedConfigText("procedure")) as {
       content_panel: Record<string, unknown>;
@@ -189,7 +192,9 @@ describe("orchestrator stage order (Property 2)", () => {
                   ? stubItemWriterVariant()
                   : name === "language_reviewer"
                     ? stubLanguageReviewerVariant()
-                    : original[name];
+                    : name === "content_panel"
+                      ? stubContentPanelVariant()
+                      : original[name];
             registry[name] = {
               ...base,
               async run() {
@@ -209,7 +214,9 @@ describe("orchestrator stage order (Property 2)", () => {
                           ? TEST_ONLY_ITEM_WRITER_OUTPUT
                           : name === "language_reviewer"
                             ? TEST_ONLY_LANGUAGE_REVIEW_OUTPUT
-                            : stubOutput(name),
+                            : name === "content_panel"
+                              ? TEST_ONLY_CONTENT_PANEL_OUTPUT
+                              : stubOutput(name),
                 };
               },
             };

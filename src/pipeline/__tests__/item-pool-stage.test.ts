@@ -144,9 +144,9 @@ describe("language_reviewer adapter", () => {
   });
 });
 
-describe("content_panel stub", () => {
-  it("takes the language review output as input and stays a stub", () => {
-    expect(content_panelStage.isStub).toBe(true);
+describe("content_panel stage input", () => {
+  it("takes the language review output as input and is a real stage", () => {
+    expect(content_panelStage.isStub).toBe(false);
     expect(
       content_panelStage.inputSchema.safeParse({ nothing: true }).success,
     ).toBe(false);

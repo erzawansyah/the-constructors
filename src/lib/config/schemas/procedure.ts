@@ -95,18 +95,42 @@ const languageReviewSchema = z
     }
   });
 
-const contentPanelSchema = z.strictObject({
-  i_cvi_threshold: unitInterval(),
-  s_cvi_ave_threshold: unitInterval(),
-  kappa_star_threshold: unitInterval(),
-  // Any number until the owner verifies the Colquitt et al. (2019) formulas (Requirement 8.11).
-  definitional_correspondence_threshold: unboundedNumber(),
-  distinctiveness_threshold: unboundedNumber(),
-  max_revision_rounds: positiveInt(),
-  min_items_per_dimension: positiveInt(),
-  relevance_options: optionList(),
-  distinctiveness_options: optionList(),
-});
+const contentPanelSchema = z
+  .strictObject({
+    i_cvi_threshold: unitInterval(),
+    s_cvi_ave_threshold: unitInterval(),
+    kappa_star_threshold: unitInterval(),
+    // Any number until the owner verifies the Colquitt et al. (2019) formulas (Requirement 8.11).
+    definitional_correspondence_threshold: unboundedNumber(),
+    distinctiveness_threshold: unboundedNumber(),
+    max_revision_rounds: positiveInt(),
+    min_items_per_dimension: positiveInt(),
+    relevance_options: optionList(),
+    distinctiveness_options: optionList(),
+    // content-panel FR-PANEL-40..42. Absent key and null both read as unset.
+    relevant_options: optionList(),
+    uncertain_rule: enumOf([
+      "count_as_not_relevant",
+      "exclude_from_denominator",
+    ] as const),
+    // `gate` is rejected until the owner closes OD-CP-3.
+    distinctiveness_mode: enumOf(["off", "record"] as const),
+    i_cvi_comparison: enumOf(["gte", "gt"] as const),
+    kappa_star_comparison: enumOf(["gte", "gt"] as const),
+  })
+  .superRefine((value, ctx) => {
+    const { relevant_options: relevant, relevance_options: all } = value;
+    if (relevant == null || all == null) return;
+    relevant.forEach((option, index) => {
+      if (!all.includes(option)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["relevant_options", index],
+          message: `option '${option}' is not listed in relevance_options`,
+        });
+      }
+    });
+  });
 
 /**
  * Exactly the `/ega` config fields. `satisfies` makes a missing or extra

@@ -10,6 +10,9 @@
 #   R_SERVICE_HOST  host to bind              (default 127.0.0.1)
 #   R_SERVICE_PORT  port to bind              (default 8000)
 #   R_SERVICE_CORS  "true" adds CORS headers  (default unset = off)
+#   R_SERVICE_TOKEN shared secret; when set, every route except /health needs
+#                   "Authorization: Bearer <token>" (unset or empty = auth off,
+#                   one auth_disabled warning line at start). Never logged.
 #
 # Routes:
 #   GET  /health -> {"status": "ok", "timestamp": "<ISO 8601>"}
@@ -23,6 +26,9 @@
 #   200  success or warning (client checks the `status` field)
 #   400  condition of class validation_error (malformed JSON, missing / null
 #        config, unsupported uva_method, dimension mismatch)
+#   401  token set and the request has no valid Bearer token (not /health);
+#        body {"status": "error", "message": "Unauthorized", "request_id": ...},
+#        header WWW-Authenticate: Bearer
 #   500  any other R error during computation
 # Error body: {"status": "error", "message": "<R error text>", "request_id": "<uuid>"}
 # with no stack trace. The status is chosen by condition class, never by
@@ -237,11 +243,59 @@ json_serializer <- function() {
   do.call(plumber::serializer_json, JSON_SERIALIZER_ARGS)
 }
 
+# ---- Token auth (catalog-respondent FR-RAUTH-01 to 06) ----------------------
+
+# Checked against the installed plumber 1.3.3: plumber::forward() sets a flag on
+# the current request context, so it cannot be called outside a request; the
+# auth tests therefore send requests through `router$call(req)`. The
+# `Authorization` header is exposed as `req$HTTP_AUTHORIZATION` (rook
+# convention); a request sent through `router$call()` with that field set was
+# seen by a filter under that name.
+
+# Constant-pass comparison with base R only (design D-CR9). Both values become
+# raw vectors padded with zero bytes to the longer length and are compared at
+# every position, with no early exit.
+# shortcut: the loop length depends on the longer value, so the token length can
+# be inferred from timing; acceptable on a loopback bind, upgrade to a keyed
+# hash if the service is ever exposed.
+tokens_equal <- function(a, b) {
+  ra <- charToRaw(enc2utf8(a))
+  rb <- charToRaw(enc2utf8(b))
+  n <- max(length(ra), length(rb))
+  pa <- as.integer(c(ra, raw(n - length(ra))))
+  pb <- as.integer(c(rb, raw(n - length(rb))))
+  diff <- sum(bitwXor(pa, pb)) + abs(length(ra) - length(rb))
+  diff == 0
+}
+
+# TRUE when the request carries "Authorization: Bearer <token>".
+is_authorized <- function(req, token) {
+  header <- req$HTTP_AUTHORIZATION
+  if (is.null(header) || length(header) != 1L || is.na(header)) return(FALSE)
+  prefix <- "Bearer "
+  if (!startsWith(header, prefix)) return(FALSE)
+  tokens_equal(substring(header, nchar(prefix) + 1L), token)
+}
+
+# Filter that answers 401 unless the request is /health or carries the token.
+# The 401 body is fixed; it never says why and never contains the token.
+make_auth_filter <- function(token) {
+  force(token)
+  function(req, res) {
+    if (identical(req$PATH_INFO, "/health") || is_authorized(req, token)) {
+      return(plumber::forward())
+    }
+    res$status <- 401L
+    res$setHeader("WWW-Authenticate", "Bearer")
+    list(status = "error", message = "Unauthorized", request_id = new_request_id())
+  }
+}
+
 # CORS filter, added only when R_SERVICE_CORS == "true" (Requirement 12.4).
 cors_filter <- function(req, res) {
   res$setHeader("Access-Control-Allow-Origin", "*")
   res$setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-  res$setHeader("Access-Control-Allow-Headers", "Content-Type")
+  res$setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization")
   if (identical(req$REQUEST_METHOD, "OPTIONS")) {
     res$status <- 204L
     return(list())
@@ -279,11 +333,16 @@ cors_filter <- function(req, res) {
   invisible(NULL)
 }
 
-build_router <- function(cors = identical(Sys.getenv("R_SERVICE_CORS"), "true")) {
+build_router <- function(cors = identical(Sys.getenv("R_SERVICE_CORS"), "true"),
+                         token = Sys.getenv("R_SERVICE_TOKEN")) {
   serializer <- json_serializer()
   pr <- plumber::pr()
   if (isTRUE(cors)) {
     pr <- plumber::pr_filter(pr, "cors", cors_filter)
+  }
+  # The auth filter comes after CORS, so a preflight OPTIONS is answered first.
+  if (nzchar(token)) {
+    pr <- plumber::pr_filter(pr, "auth", make_auth_filter(token))
   }
   # Body parsing: the POST routes use the pass-through parser registered
   # below, so plumber never parses JSON itself. The handlers parse
@@ -326,10 +385,16 @@ service_port <- function() {
 if (sys.nframe() == 0L) {
   .host <- service_host()
   .port <- service_port()
+  .auth_on <- nzchar(Sys.getenv("R_SERVICE_TOKEN"))
+  if (!.auth_on) {
+    cat(to_json(list(timestamp = iso_timestamp(), level = "warn", event = "auth_disabled")),
+        "\n", sep = "")
+  }
   cat(to_json(list(
     timestamp = iso_timestamp(), level = "info", event = "startup",
     host = .host, port = .port,
-    cors = identical(Sys.getenv("R_SERVICE_CORS"), "true")
+    cors = identical(Sys.getenv("R_SERVICE_CORS"), "true"),
+    auth = .auth_on
   )), "\n", sep = "")
   plumber::pr_run(build_router(), host = .host, port = .port, docs = FALSE, quiet = TRUE)
 }

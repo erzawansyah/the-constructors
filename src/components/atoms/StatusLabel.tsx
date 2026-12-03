@@ -8,7 +8,7 @@ export type StatusLabelProps = {
 };
 
 const STATUS_CLASSES: Record<ScaleStatus, string> = {
-  draft: "border-waiting/40 bg-waiting/15 text-foreground",
+  draft: "border-border bg-muted text-muted-foreground",
   published: "border-kept/40 bg-kept/15 text-kept",
   archived: "border-border bg-muted text-muted-foreground",
 };

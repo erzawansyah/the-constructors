@@ -9,6 +9,7 @@ function row(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     items: [{ id: "i1", text: "TEST ONLY item one" }],
     response_format: { options: [{ value: 1, label: "TEST ONLY low" }] },
     data_policy: "research",
+    name: "TEST ONLY scale",
     ...overrides,
   };
 }
@@ -23,7 +24,14 @@ describe("parseResolvedLink", () => {
       items: [{ id: "i1", text: "TEST ONLY item one" }],
       options: [{ value: 1, label: "TEST ONLY low" }],
       dataPolicy: "research",
+      scaleName: "TEST ONLY scale",
     });
+  });
+
+  it("throws when name is missing", () => {
+    expect(() => parseResolvedLink([row({ name: undefined })])).toThrow(
+      /resolve_share_link returned a row without a name/,
+    );
   });
 
   it.each([

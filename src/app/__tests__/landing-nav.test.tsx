@@ -16,7 +16,9 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 // TEST ONLY copy stand-in: echoes the key.
 vi.mock("@/lib/copy/copy", () => ({ copy: (key: string) => `TEST ONLY ${key}` }));
-vi.mock("@/lib/config", () => ({ get: () => "TEST ONLY {rung}" }));
+vi.mock("@/lib/config", () => ({
+  get: (_file: string, key: string) => (key === "ui.catalog_search_max_chars" ? 50 : "TEST ONLY {rung}"), // TEST ONLY
+}));
 vi.mock("@/app/actions/generate", () => ({ generateRun: async () => ({}) }));
 vi.mock("@/components/organisms/MeasureBox", () => ({ MeasureBox: () => null }));
 vi.mock("@/components/organisms/CatalogSection", () => ({ CatalogSection: () => null }));
@@ -36,7 +38,7 @@ afterEach(cleanup);
 describe("LandingPage navigation link", () => {
   it("links to /dashboard with the nav.dashboard_link text when signed in", async () => {
     state.claims = { sub: "TEST ONLY user" };
-    render(await LandingPage());
+    render(await LandingPage({ searchParams: Promise.resolve({}) }));
     const link = within(screen.getByTestId("header")).getByRole("link");
     expect(link.getAttribute("href")).toBe("/dashboard");
     expect(link.textContent).toBe("TEST ONLY nav.dashboard_link");
@@ -44,7 +46,7 @@ describe("LandingPage navigation link", () => {
 
   it("shows no such link when signed out", async () => {
     state.claims = null;
-    render(await LandingPage());
+    render(await LandingPage({ searchParams: Promise.resolve({}) }));
     expect(screen.queryByRole("link")).toBeNull();
   });
 });

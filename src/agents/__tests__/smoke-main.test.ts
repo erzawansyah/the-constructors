@@ -84,7 +84,21 @@ describe("runSmoke", () => {
     config.structured_output_attempts = attempts;
     const stages = config.stages as Record<string, Section>;
     // TEST ONLY: start every stage undecided so no expectation depends on the
-    // committed model-config values; judges are not smoke targets.
+    // committed model-config values. The content_panel judges are smoke
+    // targets too, so they start undecided (two entries keep the schema valid).
+    const undecided = {
+      vendor: null,
+      model: null,
+      temperature: null,
+      max_tokens: null,
+      timeout_seconds: null,
+    };
+    stages.content_panel = {
+      judges: [
+        { id: "judge_1", ...undecided },
+        { id: "judge_2", ...undecided },
+      ],
+    } as unknown as Section;
     for (const key of Object.keys(stages)) {
       if (key === "content_panel") continue;
       stages[key] = {
@@ -166,7 +180,7 @@ describe("runSmoke", () => {
 
   it("returns 3 when every target has an undecided value (10.24)", async () => {
     // TEST ONLY: configWith writes explicit null values for every smoke target
-    // (all stages except the judges), so the committed `stages.interviewer`
+    // (all stages and judges), so the committed `stages.interviewer`
     // values play no part in this case.
     const h = harness({ cwd: cwdWithEnv(), config: configWith(TEST_ATTEMPTS) });
 

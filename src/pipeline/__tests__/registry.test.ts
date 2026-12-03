@@ -20,6 +20,7 @@ import { initialResumeState } from "../resume-state";
 import {
   endEarlyVariant,
   loopBackVariant,
+  stubContentPanelVariant,
   stubInterviewerVariant,
   stubItemWriterVariant,
   stubLanguageReviewerVariant,
@@ -39,12 +40,13 @@ const EXPECTED_ORDER = [
   "reporter",
 ];
 
-/** The registry interviewer, literature, item_writer and language_reviewer stages are real; tests that run them use the stub variants. */
+/** The registry interviewer, literature, item_writer, language_reviewer and content_panel stages are real; tests that run them use the stub variants. */
 function stageForRun(name: StageName) {
   if (name === "interviewer") return stubInterviewerVariant();
   if (name === "literature") return stubLiteratureVariant();
   if (name === "item_writer") return stubItemWriterVariant();
   if (name === "language_reviewer") return stubLanguageReviewerVariant();
+  if (name === "content_panel") return stubContentPanelVariant();
   return STAGE_REGISTRY[name];
 }
 
@@ -141,12 +143,13 @@ describe("Stage_Registry", () => {
 });
 
 describe("Stub flags", () => {
-  it("marks only the interviewer, literature, item_writer and language_reviewer as real stages", () => {
+  it("marks only the interviewer, literature, item_writer, language_reviewer and content_panel as real stages", () => {
     const real = [
       "interviewer",
       "literature",
       "item_writer",
       "language_reviewer",
+      "content_panel",
     ];
     for (const name of STAGE_ORDER) {
       expect(STAGE_REGISTRY[name].isStub, name).toBe(!real.includes(name));
@@ -172,11 +175,11 @@ describe("Real item_writer and language_reviewer stages", () => {
     expect(STAGE_REGISTRY.language_reviewer.inputSchema).toBe(
       itemWriterOutputSchema,
     );
+    expect(STAGE_REGISTRY.content_panel.isStub).toBe(false);
     expect(STAGE_REGISTRY.content_panel.inputSchema).toBe(
       languageReviewOutputSchema,
     );
     for (const name of [
-      "content_panel",
       "structural_screening",
       "simulation",
       "reporter",
@@ -202,12 +205,13 @@ describe("Stub_Stages", () => {
   it("labels every string fixture value TEST ONLY", async () => {
     const outputs = await runChain();
     for (const [name, out] of outputs) {
-      // The interviewer, literature, item_writer and language_reviewer fixtures hold enum, id and nested report values that are not free text.
+      // The interviewer, literature, item_writer, language_reviewer and content_panel fixtures hold enum, id and nested report values that are not free text.
       if (
         name === "interviewer" ||
         name === "literature" ||
         name === "item_writer" ||
-        name === "language_reviewer"
+        name === "language_reviewer" ||
+        name === "content_panel"
       ) {
         continue;
       }

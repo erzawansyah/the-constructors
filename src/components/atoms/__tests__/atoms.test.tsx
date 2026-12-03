@@ -2,6 +2,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { MonoNumber } from "../MonoNumber";
+import { RunStateChip } from "../RunStateChip";
+import { StatusLabel } from "../StatusLabel";
 import { SubmitButton } from "../SubmitButton";
 
 // Sample texts below are TEST ONLY; real labels come from copy-text.yaml.
@@ -44,5 +46,21 @@ describe("SubmitButton (Requirement 8.12)", () => {
     render(<SubmitButton label="Test submit" pending={false} disabled={true} />);
     const button = screen.getByRole("button", { name: "Test submit" });
     expect((button as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("accent rename (visual-committee FR-VIS-03, FR-VIS-04)", () => {
+  it("gives an active chip the accent-mark classes, not bg-accent/", () => {
+    render(<RunStateChip label="TEST ONLY active" tone="active" />);
+    const cls = screen.getByText("TEST ONLY active").className;
+    expect(cls).toContain("accent-mark");
+    expect(cls).not.toContain("bg-accent/");
+  });
+
+  it("gives a draft StatusLabel neutral classes, not amber", () => {
+    render(<StatusLabel label="TEST ONLY draft" status="draft" />);
+    expect(screen.getByText("TEST ONLY draft").className).not.toContain(
+      "waiting",
+    );
   });
 });

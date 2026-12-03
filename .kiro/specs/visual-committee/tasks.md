@@ -70,112 +70,112 @@ Owner gates are explicit tasks: **1.2** (tiers, direction), **3.3** (fonts), **6
 
 ## Tasks
 
-- [ ] 1. Read the neighbours and confirm the decisions
-  - [ ] 1.1 Verify the facts this spec relies on
+- [x] 1. Read the neighbours and confirm the decisions
+  - [x] 1.1 Verify the facts this spec relies on
     - Read `.kiro/specs/run-screen/` (requirements 5, 7, 9, 16 and the Stage_List parts of design.md), `.kiro/specs/report-and-review/design.md` (the "Files" table, the print rules, the `ValidityLadderFull` and `TerminalPanel` sections) and `.kiro/specs/ui-shell/design.md` (copy helper, gallery).
     - Check each row of the requirements table "Sources and verified facts" against the repository and write the result in the task report: row confirmed or row differs and how. In particular confirm: `src/app/runs/[id]/report/` exists or not and whether report-and-review code already changed `globals.css`, `TerminalPanel.tsx`, `view.ts`, `project.ts`, `ValidityLadderFull.tsx`; the export names `Bricolage_Grotesque`, `Hanken_Grotesk`, `Newsreader`, `Geist_Mono` in `node_modules/next/dist/compiled/@next/font/dist/google/` typings; the lucide exports `MessageCircleQuestion`, `Check`, `Ban`, `CircleX`, `BookOpen`, `Briefcase`, `ArrowRight`, `Sun`, `Moon`; the test names in `RunScreen.test.tsx` that mention the status chip at a terminal status.
     - If a row differs in a way that changes a task, report `question` and do not continue.
     - _Requirements: all "Sources and verified facts" rows_
-  - [ ] 1.2 **Owner gate: direction and tiers**
+  - [x] 1.2 **Owner gate: direction and tiers**
     - Show the owner OD-VIS-1 (with the statement of what accepting it changes: indigo value, radius, three fonts, and that `docs/desain-ui.md` and `ui-components.md` become outdated), OD-VIS-4 (tiers), OD-VIS-2, OD-VIS-5 and OD-VIS-6 with the recommendation of each. Record each answer in the task report.
     - Task 2.1 does not start before OD-VIS-1 is answered. Tasks 10 to 16 do not start before OD-VIS-4 includes their tier. OD-VIS-2 and OD-VIS-5 are needed only by 15.3 and 12.3.
     - _Requirements: FR-VIS-01, FR-VIS-11, FR-VIS-50, FR-VIS-93_
 
-- [ ] 2. Tokens and accent rename (Tier A)
-  - [ ] 2.1 Replace the Token_Block in `src/app/globals.css`
+- [x] 2. Tokens and accent rename (Tier A)
+  - [x] 2.1 Replace the Token_Block in `src/app/globals.css`
     - Follow design.md "Tokens". Copy every Committee value from the notes verbatim (light and dark). Remove the static `--color-accent`, `--color-kept`, `--color-dropped`, `--color-waiting`; add the `@theme inline` mappings; set `--font-sans/-display/-serif/-mono`; keep `--chart-*`, `--sidebar-*` and every existing alias; add `--text-title` and `--text-read` only; add the `@media print` reset under `:root.dark`; mark the region with the `/* visual-committee: tokens begin/end */` comments.
     - Do this task in one go with 2.2: between the two, `bg-accent` has no colour. Run 2.1 and 2.2 in the same working session and run `npm run typecheck` after both.
     - _Requirements: FR-VIS-01, FR-VIS-02, FR-VIS-03, FR-VIS-05, FR-VIS-06_
-  - [ ] 2.2 Rename the accent and make Draft neutral
+  - [x] 2.2 Rename the accent and make Draft neutral
     - `src/components/atoms/RunStateChip.tsx`: `active` becomes `border-accent-mark/40 bg-accent-mark/15 text-foreground`.
     - `src/components/molecules/StageList.tsx`: `border-l-accent` becomes `border-l-accent-mark`. `src/components/molecules/RunNotFound.tsx`: `text-accent` becomes `text-accent-mark`.
     - `src/components/atoms/StatusLabel.tsx`: `draft` uses `border-border bg-muted text-muted-foreground`.
     - Grep `src/` for `accent` class uses once more after the edit (`border-accent`, `bg-accent`, `text-accent`, `ring-accent`, `fill-accent`) and report any not in design.md.
     - Tests: extend `src/components/atoms/__tests__/atoms.test.tsx` (an `active` chip carries `accent-mark` and not `bg-accent/`; a `draft` StatusLabel has no `waiting` class); `src/components/molecules/__tests__/run-screen-molecules.test.tsx` must pass unchanged (the `bg-waiting` assertion on the asked row stays true).
     - _Requirements: FR-VIS-03, FR-VIS-04_
-  - [ ] 2.3 Write the contrast and CSS tests
+  - [x] 2.3 Write the contrast and CSS tests
     - `src/lib/visual/__tests__/oklch.ts`: oklch to oklab to linear sRGB to gamut-clipped sRGB, `luminance`, `contrast`, `mixOklab(colour, surface, share)`. `oklch.test.ts`: black on white is 21 within 1e-9, white on white is 1, a mid-grey reference value computed by hand from the WCAG formula and written with its working in a comment.
     - `src/app/__tests__/globals-css.test.ts`: read `src/app/globals.css` with `fs`; parse the `:root` and `.dark` variable blocks (reject a value it cannot read); assert the variables of FR-VIS-01 exist in both blocks; assert `@theme` (non-inline) has no `--color-accent:`, `--color-kept:`, `--color-dropped:` or `--color-waiting:`; assert `@theme inline` maps each name of FR-VIS-02 and `--color-accent: var(--accent)`; assert the print block's variables equal `:root`; assert every contrast pair P1 to P24 of design.md in both modes at its threshold.
     - The motion assertions (every `animation:` inside the `no-preference` block) are added in task 4.2.
     - If a pair fails, stop and report it (guardrail).
     - _Requirements: FR-VIS-01, FR-VIS-02, FR-VIS-03, FR-VIS-06, FR-VIS-07_
 
-- [ ] 3. Fonts and dark mode (Tier A)
-  - [ ] 3.1 Create `src/lib/visual/theme-script.ts`
+- [x] 3. Fonts and dark mode (Tier A)
+  - [x] 3.1 Create `src/lib/visual/theme-script.ts`
     - Export `THEME_SCRIPT` exactly as in design.md "Fonts and dark mode". A constant string literal; no template literal, no interpolation.
     - Tests `src/lib/visual/__tests__/theme-script.test.ts` (jsdom): with `matchMedia` stubbed to match, running the script adds `dark` to `document.documentElement`; with it not matching, `dark` is absent; firing the stub's `change` event with `matches` flipped toggles the class; the constant contains no `${`.
     - _Requirements: FR-VIS-10_
-  - [ ] 3.2 Update `src/app/layout.tsx`
+  - [x] 3.2 Update `src/app/layout.tsx`
     - Load the four families as in design.md, drop `Geist`, keep `Geist_Mono` and its variable, set `suppressHydrationWarning`, render `THEME_SCRIPT` in `<head>` with `dangerouslySetInnerHTML` (the only use in the repository), keep `metadata` and `<body className="font-sans antialiased">`.
     - Tests `src/app/__tests__/layout-source.test.ts` (node, `fs` read of `layout.tsx`): the four families are imported from `next/font/google`; the four variable names appear; `suppressHydrationWarning` appears; exactly one `dangerouslySetInnerHTML` and its value is `THEME_SCRIPT`; `Geist(` (sans) is not called.
     - Do not render `RootLayout` in a test (`next/font` needs the Next compiler).
     - _Requirements: FR-VIS-09, FR-VIS-10, FR-VIS-72_
-  - [ ] 3.3 **Owner gate: look at the fonts**
+  - [x] 3.3 **Owner gate: look at the fonts** (answered by the owner: keep the three families; checked on `/` and `/dev/components`, not on a real run page)
     - Ask the owner to run the app (`npm run dev`, network on) and open `/` and a run page in light and dark, at about 1280 and 360 px. Record: keep the three families (OD-VIS-7 yes) or fall back to Geist (revert 3.2's font lines and the three `--font-*` lines of 2.1; the tests of 2.3 and 3.2 are updated in the same revert).
     - This gate does not block 4 to 8. If the owner answers late, a revert costs one file edit.
     - _Requirements: FR-VIS-09_
 
-- [ ] 4. Seat helpers and the seat atom (Tier A)
-  - [ ] 4.1 Create `src/lib/visual/seat-state.ts` and `seat-shapes.ts`
+- [x] 4. Seat helpers and the seat atom (Tier A)
+  - [x] 4.1 Create `src/lib/visual/seat-state.ts` and `seat-shapes.ts`
     - Exactly as in design.md "Seats": `SEAT_STATES`, `SeatState`, `seatStateFor` (a `Record<StageDisplayStatus, SeatState>`, `Object.hasOwn`, throws naming the value), `SEAT_SHAPES`, `MONOGRAMS`, `SEAT_SHAPE_GEOMETRY` (tag name and attributes as data). `import type` only from `@/lib/run-screen/view` and `@/pipeline/registry`.
     - Tests `seat-state.test.ts` (all ten statuses with the expected state from the design table; an unknown string and `"__proto__"` throw an error that names it) and `seat-shapes.test.ts` (Property 2; every stage has geometry; stage list typed `readonly StageName[]`).
     - _Requirements: FR-VIS-12, FR-VIS-13_
-  - [ ] 4.2 Create `src/components/atoms/MemberSeat.tsx` and the motion CSS
+  - [x] 4.2 Create `src/components/atoms/MemberSeat.tsx` and the motion CSS
     - As in design.md "`MemberSeat`": `data-slot="member-seat"`, `data-stage`, `data-state`, `aria-hidden="true"`, `focusable="false"` on the svg, badges per state, the `.seat-ring` span on `working`. Add the motion region to `globals.css` (design.md "Motion CSS") with the `/* visual-committee: motion begin/end */` comments.
     - Tests `src/components/atoms/__tests__/member-seat.test.tsx` (jsdom): root has `aria-hidden="true"`; each of the seven states sets `data-state` and shows its badge (or none) by `data-slot` of the badge; a `working` seat has `.seat-ring`; the only text in the seat is the monogram; no element has a `title`.
     - Extend `globals-css.test.ts`: every `animation` declaration and every `@keyframes` of the motion region sits inside `@media (prefers-reduced-motion: no-preference)`, and the base `.seat-ring` and `.typing-dots i` rules have none.
     - _Requirements: FR-VIS-08, FR-VIS-14, FR-VIS-15, FR-VIS-16_
 
-- [ ] 5. Copy keys for member names (Tier A)
-  - [ ] 5.1 Add `committee.members.<stage>.name` to the copy schema, committed `null`
+- [x] 5. Copy keys for member names (Tier A)
+  - [x] 5.1 Add `committee.members.<stage>.name` to the copy schema, committed `null`
     - `src/lib/config/schemas/copy.ts`: a `committee` strict object with `members` holding eight strict objects `{ name: openText() }`, in Stage_Order. `app-config/copy-text.yaml`: the eight keys `null` with a comment "Drafted_Chrome_Key, awaiting owner approval (visual-committee OD-VIS-3)". Update `app-config/README.md` with the key group.
     - Update any config or copy test that enumerates keys; `copy-text.test.ts` must pass (null values are skipped).
     - After this task the committed yaml has `null` names. Task 8.1 (the first reader) waits for 6.2.
     - _Requirements: FR-VIS-30, FR-VIS-60, FR-VIS-61_
 
-- [ ] 6. Owner gate: member names
-  - [ ] 6.1 **Owner gate: names, monograms, shapes**
+- [x] 6. Owner gate: member names
+  - [x] 6.1 **Owner gate: names, monograms, shapes**
     - Show the owner OD-VIS-3 as one table: for each of the eight stages, the proposed name, monogram, shape name and the SVG from design.md, with the `stage_names` role text beside it. The names are the notes' draft names. Check them by hand against the forbidden phrases (none contains "valid", "diagnos" or "you have"). Record the approved names, or the owner's replacements, and any change of monogram or shape.
     - _Requirements: FR-VIS-13, FR-VIS-30, FR-VIS-62_
-  - [ ] 6.2 Write the approved names
+  - [x] 6.2 Write the approved names
     - `app-config/copy-text.yaml`: set the eight `committee.members.<stage>.name` values to the approved text and change only these keys; say which keys changed. If the owner changed a monogram or a shape, edit `seat-shapes.ts` and its test in the same task.
     - Run `npx vitest run src/lib/config/__tests__/copy-text.test.ts src/lib/visual`.
     - _Requirements: FR-VIS-30, FR-VIS-62_
 
-- [ ] 7. Bench, floor card, question panel (Tier A)
-  - [ ] 7.1 Create `CommitteeBench`
+- [x] 7. Bench, floor card, question panel (Tier A)
+  - [x] 7.1 Create `CommitteeBench`
     - Move `STATUS_ICONS` and `iconFor` from `src/components/molecules/StageList.tsx` into `src/components/molecules/stage-status-icons.ts`; `StageList.tsx` imports them; its behaviour and tests do not change.
     - `src/components/molecules/CommitteeBench.tsx` as in design.md: props, `<section data-slot="committee-bench" aria-label>`, `<h2>`, `<ol>`, rows with `MemberSeat` (`seatStateFor(status)`), member name, role name, `currentStepLabel` on the current row, `RunStateChip`, `aria-current="step"`, the `aria-hidden` progress line from 760 px, vertical rows below 760 px, `min-w-0` and `[overflow-wrap:anywhere]`. Ignore `compact` (Tier B adds it).
     - Tests `src/components/molecules/__tests__/committee-bench.test.tsx` (jsdom, TEST ONLY): items render in order; only the current row has `aria-current="step"` and none when `currentStage` is `null`; every row's text contains its `statusLabel`; the asked row's chip has the class `bg-waiting` and the answered row does not; each seat is inside an `aria-hidden` element; the progress line is `aria-hidden`; a row with `"__proto__"` as `memberName` renders as text.
     - _Requirements: FR-VIS-17, FR-VIS-18, FR-VIS-19, FR-VIS-20, FR-VIS-21, FR-VIS-22, FR-VIS-23_
-  - [ ] 7.2 Create `FloorCard`
+  - [x] 7.2 Create `FloorCard`
     - `src/components/molecules/FloorCard.tsx` as in design.md. One heading per card: `<h2>` for the member name without children, a title-styled `<p>` with children. Typing indicator `aria-hidden`, only for `working`. No live region. Ignore `stepProgress` for now (Tier B adds it).
     - Tests `floor-card.test.tsx`: a working card has one `h2` (the member name), the status text, a `.typing-dots` element that is `aria-hidden`, no `role="status"` and no `aria-live`; an asking card with a child has exactly one heading in the card plus the child's own heading, renders the child, and has no `.typing-dots`; the eyebrow shows.
     - _Requirements: FR-VIS-24, FR-VIS-26, FR-VIS-28_
-  - [ ] 7.3 Restyle `QuestionPanel`
+  - [x] 7.3 Restyle `QuestionPanel`
     - `src/components/organisms/QuestionPanel.tsx`: only the two class strings of design.md "`QuestionPanel` restyle". No logic, id, prop or markup change.
     - Tests: `question-panel.test.tsx` and `CancelControl.test.tsx` pass without a changed assertion. Add one test in `question-panel.test.tsx`: the question `<p>` has the class `font-serif` and is a text node child (HTML-like text `<b>TEST ONLY</b>` renders as literal text).
     - _Requirements: FR-VIS-25, FR-VIS-27, FR-VIS-29_
 
-- [ ] 8. Wiring and gallery (Tier A)
-  - [ ] 8.1 Wire `RunScreen` and the run page (needs 6.2)
+- [x] 8. Wiring and gallery (Tier A)
+  - [x] 8.1 Wire `RunScreen` and the run page (needs 6.2)
     - `src/lib/run-screen/committee-labels.ts` as in design.md (a `satisfies Record<StageName, CopyKeyPath>` table of the eight keys; `import "server-only"`).
     - `src/components/organisms/RunScreen.tsx`: new prop `committee: CommitteeLabels` (type-only import), `items` of `CommitteeBenchItem`, `CommitteeBench` in place of `StageList`, the asking and working `FloorCard`s, in the order of FR-VIS-32. Nothing else in the file changes; run `git diff` on it (read only) and check that the poller, cancel and answer code are untouched.
     - `src/app/runs/[id]/page.tsx`: `const committee = committeeLabels();` next to `runScreenLabels()`; pass `committee`.
     - Tests: `src/components/organisms/__tests__/RunScreen.test.tsx`: add `committee` to every fixture (TEST ONLY names); no existing behaviour assertion changes. New cases: the bench shows the member names and the old `StageList` markup (`data-slot="stage-list"`) is absent; with `awaiting_input` and an open question the question is inside a `data-slot="floor-card"` with `data-state="asking"` of the question's stage; with `running` and a `currentStage` a working floor card shows; with `preparingNextQuestion` its status text is the preparing label; at `succeeded`, `failed` and `cancelled` no floor card; during a cancel in flight no floor card and no question; `answer_sent` and the cancel message behave as before. `src/app/runs/__tests__/run-page.test.tsx`: `setConfig` writes the eight member names (TEST ONLY) into the temp copy; one new case: with one `committee.members.<stage>.name` null the render rejects naming that key.
     - Run `npx vitest run` on the two files plus `npm run typecheck`.
     - _Requirements: FR-VIS-30, FR-VIS-31, FR-VIS-32, FR-VIS-33, FR-VIS-26_
-  - [ ] 8.2 Gallery samples
+  - [x] 8.2 Gallery samples
     - `src/app/dev/components/samples.ts`: `memberSeatSamples` (every `SeatState` for two stages), `committeeBench` (all ten statuses, TEST ONLY names), `floorCards` (working, asking with a child text). `page.tsx`: render them, each seat sample inside a `<div>` and a second copy inside `<div className="dark">` with the `bg-background` class. Append-only edits.
     - Tests: extend `gallery.test.tsx` only by new cases (every new sample string carries "TEST ONLY"; the bench sample covers all ten statuses; seat samples cover all seven states); existing cases pass.
     - _Requirements: FR-VIS-34, FR-VIS-74_
 
-- [ ] 9. Tier A checkpoint and owner check
-  - [ ] 9.1 Checkpoint
+- [x] 9. Tier A checkpoint and owner check
+  - [x] 9.1 Checkpoint (full `npm test` ran once: 8 failures; the one in visual files was fixed and re-run per file; the others belong to content-panel and literature)
     - `npm test`, `npm run typecheck`. Report the counts. Fix only failures this spec caused; report others.
     - Report the files to commit and a list of every test file that was edited and why.
     - _Requirements: FR-VIS-70 to FR-VIS-74_
-  - [ ] 9.2 **Owner gate: Tier A visual check**
+  - [x] 9.2 **Owner gate: Tier A visual check** (approved by the owner on `/dev/components`, light and dark, 1280 and 360 px. NOT VERIFIED: the real run page (needs Supabase and a run) and a real screen reader.)
     - Ask the owner to open `/dev/components` and a run page (`npm run dev`) and check, in light and dark: the eight seats and their states; the bench at 1280 px and at 360 px (no horizontal scroll, all text readable); the floor card in the asking and working states; the amber question card; motion with and without the OS reduced-motion setting; keyboard focus order through the answer form; a screen-reader pass of the bench if available. Record pass or the list of problems.
     - Problems become fix tasks inside Tier A. Tier A is done when this gate passes.
     - _Requirements: FR-VIS-08, FR-VIS-20, FR-VIS-22_

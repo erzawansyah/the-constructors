@@ -6,12 +6,17 @@ import Link from "next/link";
 import type { AnswerResult, CancelRunResult } from "@/app/actions/pipeline-run";
 import { RunStateChip } from "@/components/atoms/RunStateChip";
 import { RunNotFound } from "@/components/molecules/RunNotFound";
-import { StageList } from "@/components/molecules/StageList";
+import {
+  CommitteeBench,
+  type CommitteeBenchItem,
+} from "@/components/molecules/CommitteeBench";
+import { FloorCard } from "@/components/molecules/FloorCard";
 import { StubNotice } from "@/components/molecules/StubNotice";
 import { BriefPanel } from "@/components/molecules/BriefPanel";
 import { TerminalPanel } from "@/components/molecules/TerminalPanel";
 import { CancelControl } from "@/components/organisms/CancelControl";
 import { QuestionPanel } from "@/components/organisms/QuestionPanel";
+import type { CommitteeLabels } from "@/lib/run-screen/committee-labels";
 import { useRunPoller } from "@/lib/run-screen/use-run-poller";
 import {
   STAGE_STATUS_TONE,
@@ -26,6 +31,7 @@ export type RunScreenProps = {
   requestText: string | null;
   initialView: RunScreenView;
   labels: RunScreenLabels;
+  committee: CommitteeLabels;
   pollIntervalSeconds: number;
   /** `runs.max_answer_chars`, the limit shown beside the free-text answer. */
   maxAnswerChars: number;
@@ -49,6 +55,7 @@ export function RunScreen({
   requestText,
   initialView,
   labels,
+  committee,
   pollIntervalSeconds,
   maxAnswerChars,
   answerAction,
@@ -85,15 +92,16 @@ export function RunScreen({
   }
 
   const view = poller.view;
-  const items = view.stages.map((stage) => ({
+  const items: CommitteeBenchItem[] = view.stages.map((stage) => ({
     key: stage.name,
-    name: lookup(labels.stageNames, stage.name, "labels.stageNames"),
+    memberName: lookup(committee.memberNames, stage.name, "committee.memberNames"),
+    roleName: lookup(labels.stageNames, stage.name, "labels.stageNames"),
     statusLabel:
       stage.status === "answered"
         ? labels.answeredLabel
         : lookup(labels.attemptStatus, stage.status, "labels.attemptStatus"),
     tone: lookup(STAGE_STATUS_TONE, stage.status, "STAGE_STATUS_TONE"),
-    icon: stage.status,
+    status: stage.status,
   }));
   const statusLabel = view.preparingNextQuestion
     ? labels.preparingNextQuestion
@@ -105,6 +113,15 @@ export function RunScreen({
   const question =
     view.status === "awaiting_input" && !cancelPending ? view.openQuestion : null;
   const cancellable = (CANCELLABLE as readonly string[]).includes(view.status);
+  const asking =
+    question !== null ? items.find((i) => i.key === question.stage) : undefined;
+  const working =
+    question === null &&
+    !cancelPending &&
+    !isTerminalStatus(view.status) &&
+    view.currentStage !== null
+      ? items.find((i) => i.key === view.currentStage)
+      : undefined;
 
   function onCancelResult(result: CancelRunResult) {
     if (result.status === "not_found") {
@@ -142,7 +159,21 @@ export function RunScreen({
           <p className="text-sm text-muted-foreground">{labels.pollError}</p>
         ) : null}
       </div>
-      {question !== null ? (
+      <CommitteeBench
+        heading={labels.stagesHeading}
+        currentStepLabel={labels.currentStepLabel}
+        currentStage={view.currentStage}
+        items={items}
+      />
+      {asking !== undefined && question !== null ? (
+        <FloorCard
+          stage={asking.key}
+          memberName={asking.memberName}
+          roleName={asking.roleName}
+          eyebrow={labels.currentStepLabel}
+          state="asking"
+          statusLabel={asking.statusLabel}
+        >
         <QuestionPanel
           key={question.id}
           questionHeading={labels.questionHeading}
@@ -158,13 +189,21 @@ export function RunScreen({
           answerAction={answerAction}
           onAnswered={setAnsweredQuestionId}
         />
+        </FloorCard>
+      ) : working !== undefined ? (
+        <FloorCard
+          stage={working.key}
+          memberName={working.memberName}
+          roleName={working.roleName}
+          eyebrow={labels.currentStepLabel}
+          state="working"
+          statusLabel={
+            view.preparingNextQuestion
+              ? labels.preparingNextQuestion
+              : working.statusLabel
+          }
+        />
       ) : null}
-      <StageList
-        heading={labels.stagesHeading}
-        currentStepLabel={labels.currentStepLabel}
-        currentStage={view.currentStage}
-        items={items}
-      />
       {view.brief !== null ? <BriefPanel brief={view.brief} /> : null}
       {view.terminal !== null ? (
         <TerminalPanel

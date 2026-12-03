@@ -7,7 +7,7 @@ The R statistics service provides EGAnet and lavaan endpoints for structural sem
 - **Deployment:** the service runs on the owner's VPS, next to the Next.js app and the pipeline worker. It is a separate process started with `Rscript r-service/api.R`.
 - **Bind address:** `R_SERVICE_HOST` (default `127.0.0.1`) and `R_SERVICE_PORT` (default `8000`). The service is not exposed outside the VPS.
 - **Client URL:** the Next.js app and the worker read `R_SERVICE_URL` (localhost on the VPS, for example `http://localhost:8000`).
-- **Authentication:** none today; the loopback bind is the protection. Token auth is planned in the deploy spec as a second layer and is not implemented yet.
+- **Authentication:** when `R_SERVICE_TOKEN` is set, every route except `/health` needs the header `Authorization: Bearer <token>`. A missing or wrong token gives HTTP 401, header `WWW-Authenticate: Bearer` and the body `{"status":"error","message":"Unauthorized","request_id":"<uuid>"}`. `/health` stays open. When the variable is unset or empty, auth is off and the service prints one `auth_disabled` warning line at start. The token is never logged. The loopback bind stays the first protection.
 - **CORS:** headers are added only when `R_SERVICE_CORS` is `true`.
 - **API framework:** plumber.
 
@@ -266,6 +266,7 @@ Rscript tests/run_all.R
 | `tests/test_errors.R` | HTTP 400 / 500 handling, exact validation messages, `uva_method` rejection, NA serialization |
 | `tests/test_units.R` | Unit tests for helpers, validators and fit-index extraction |
 | `tests/test_properties.R` | Property-based tests (hedgehog) for `compute_nmi`, `validate_config`, `build_lavaan_model` |
+| `tests/test_auth.R` | Token auth: `tokens_equal`, `is_authorized`, the 401 body and header, `/health` open, no filter without a token, CORS preflight, no token in the 401 body or output |
 
 Fixtures are in `tests/fixtures/` and are regenerated with `Rscript tests/generate_fixtures.R`. Config values in tests and fixtures are TEST ONLY. Read the printed numeric values, not only the exit code.
 

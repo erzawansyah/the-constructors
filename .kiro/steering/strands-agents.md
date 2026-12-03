@@ -118,6 +118,15 @@ const framework = ConstructFrameworkSchema.parse(result.structuredOutput);
 - **Limiter:** per-item tasks and the dimension and scale flags run through `runLimited` (`src/agents/language-reviewer/limit.ts`), capped by `decisions.max_concurrent` in `pipeline-runtime.yaml`. The cap is read before the first call; a `null` stops the stage with `ConfigError`.
 - **Untrusted text:** item, brief and report text reaches a prompt only through `renderPoolBlock` (`src/agents/pool/data-block.ts`), as data.
 
+## Content panel calls (content-panel)
+
+- **Judge calls go through `decide()`.** The content panel (`src/agents/content-panel/`) asks one closed-choice decision per Judge, item and criterion: one relevance call per item, and with `distinctiveness_mode: record` one call per comparison target. Models come from the model factory (`buildModel` with the Judge id); the Judges are configured in `model-config.yaml`, from at least two vendors. `Uncertain` is stored as `uncertain`, never coerced into an option.
+- **No hand-built `Agent` in the panel.** The panel calls no structured-output helper of its own and constructs no `Agent`.
+- **`content_panel` is a real stage.** The adapter in `src/pipeline/stages/content_panel.ts` replaces the stub. Tests that need a stub use `stubContentPanelVariant()` in `test-variants.ts`. The attempt timeout is `stages.content_panel_attempt_timeout_seconds`.
+- **Loop bound:** the panel returns no `loop_back` of any reason while `ctx.boundReached` is set; it drops failing items instead.
+- **Item text** reaches a prompt only through `renderPanelBlock` (`src/agents/content-panel/data-block.ts`), as data.
+- **Live script:** `npm run panel:live -- --confirm-billable`; only the owner runs it.
+
 ## Pipeline orchestration and mid-pipeline questions
 
 **Decision:** the pipeline is a plain orchestrator in `src/pipeline/`: a worker loop over the stage registry that reads each stage's typed `Stage_Outcome`. It does not use the Strands `Graph`. Evidence: "Smoke test evidence" in `.kiro/specs/pipeline-skeleton/design.md`.

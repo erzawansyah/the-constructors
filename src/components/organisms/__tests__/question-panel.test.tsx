@@ -50,6 +50,16 @@ beforeAll(() => {
 afterEach(cleanup);
 
 describe("QuestionPanel", () => {
+  it("shows the question in the serif face as literal text", () => {
+    const action = vi.fn<Action>().mockResolvedValue({ status: "answered" });
+    const { container } = setup(action, { question: "<b>TEST ONLY</b>" });
+    const p = [...container.querySelectorAll("p")].find((el) =>
+      el.className.includes("font-serif"),
+    );
+    expect(p?.textContent).toBe("<b>TEST ONLY</b>");
+    expect(p?.querySelector("b")).toBeNull();
+  });
+
   it("option form sends the chosen option string", async () => {
     const action = vi.fn<Action>().mockResolvedValue({ status: "answered" });
     setup(action, { options: ["T-A", "T-B"] });

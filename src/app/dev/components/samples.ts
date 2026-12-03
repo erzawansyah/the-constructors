@@ -12,6 +12,12 @@ import type { DashboardListProps } from "@/components/organisms/DashboardList";
 import type { ResultViewProps } from "@/components/organisms/ResultView";
 import type { ScaleDetailProps } from "@/components/organisms/ScaleDetail";
 import type { ShareLinkItem } from "@/components/organisms/ShareLinkManager";
+import type {
+  CommitteeBenchItem,
+  CommitteeBenchProps,
+} from "@/components/molecules/CommitteeBench";
+import type { SeatState } from "@/lib/visual/seat-state";
+import type { StageName } from "@/pipeline/registry";
 import type { StageListProps } from "@/components/molecules/StageList";
 import type { TerminalPanelProps } from "@/components/molecules/TerminalPanel";
 import type { RunListProps } from "@/components/organisms/RunList";
@@ -172,6 +178,7 @@ export const measureBox = {
 
 export const consent = {
   title: "TEST ONLY consent title",
+  intro: "TEST ONLY consent intro",
   body: "TEST ONLY consent body",
   agreeLabel: "TEST ONLY agree",
   declineLabel: "TEST ONLY decline",
@@ -426,3 +433,106 @@ export const cancelControl = {
   cancelNo: "TEST ONLY no keep",
   runId: "TEST-ONLY-run-1",
 } as const;
+
+// visual-committee samples (Tier A). TEST ONLY strings; no copy from copy-text.yaml.
+type BenchProps = CommitteeBenchProps;
+type BenchItem = CommitteeBenchItem;
+type SeatStateName = SeatState;
+type StageKey = StageName;
+
+export const memberSeatSamples: {
+  stage: StageKey;
+  state: SeatStateName;
+}[] = (["interviewer", "item_writer"] as const).flatMap((stage) =>
+  (
+    [
+      "idle",
+      "working",
+      "asking",
+      "done",
+      "answered",
+      "cancelled",
+      "failed",
+    ] as const
+  ).map((state) => ({ stage, state })),
+);
+
+const benchStages: StageKey[] = [
+  "interviewer",
+  "literature",
+  "item_writer",
+  "language_reviewer",
+  "content_panel",
+  "structural_screening",
+  "simulation",
+  "reporter",
+];
+
+const benchStatuses = (Object.keys(stageTones) as StageDisplayStatus[]);
+
+function benchItems(statuses: StageDisplayStatus[]): BenchItem[] {
+  return statuses.map((status, i) => ({
+    key: benchStages[i],
+    memberName: `TEST ONLY member ${benchStages[i]}`,
+    roleName: `TEST ONLY role ${benchStages[i]}`,
+    statusLabel: `TEST ONLY status ${status}`,
+    tone: stageTones[status],
+    status,
+  }));
+}
+
+/** Two benches together cover all ten displayed stage statuses. */
+export const committeeBenches: BenchProps[] = [
+  {
+    heading: "TEST ONLY bench heading",
+    currentStepLabel: "TEST ONLY current step",
+    currentStage: "item_writer",
+    items: benchItems(benchStatuses.slice(0, 8)),
+  },
+  {
+    heading: "TEST ONLY bench heading, rest",
+    currentStepLabel: "TEST ONLY current step",
+    currentStage: null,
+    items: benchItems(benchStatuses.slice(8)),
+  },
+  {
+    // Texts of real length (names about 110 to 125 px, roles up to 185 px at 1280 px).
+    heading: "TEST ONLY bench heading, long texts",
+    currentStepLabel: "TEST ONLY current step",
+    currentStage: "structural_screening",
+    items: benchItems(benchStatuses.slice(0, 8)).map((item, i) => ({
+      ...item,
+      memberName: `TEST ONLY The ${["Interviewer", "Librarian", "Writer", "Editor", "Panel", "Analyst", "Rehearser", "Reporter"][i]}`,
+      roleName: `TEST ONLY ${["Interview", "Literature research", "Item writing", "Language review", "LLM content screening", "Structural semantic screening", "Technical rehearsal", "Report"][i]}`,
+      statusLabel: `TEST ONLY ${["Not started", "In progress", "Done", "Did not finish", "Waiting for your answer", "Ended the run early", "Sent back for rewriting", "Paused, will resume"][i]}`,
+    })),
+  },
+];
+
+export const floorCards: {
+  stage: StageKey;
+  memberName: string;
+  roleName: string;
+  eyebrow: string;
+  state: "working" | "asking";
+  statusLabel: string;
+  child?: string;
+}[] = [
+  {
+    stage: "item_writer",
+    memberName: "TEST ONLY working member",
+    roleName: "TEST ONLY working role",
+    eyebrow: "TEST ONLY current step",
+    state: "working",
+    statusLabel: "TEST ONLY working status",
+  },
+  {
+    stage: "interviewer",
+    memberName: "TEST ONLY asking member",
+    roleName: "TEST ONLY asking role",
+    eyebrow: "TEST ONLY current step",
+    state: "asking",
+    statusLabel: "TEST ONLY asking status",
+    child: "TEST ONLY question text for the floor card",
+  },
+];

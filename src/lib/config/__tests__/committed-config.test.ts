@@ -551,3 +551,39 @@ describe("committed item-pool keys (FR-ITEM-14.1-14.3, FR-LANG-7.3)", () => {
     },
   );
 });
+
+// catalog-respondent FR-CAT-27, FR-CAT-28, FR-CAT-30: committed as null until the owner decides.
+const CATALOG_RESPONDENT_COPY_KEYS = [
+  "catalog.search_label",
+  "catalog.search_placeholder",
+  "catalog.search_button",
+  "catalog.search_empty",
+  "catalog.citation_label",
+  "catalog.doi_label",
+  "catalog.license_label",
+  "catalog.license_status.open",
+  "catalog.license_status.closed",
+  "catalog.license_status.unknown",
+  "respondent.intro_template",
+] as const;
+
+describe("committed catalog-respondent keys", () => {
+  it.each(CATALOG_RESPONDENT_COPY_KEYS)(
+    "copy key %s is present and null or a non-empty string",
+    (keyPath) => {
+      expect(hasKeyPath(readRaw("copy"), keyPath)).toBe(true);
+      const value = valueAt(readRaw("copy"), keyPath);
+      expect(
+        value === null || (typeof value === "string" && value.length > 0),
+      ).toBe(true);
+    },
+  );
+
+  it("runtime key ui.catalog_search_max_chars is present and null or a positive integer", () => {
+    expect(hasKeyPath(readRaw("runtime"), "ui.catalog_search_max_chars")).toBe(true);
+    const value = valueAt(readRaw("runtime"), "ui.catalog_search_max_chars");
+    expect(
+      value === null || (typeof value === "number" && Number.isInteger(value) && value > 0),
+    ).toBe(true);
+  });
+});

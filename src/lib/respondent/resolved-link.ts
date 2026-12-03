@@ -9,6 +9,7 @@ export type ResolvedLink = {
   items: { id: string; text: string }[];
   options: { value: number; label: string }[];
   dataPolicy: unknown;
+  scaleName: string;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -22,6 +23,9 @@ export function parseResolvedLink(data: unknown): ResolvedLink | null {
   const row: unknown = data[0];
   if (!isRecord(row) || !Array.isArray(row.items) || !isRecord(row.response_format)) {
     throw new Error("resolve_share_link returned a row of unexpected shape");
+  }
+  if (typeof row.name !== "string") {
+    throw new Error("resolve_share_link returned a row without a name");
   }
   const rawOptions: unknown = row.response_format.options;
   if (!Array.isArray(rawOptions)) {
@@ -43,5 +47,5 @@ export function parseResolvedLink(data: unknown): ResolvedLink | null {
     }
     return { value: option.value, label: option.label };
   });
-  return { items, options, dataPolicy: row.data_policy };
+  return { items, options, dataPolicy: row.data_policy, scaleName: row.name };
 }

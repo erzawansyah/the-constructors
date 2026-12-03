@@ -69,18 +69,29 @@ language_review: # PRD FR-LANG-2
 # LLM content screening (not content validity). An "Uncertain" rating is
 # recorded as "Uncertain" and is never coerced to another option (PRD FR-PANEL-4).
 content_panel:
-  i_cvi_threshold: null # 0..1; reference: I-CVI >= .78 (Polit & Beck 2006)
-  s_cvi_ave_threshold: null # 0..1; reference: S-CVI/Ave >= .90 (Polit & Beck 2006)
-  kappa_star_threshold: null # 0..1; reference: k* > .74 (Polit & Beck 2006)
+  i_cvi_threshold: 0.78 # 0..1; reference: I-CVI >= .78 (Polit & Beck 2006)
+  i_cvi_comparison: gte # OD-CP-5
+  s_cvi_ave_threshold: 0.90 # 0..1; reference: S-CVI/Ave >= .90 (Polit & Beck 2006)
+  kappa_star_threshold: 0.74 # 0..1; reference: k* > .74 (Polit & Beck 2006)
+  kappa_star_comparison: gt # OD-CP-5
   definitional_correspondence_threshold: null # reference: c > .88 (Colquitt et al. 2019; formula pending owner verification)
   distinctiveness_threshold: null # reference: d > .35 (Colquitt et al. 2019; formula pending owner verification)
-  max_revision_rounds: null # positive integer
+  max_revision_rounds: 2 # positive integer
   # Owner decision (PRD FR-ITEM-9).
   min_items_per_dimension: 3
   # Reference format: the 4-point relevance scale used for I-CVI (Polit & Beck 2006).
-  relevance_options: null
+  relevance_options:
+    - Not relevant
+    - Somewhat relevant
+    - Quite relevant
+    - Highly relevant
+  relevant_options: # OD-CP-1/2: counted as relevant
+    - Quite relevant
+    - Highly relevant
+  uncertain_rule: count_as_not_relevant # OD-CP-1
+  distinctiveness_mode: "off" # OD-CP-4
   # Reference format: the Colquitt et al. (2019) rating format for c and d, pending owner verification.
-  distinctiveness_options: null
+  distinctiveness_options: null # needed only when distinctiveness_mode is record
 
 # Structural semantic screening (AI-GENIE). Keys are exactly the /ega config
 # fields in r-service/CONTRACT.md. Any extra key added here
@@ -107,7 +118,7 @@ simulation:
   uncertain_handling: null # allowed: disabled | missing (PRD FR-SIM-3)
 
 feedback_tiers: # PRD FR-RESP-3
-  tier2_min: null # positive integer
+  tier2_min: 100 # positive integer; owner decision
   # Owner decision: norms tier at 1000 respondents.
   tier3_min: 1000
 

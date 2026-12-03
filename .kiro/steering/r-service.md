@@ -68,7 +68,7 @@ Choose the HTTP status by condition class (`validation_error` → 400, any other
 
 ## Deployment
 
-The service runs on the owner's VPS next to Next.js and the worker, bound to `127.0.0.1`. Do not change the default bind address or expose the port. Token auth is planned in the deploy spec as a second layer; do not add an ad-hoc auth scheme before that spec.
+The service runs on the owner's VPS next to Next.js and the worker, bound to `127.0.0.1`. Do not change the default bind address or expose the port. The token filter exists (`R_SERVICE_TOKEN`): never log or commit the token, and keep `/health` open.
 
 ## Anti-patterns
 

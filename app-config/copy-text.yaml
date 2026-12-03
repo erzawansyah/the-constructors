@@ -86,6 +86,27 @@ catalog:
   empty: "No published scales yet."
   error: "The catalog could not be loaded. Try again shortly."
   response_count_template: "{count} of {target} responses"
+  # Owner wording.
+  search_label: "Search scales"
+  # Owner wording.
+  search_placeholder: "Scale name or topic"
+  # Owner wording.
+  search_button: "Search"
+  # Owner wording.
+  search_empty: "No scales match your search."
+  # Owner wording.
+  citation_label: "Citation"
+  # Owner wording.
+  doi_label: "DOI"
+  # Owner wording.
+  license_label: "License"
+  license_status:
+    # Owner wording.
+    open: "Open"
+    # Owner wording.
+    closed: "Restricted"
+    # Owner wording.
+    unknown: "Unknown"
 
 respondent:
   unavailable: "This link is not available."
@@ -101,6 +122,8 @@ respondent:
   norms_progress_template: "This scale is building its norm: {count} / {target} people so far."
   share_label: "Share the scale. Every new person brings the comparison closer."
   share_confirm: "Link copied."
+  # Owner wording. Placeholders: {scale_name}, {item_count}.
+  intro_template: "{scale_name}: {item_count} items. For each one, choose the answer that fits you best."
 
 # Result_Page tier texts; {count} is the comparison count (own response excluded).
 feedback:
@@ -240,6 +263,11 @@ language_flags:
   direction_mixed: "Mix of positive and reverse wording"
   published_item_similarity: "Similar to a published item"
 
+# Content panel judge questions (content-panel). Owner_Wording_Keys: null until the owner writes the wording. No placeholder.
+content_panel:
+  relevance_question: "How relevant is the item to the indicator it was written to measure, within the dimension described in the data block?"
+  distinctiveness_question: "How well does the item in the data block match the definition of the target in the data block?"
+
 # Run page chrome (run-screen). Approved by the owner.
 run_page:
   heading: "Scale-building run"
@@ -302,3 +330,24 @@ stage_names:
   structural_screening: "Structural semantic screening"
   simulation: "Technical rehearsal"
   reporter: "Report"
+
+# Committee member names (visual-committee). Drafted_Chrome_Key, approved by the
+# owner as drafted.
+committee:
+  members:
+    interviewer:
+      name: "The Interviewer"
+    literature:
+      name: "The Librarian"
+    item_writer:
+      name: "The Writer"
+    language_reviewer:
+      name: "The Editor"
+    content_panel:
+      name: "The Panel"
+    structural_screening:
+      name: "The Analyst"
+    simulation:
+      name: "The Rehearser"
+    reporter:
+      name: "The Reporter"

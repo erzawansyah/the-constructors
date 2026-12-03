@@ -77,6 +77,16 @@ Keys marked "starts null" or "starts unset" stop the run at the point they are r
 | `psychometric-procedure.yaml` | `language_review.uncertain_defect_rule` | `keep_flagged` or `drop`; starts unset. Owner pastes it. |
 | `pipeline-runtime.yaml` | `stages.item_writer_attempt_timeout_seconds` | Positive number (seconds); starts null; Stage_Attempt timeout of the item writer stage only |
 | `pipeline-runtime.yaml` | `stages.language_reviewer_attempt_timeout_seconds` | Positive number (seconds); starts null; Stage_Attempt timeout of the language reviewer stage only |
+| `psychometric-procedure.yaml` | `content_panel.relevant_options` | Non-empty list of options taken from `relevance_options` that count as relevant; starts unset. Owner pastes it under `content_panel`. |
+| `psychometric-procedure.yaml` | `content_panel.uncertain_rule` | `count_as_not_relevant` or `exclude_from_denominator`; starts unset. Owner pastes it. |
+| `psychometric-procedure.yaml` | `content_panel.distinctiveness_mode` | `off` or `record`; `gate` is rejected until the owner closes OD-CP-3; starts unset. `distinctiveness_options` is needed only for `record`. Owner pastes it. |
+| `psychometric-procedure.yaml` | `content_panel.i_cvi_comparison`, `content_panel.kappa_star_comparison` | `gte` or `gt`; starts unset. Owner pastes them. |
+| `pipeline-runtime.yaml` | `stages.content_panel_attempt_timeout_seconds` | Positive number (seconds); set by the owner; Stage_Attempt timeout of the content panel stage only |
+| `copy-text.yaml` | `content_panel.relevance_question`, `content_panel.distinctiveness_question` | Non-empty text; set by the owner |
+| `copy-text.yaml` | `catalog.search_label`, `search_placeholder`, `search_button`, `search_empty`, `citation_label`, `doi_label`, `license_label` | Non-empty text; starts null (owner wording) |
+| `copy-text.yaml` | `catalog.license_status.open`, `.closed`, `.unknown` | Non-empty text; starts null (owner wording) |
+| `copy-text.yaml` | `respondent.intro_template` | Non-empty text that contains `{scale_name}` and `{item_count}`; starts null (owner wording) |
+| `pipeline-runtime.yaml` | `ui.catalog_search_max_chars` | Positive integer; starts null; longest catalog search term in characters |
 | `pipeline-runtime.yaml` | `decisions.max_concurrent` | Positive integer; starts null; decision calls in flight at once in one Stage_Attempt |
 | `copy-text.yaml` | `pool.coverage_question` | Non-empty text that contains `{dimension_name}`, `{active_count}` and `{minimum}`; starts null (owner wording) |
 | `copy-text.yaml` | `pool.merge_question` | Non-empty text that contains `{dimension_name}`; starts null (owner wording) |
@@ -85,6 +95,10 @@ Keys marked "starts null" or "starts unset" stop the run at the point they are r
 | `copy-text.yaml` | `pool.option_rewrite`, `pool.option_merge`, `pool.option_drop`, `pool.option_continue` | Non-empty text; starts null (drafted chrome; the owner approves the draft) |
 | `copy-text.yaml` | `language_flags.<name>` | Non-empty text, one key for each of the 22 names in `defect_flags` and `attribute_flags`; starts null (drafted chrome; the owner approves the draft) |
 | `model-config.yaml` | `prompt_versions.item_writer_examples`, `item_writer_revision`, `language_trigger`, `language_flag_<key>` | Version string; set to the first version for the new prompt stages (20 `language_flag_<key>` entries) |
+## Committee keys (visual-committee)
+
+`copy-text.yaml` holds `committee.members.<stage>.name` for the eight stages in Stage_Order. Each is a Drafted_Chrome_Key committed as `null`; the owner approves the text (OD-VIS-3). The run page reads them on the server, so a `null` name stops the run page with a `ConfigError` naming the key.
+
 ## How the owner decides a value
 
 1. Find the key. The `ConfigError` message names it, for example `content_panel.i_cvi_threshold` in `psychometric-procedure.yaml`.

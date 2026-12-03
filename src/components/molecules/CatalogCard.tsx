@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DOI_SHAPE } from "@/agents/literature/doi";
 import { MonoNumber } from "@/components/atoms/MonoNumber";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TemplateText } from "./TemplateText";
@@ -32,10 +33,74 @@ export type CatalogCardProps = CatalogCardBase &
         sourceType: "external";
         /** Resolved `catalog.external_label` (Requirements 3.11, 5.4). */
         externalLabel: string;
+        /** `catalog_list.citation`; null omits the part. */
+        citation?: string | null;
+        /** `catalog_list.doi`; null omits the part. */
+        doi?: string | null;
+        /** Resolved `catalog.license_status.<status>`; null omits the part. */
+        licenseText?: string | null;
+        /** Resolved `catalog.citation_label`. */
+        citationLabel?: string;
+        /** Resolved `catalog.doi_label`. */
+        doiLabel?: string;
+        /** Resolved `catalog.license_label`. */
+        licenseLabel?: string;
       }
   );
 
 const COUNT_TEMPLATE_KEY = "catalog.response_count_template";
+
+type ExternalProps = Extract<CatalogCardProps, { sourceType: "external" }>;
+
+/** Citation, DOI and license of an external scale; one pair per non-null part (FR-CAT-21 to 26). */
+function CitationLine({
+  citation,
+  doi,
+  licenseText,
+  citationLabel,
+  doiLabel,
+  licenseLabel,
+}: ExternalProps) {
+  const hasCitation = citation !== undefined && citation !== null;
+  const hasDoi = doi !== undefined && doi !== null;
+  const hasLicense = licenseText !== undefined && licenseText !== null;
+  if (!hasCitation && !hasDoi && !hasLicense) return null;
+  return (
+    <dl data-slot="citation-line" className="text-sm text-muted-foreground">
+      {hasCitation ? (
+        <div className="flex gap-1">
+          <dt>{citationLabel}</dt>
+          <dd>{citation}</dd>
+        </div>
+      ) : null}
+      {hasDoi ? (
+        <div className="flex gap-1">
+          <dt>{doiLabel}</dt>
+          <dd>
+            {DOI_SHAPE.test(doi) ? (
+              <a
+                href={`https://doi.org/${encodeURI(doi)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline-offset-4 hover:underline"
+              >
+                {doi}
+              </a>
+            ) : (
+              doi
+            )}
+          </dd>
+        </div>
+      ) : null}
+      {hasLicense ? (
+        <div className="flex gap-1">
+          <dt>{licenseLabel}</dt>
+          <dd>{licenseText}</dd>
+        </div>
+      ) : null}
+    </dl>
+  );
+}
 
 /**
  * One catalog entry (Requirements 5.2–5.7, 3.11): the name, the Badge-size
@@ -70,9 +135,12 @@ export function CatalogCard(props: CatalogCardProps) {
             template={props.badgeTemplate}
           />
         ) : (
-          <span data-slot="external-label" className="text-sm text-muted-foreground">
-            {props.externalLabel}
-          </span>
+          <>
+            <span data-slot="external-label" className="text-sm text-muted-foreground">
+              {props.externalLabel}
+            </span>
+            <CitationLine {...props} />
+          </>
         )}
         <p className="text-sm text-muted-foreground">
           <TemplateText

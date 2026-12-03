@@ -30,6 +30,7 @@ export const runtimeSchema = z.strictObject({
     literature_attempt_timeout_seconds: positiveNumber(),
     item_writer_attempt_timeout_seconds: positiveNumber(),
     language_reviewer_attempt_timeout_seconds: positiveNumber(),
+    content_panel_attempt_timeout_seconds: positiveNumber(),
   }),
   runs: z.strictObject({
     max_active_per_creator: positiveInt(),
@@ -44,6 +45,7 @@ export const runtimeSchema = z.strictObject({
     .optional(),
   ui: z.strictObject({
     poll_interval_seconds: positiveNumber(),
+    catalog_search_max_chars: positiveInt(),
   }),
   literature_tools: z.strictObject({
     openalex: apiLimits(),

@@ -133,11 +133,11 @@ Nothing below is decided. The recommendation is the contekan's; the owner decide
 | OD-CP-3 | c and d formulas | verify from Colquitt et al. 2019 / Hinkin & Tracey 1999 | Primary source only. Until then `distinctiveness_mode` is `off` or `record`; `gate` stays rejected. Implemented in a follow-up spec, not here. | nothing in this spec |
 | OD-CP-4 | Distinctiveness mode | `off`; `record` | `record` if API credit allows, `off` if not. With 3 dimensions and 3 Orbiting_Constructs, `record` adds 6 calls per Judge per item and is the largest cost driver. | `distinctiveness_mode`, `distinctiveness_options` |
 | OD-CP-5 | Comparison direction | `gte` or `gt`, per threshold | Follow the source the owner verifies; the literature writes I-CVI "at least .78" but k* "above .74". Two keys allow that split. | `i_cvi_comparison`, `kappa_star_comparison` |
-| OD-CP-6 | Item that still fails at the bound | drop (built); keep best version flagged (not built) | Drop: PRD FR-PANEL-7 offers no other path, and all versions stay in the pool. A softer rule needs a spec change, not a config key. | none (confirm only) |
+| OD-CP-6 | Item that still fails at the bound | drop (built); keep best version flagged (not built) | Drop: PRD FR-PANEL-7 offers no other path, and all versions stay in the pool. A softer rule needs a spec change, not a config key. | none (confirmed by the owner) |
 | OD-CP-7 | Panel size and vendors | 2 or 3 Judges, at least 2 vendors | 3 Judges from 2 or 3 vendors if cost allows: I-CVI takes four values and k* means more. The owner fills `stages.content_panel.judges` in `model-config.yaml`. | live run, task 12 |
 | OD-CP-8 | `content_panel.max_revision_rounds` | positive integer | Owner's value. AIG research suggests 2 to 3 rounds at most, since revision can make items worse. | the loop bound |
 | OD-CP-9 | Question wording | text for relevance and distinctiveness questions | Owner writes `content_panel.relevance_question` and `content_panel.distinctiveness_question`. Kiro may draft; the owner approves. | live run, prompt tests with real wording |
-| OD-CP-10 | Panel hit by a reached bound with a dimension under the minimum | the item-pool rule OD-IP-6 | Follow item-pool: Scientist chooses `merge` or `drop`; Business continues and notes it. This spec only forbids `loop_back` in that state. | confirm with item-pool |
+| OD-CP-10 | Panel hit by a reached bound with a dimension under the minimum | the item-pool rule OD-IP-6 | Follow item-pool: Scientist chooses `merge` or `drop`; Business continues and notes it. This spec only forbids `loop_back` in that state. | confirmed by the owner |
 
 ## Before a live run
 

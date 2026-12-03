@@ -10,7 +10,7 @@ export function RunNotFound({ text, backLabel }: RunNotFoundProps) {
   return (
     <div data-slot="run-not-found" className="space-y-3">
       <p>{text}</p>
-      <Link href="/dashboard" className="text-accent underline underline-offset-4">
+      <Link href="/dashboard" className="text-accent-mark underline underline-offset-4">
         {backLabel}
       </Link>
     </div>

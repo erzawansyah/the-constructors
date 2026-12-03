@@ -95,6 +95,7 @@ function makeConfigDir(bounds: {
     [["stages", "literature_attempt_timeout_seconds"], 60], // TEST ONLY
     [["stages", "item_writer_attempt_timeout_seconds"], 60], // TEST ONLY
     [["stages", "language_reviewer_attempt_timeout_seconds"], 60], // TEST ONLY
+    [["stages", "content_panel_attempt_timeout_seconds"], 60], // TEST ONLY
   ]);
   return dir;
 }

@@ -25,6 +25,7 @@ beforeAll(() => {
 describe("ConsentScreen (Requirements 7.6, 7.7)", () => {
   const props = {
     title: "T-TITLE",
+    intro: "T-INTRO",
     body: "T-BODY",
     agreeLabel: "T-AGREE",
     declineLabel: "T-DECLINE",

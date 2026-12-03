@@ -26,7 +26,7 @@ Prefer this stack over alternatives. Package versions are pinned in `package.jso
 ## Deployment
 
 - **The owner's VPS runs the Next.js app, the pipeline worker and the R service.**
-- The R service binds to `127.0.0.1`; the app and worker reach it at `R_SERVICE_URL` (localhost). The port is not exposed. Token auth for the R service is planned in the deploy spec as a second layer.
+- The R service binds to `127.0.0.1`; the app and worker reach it at `R_SERVICE_URL` (localhost). The port is not exposed. A bearer token (`R_SERVICE_TOKEN`) is the second layer: when set, the R service rejects requests without it, except `/health`.
 - Supabase runs as a Supabase Cloud project; there is no database on the VPS. The VPS also runs the keep-alive call to `ping()`.
 - The pipeline runs as a background job in the worker; the UI polls status (NFR-4).
 - **Pipeline orchestration is a plain worker loop in `src/pipeline/`; there is no Strands Graph for the pipeline.** Mid-pipeline questions use the project's `interrupts` table and the `answer_interrupt` RPC. The Strands SDK is used only inside agent stages, for model calls, decision models and an in-stage interview loop. Runtime limits, intervals and timeouts live in `app-config/pipeline-runtime.yaml`, read through the config loader.
@@ -40,6 +40,7 @@ Every service URL, port, key and directory comes from an environment variable. `
 | ------------------------------------------------------------------ | -------------------------------------- |
 | `R_SERVICE_URL`                                                    | App and worker (R client)              |
 | `R_SERVICE_HOST`, `R_SERVICE_PORT`, `R_SERVICE_CORS`               | R service                              |
+| `R_SERVICE_TOKEN`                                                  | Worker and R service (same value; never in code, logs or fixtures) |
 | `APP_CONFIG_DIR`                                                   | Config loader (default `./app-config`) |
 | `PROMPTS_DIR`                                                      | Prompt registry (default `./src/agents/prompts`) |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser and server                     |

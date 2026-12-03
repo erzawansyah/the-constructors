@@ -47,6 +47,7 @@ If a required package is missing, the service writes the list to stderr and exit
 | `R_SERVICE_HOST` | `127.0.0.1` | Interface to bind                              |
 | `R_SERVICE_PORT` | `8000`      | Port to listen on                              |
 | `R_SERVICE_CORS` | unset       | CORS headers are added only when set to `true` |
+| `R_SERVICE_TOKEN` | unset      | Shared secret. When set, every route except `/health` needs `Authorization: Bearer <token>`. Unset or empty turns auth off (one `auth_disabled` warning at start). Never logged. |
 
 The Next.js app reads the service address from `R_SERVICE_URL` (default `http://localhost:8000`).
 
@@ -56,7 +57,18 @@ The Next.js app reads the service address from `R_SERVICE_URL` (default `http://
 curl http://localhost:8000/health
 ```
 
-Returns `{"status":"ok","timestamp":"<ISO 8601>"}`.
+Returns `{"status":"ok","timestamp":"<ISO 8601>"}`. `/health` stays open when a token is set.
+
+## Token auth
+
+With `R_SERVICE_TOKEN` set, send the header on `/ega` and `/cfa`:
+
+```bash
+# without the header: 401 {"status":"error","message":"Unauthorized","request_id":"..."}
+curl -X POST http://localhost:8000/ega -d '{}'
+# with the header (the variable holds your own token)
+curl -X POST http://localhost:8000/ega -H "Authorization: Bearer $R_SERVICE_TOKEN" -d '{}'
+```
 
 ## Tests
 
@@ -142,6 +154,7 @@ r-service/
     ├── test_errors.R          HTTP 400/500 handling, uva_method rejection, NA serialization
     ├── test_units.R           unit tests for helpers and extractors
     ├── test_properties.R      property-based tests (hedgehog) for three pure helpers
+    ├── test_auth.R            token auth: comparison, header check, filter, router
     └── fixtures/
         ├── ega_input.json, ega_expected.json
         └── cfa_input.json, cfa_expected.json
