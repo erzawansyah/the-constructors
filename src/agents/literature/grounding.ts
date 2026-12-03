@@ -6,11 +6,8 @@
  * Work lists and Normalized_DOIs.
  */
 import { SEARCH_TOOLS } from "./schemas";
-import type {
-  DraftModelOutput,
-  ResearchRecord,
-  Statement,
-} from "./schemas";
+import { workDoi } from "./works-merge";
+import type { DraftModelOutput, ResearchRecord, Statement } from "./schemas";
 
 /** Readable path such as `framework.dimensions[2].definition`. */
 export type StatementPath = string;
@@ -35,10 +32,15 @@ export type ResearchRecordView = Pick<ResearchRecord, "works" | "toolCalls">;
 const SEARCH_TOOL_SET: ReadonlySet<string> = new Set(SEARCH_TOOLS);
 
 /** Identity of a Work: its Normalized_DOI when it has one, else its Work_Key (OD-L17). */
-function identityOf(record: ResearchRecordView, workKey: string): string | null {
+function identityOf(
+  record: ResearchRecordView,
+  workKey: string,
+): string | null {
   const work = record.works.get(workKey);
   if (work === undefined) return null;
-  return work.doi !== null ? `doi:${work.doi}` : `key:${work.workKey}`;
+  // Normalized DOI of the stored value or of the tool's raw value (Requirement 18).
+  const doi = workDoi(work);
+  return doi !== null ? `doi:${doi}` : `key:${work.workKey}`;
 }
 
 /** Whether the Tool_Call_Record returned at least one Work (OD-L3). */
@@ -74,7 +76,11 @@ export function checkGrounding(
     for (const key of statement.citations) {
       const identity = identityOf(record, key);
       if (identity === null) {
-        issues.push({ kind: "unknown_work_key", statement: path, workKey: key });
+        issues.push({
+          kind: "unknown_work_key",
+          statement: path,
+          workKey: key,
+        });
         statementValid = false;
       } else {
         known.add(identity);

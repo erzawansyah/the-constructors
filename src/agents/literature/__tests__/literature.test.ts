@@ -57,7 +57,7 @@ import {
   type ToolCallEntry,
 } from "../research-store";
 import { assignDraftIds } from "../research-loop";
-import type { DraftModelOutput, Statement } from "../schemas";
+import type { BriefField, DraftModelOutput, Statement } from "../schemas";
 import {
   HttpClient,
   type BaseUrlVariable,
@@ -269,6 +269,8 @@ type RequestKind = "research" | "decision" | "theory" | "committee";
  */
 class Router extends FakeModel {
   readonly requests: { kind: RequestKind; key: string | null }[] = [];
+  /** The messages of every Committee_Decision request, as JSON text. */
+  readonly committeeInputs: string[] = [];
   private readonly research: FakeModel;
   private readonly theory: FakeModel;
   private readonly committee: FakeModel;
@@ -299,8 +301,9 @@ class Router extends FakeModel {
       | { properties?: Record<string, unknown> }
       | undefined;
     const props = Object.keys(schema?.properties ?? {});
-    if (props.includes("alternative_index")) {
+    if (props.includes("option")) {
       this.requests.push({ kind: "committee", key: null });
+      this.committeeInputs.push(JSON.stringify(messages));
       yield* this.committee.stream(messages, options);
       return;
     }
@@ -360,7 +363,7 @@ const THEORY_STEP = step.tool({
   options: THEORY_OPTIONS,
 });
 const COMMITTEE_STEP = step.tool({
-  alternative_index: 1,
+  option: "B",
   rationale: "TEST ONLY rationale",
 });
 
@@ -404,7 +407,11 @@ function scale(n: number, workKey: string) {
 function theoryChoices(count: number): DraftModelOutput["theory_choices"] {
   return Array.from({ length: count }, (_, i) => ({
     point: `TEST ONLY point ${i + 1}`,
-    alternatives: [cited("w-1"), cited("w-2")],
+    brief_field: null,
+    alternatives: [
+      { ...cited("w-1"), follows_brief: false },
+      { ...cited("w-2"), follows_brief: false },
+    ],
   }));
 }
 
@@ -1426,5 +1433,353 @@ describe("Literature core: failures end the attempt", () => {
     const error = await rejection(h.run());
     expect(error).toBe(writeError);
     expect(h.decisions.rows()).toHaveLength(0);
+  });
+});
+
+// ----------------------------------------------- live-run fixes (Req. 17 to 21)
+
+/** A theory choice with a brief mark; `cites[i]` are the Work_Keys of alternative i. */
+function markedChoice(
+  n: number,
+  field: BriefField | null,
+  followsIndex: number | null,
+  cites: readonly (readonly string[])[],
+): DraftModelOutput["theory_choices"][number] {
+  return {
+    point: `TEST ONLY point ${n}`,
+    brief_field: field,
+    alternatives: cites.map((keys, i) => ({
+      ...cited(...keys),
+      follows_brief: followsIndex === i,
+    })),
+  };
+}
+
+/** Alternative 0 follows the brief with one work; alternative 1 has two other works. */
+const DEPARTING: readonly (readonly string[])[] = [["w-1"], ["w-2", "w-3"]];
+const OPEN: readonly (readonly string[])[] = [["w-1"], ["w-2"]];
+
+describe("Literature core: brief-settled choices (Requirements 17 and 19)", () => {
+  it("Scientist: asks the choice that departs from the brief first, then the others in draft order", async () => {
+    const h = setup({
+      research: [
+        SEARCH,
+        FINAL(
+          draft({
+            theory_choices: [
+              markedChoice(1, null, null, OPEN),
+              markedChoice(2, "time_frame", 0, DEPARTING),
+              markedChoice(3, null, null, OPEN),
+            ],
+          }),
+        ),
+      ],
+    });
+    const q1 = ask(await h.run());
+    expect(q1.purpose).toBe("theory_choice:tc2");
+    const a1 = h.answerAsk(q1, 0);
+    const q2 = ask(await h.run({ answer: a1.answer }));
+    expect(q2.purpose).toBe("theory_choice:tc1");
+    const a2 = h.answerAsk(q2, 0);
+    const report = completed(await h.run({ answer: a2.answer }));
+    expect(h.router.count("theory")).toBe(2);
+    expect(report.theoryChoices.map((c) => c.resolution.by)).toEqual([
+      "creator",
+      "creator",
+      "committee",
+    ]);
+  });
+
+  it("Business: asks only key decisions, the departing one first, within the bound", async () => {
+    const h = setup({
+      role: "business",
+      research: [
+        SEARCH,
+        FINAL(
+          draft({
+            theory_choices: [
+              markedChoice(1, null, null, OPEN),
+              markedChoice(2, "time_frame", 0, DEPARTING),
+              markedChoice(3, null, null, OPEN),
+            ],
+          }),
+        ),
+      ],
+      answers: { tc1: "true", tc2: "true", tc3: "false" },
+      mutate: (docs) =>
+        setPath(docs.procedure, "literature.max_theory_questions", 1),
+    });
+    const q1 = ask(await h.run());
+    expect(q1.purpose).toBe("theory_choice:tc2");
+    const a1 = h.answerAsk(q1, 0);
+    const report = completed(await h.run({ answer: a1.answer }));
+    expect(h.router.count("theory")).toBe(1);
+    expect(report.theoryChoices.map((c) => c.resolution.by)).toEqual([
+      "committee",
+      "creator",
+      "committee",
+    ]);
+  });
+
+  it("an unasked brief-settled choice follows the brief in code, with no committee call, even when the model would pick the other option", async () => {
+    // The committee script answers option B (index 1) for every call it gets.
+    const h = setup({
+      research: [
+        SEARCH,
+        FINAL(
+          draft({
+            theory_choices: [
+              markedChoice(1, "time_frame", 0, DEPARTING),
+              markedChoice(2, "target_population", 0, [
+                ["w-5"],
+                ["w-2", "w-6"],
+              ]),
+            ],
+          }),
+        ),
+      ],
+      mutate: (docs) =>
+        setPath(docs.procedure, "literature.max_theory_questions", 1),
+    });
+    const q1 = ask(await h.run());
+    expect(q1.purpose).toBe("theory_choice:tc1");
+    const a1 = h.answerAsk(q1, 1);
+    const first = completed(await h.run({ answer: a1.answer }));
+
+    expect(h.router.count("committee")).toBe(0);
+    expect(h.decisions.rows()).toHaveLength(1);
+    const row = h.decisions.rows()[0];
+    expect(row).toMatchObject({ theoryChoiceId: "tc2", alternativeIndex: 0 });
+    expect(row?.details).toMatchObject({
+      decided_by: "code",
+      rule: "follows_brief",
+      brief_field: "target_population",
+      stage_result_id: STAGE_RESULT_ID,
+    });
+    expect(row?.details).not.toHaveProperty("model_id");
+    expect(row?.rationale).toContain("interview brief");
+    expect(row?.rationale).toContain("w-2, w-6");
+
+    expect(first.theoryChoices[1]?.resolution).toMatchObject({
+      by: "committee",
+      alternativeIndex: 0,
+      followedBrief: true,
+      rationale: row?.rationale,
+    });
+    expect(first.theoryChoices[1]).toMatchObject({
+      briefField: "target_population",
+      briefAlternativeIndex: 0,
+    });
+    expect(first.theoryChoices[0]).toMatchObject({
+      briefField: "time_frame",
+      briefAlternativeIndex: 0,
+    });
+
+    // A retry finds the stored decision and builds the same report.
+    const retry = completed(await h.run({ answer: a1.answer }));
+    expect(h.decisions.rows()).toHaveLength(1);
+    expect(retry).toEqual(first);
+  });
+
+  it("Business: a brief-settled choice that is not a key decision follows the brief", async () => {
+    const h = setup({
+      role: "business",
+      research: [
+        SEARCH,
+        FINAL(
+          draft({
+            theory_choices: [
+              markedChoice(1, null, null, OPEN),
+              markedChoice(2, "time_frame", 0, DEPARTING),
+            ],
+          }),
+        ),
+      ],
+      answers: { tc1: "true", tc2: "false" },
+    });
+    const q1 = ask(await h.run());
+    expect(q1.purpose).toBe("theory_choice:tc1");
+    const a1 = h.answerAsk(q1, 0);
+    const report = completed(await h.run({ answer: a1.answer }));
+    expect(h.router.count("committee")).toBe(0);
+    expect(report.theoryChoices[1]?.resolution).toMatchObject({
+      by: "committee",
+      alternativeIndex: 0,
+      followedBrief: true,
+    });
+  });
+});
+
+describe("Literature core: committee input and option labels (Requirement 20)", () => {
+  it("shows the committee the brief, the Creator's answers and labelled options, and maps the label back", async () => {
+    const h = setup({
+      research: [
+        SEARCH,
+        FINAL(
+          draft({
+            theory_choices: [
+              markedChoice(1, null, null, OPEN),
+              markedChoice(2, null, null, OPEN),
+            ],
+          }),
+        ),
+      ],
+      committee: [step.tool({ option: "A", rationale: "TEST ONLY rationale" })],
+      mutate: (docs) =>
+        setPath(docs.procedure, "literature.max_theory_questions", 1),
+    });
+    const q1 = ask(await h.run());
+    const a1 = h.answerAsk(q1, 1);
+    completed(await h.run({ answer: a1.answer }));
+
+    expect(h.router.committeeInputs).toHaveLength(1);
+    const input = h.router.committeeInputs[0] as string;
+    expect(input).toContain("interview_brief");
+    expect(input).toContain("TEST ONLY time frame"); // the brief checklist
+    expect(input).toContain("creator_answers");
+    expect(input).toContain("TEST ONLY point 1"); // the Creator's earlier answer
+    expect(input).toContain("chosen_label");
+    expect(input).toContain("label");
+    expect(input).not.toContain("index"); // no 0-based index is shown
+    // Label A maps back to alternative index 0.
+    expect(h.decisions.rows()[0]).toMatchObject({
+      theoryChoiceId: "tc2",
+      alternativeIndex: 0,
+    });
+  });
+});
+
+describe("Literature core: one Work_Key per DOI (Requirement 18)", () => {
+  it("merges the Work_Keys of one DOI in the draft and the report", async () => {
+    // w-1 and w-4 share a DOI in the fake OpenAlex answer.
+    const h = setup({
+      research: [
+        SEARCH,
+        FINAL(
+          draft({
+            framework: framework({ indicator: cited("w-1", "w-4") }),
+            existing_scales: [scale(1, "w-4")],
+          }),
+        ),
+      ],
+    });
+    const report = completed(await h.run());
+    expect(
+      report.framework.dimensions[0]?.indicators[0]?.description.citations,
+    ).toEqual(["w-1"]);
+    expect(report.existingScales[0]?.workKey).toBe("w-1");
+    expect(report.works.map((w) => w.workKey)).not.toContain("w-4");
+    const doiCount = new Map<string, number>();
+    for (const w of report.works) {
+      if (w.doi !== null) doiCount.set(w.doi, (doiCount.get(w.doi) ?? 0) + 1);
+    }
+    expect([...doiCount.values()].every((n) => n === 1)).toBe(true);
+    expect(
+      (await h.store.load(RUN_ID)).draft?.existing_scales[0]?.work_key,
+    ).toBe("w-1");
+  });
+
+  it("a Crossref lookup of a DOI already in the record reuses its Work_Key", async () => {
+    const h = setup({ research: [SEARCH, LOOKUP_FAKE2, FINAL(draft())] });
+    completed(await h.run());
+    const record = await h.store.load(RUN_ID);
+    const lookup = [...record.toolCalls.values()].find(
+      (c) => c.tool === "crossref_lookup_doi",
+    );
+    expect(lookup?.workKeys).toEqual(["w-2"]);
+    expect(record.works.size).toBe(OPENALEX_RESULTS.length);
+    expect(record.works.get("w-2")?.sourceTool).toBe("openalex_search_works");
+  });
+});
+
+describe("Literature core: clean scale names (Requirement 21)", () => {
+  // The Business run: es1 and es3 carried the committee's assessment in the name.
+  const ES1_NAME = "Work-Related Rumination Questionnaire";
+  const ES1_NOTE =
+    "Related but not specific to the weekend-to-workweek transition";
+  const ES3_NAME = "Self-report instrument for work prospection";
+  const ES3_NOTE = "Described in a doctoral thesis";
+
+  it("keeps the published name in the name fields and the assessment in the note", async () => {
+    const h = setup({
+      research: [
+        SEARCH,
+        FINAL(
+          draft({
+            existing_scales: [
+              {
+                name: ES1_NAME,
+                construct_measured: "Work-related rumination",
+                work_key: "w-1",
+                note: ES1_NOTE,
+              },
+              {
+                name: ES3_NAME,
+                construct_measured: "Work prospection",
+                work_key: "w-2",
+                note: ES3_NOTE,
+              },
+            ],
+          }),
+        ),
+      ],
+    });
+    const report = completed(await h.run());
+
+    expect(report.existingScales.map((e) => e.name)).toEqual([
+      ES1_NAME,
+      ES3_NAME,
+    ]);
+    expect(report.existingScales.map((e) => e.constructMeasured)).toEqual([
+      "Work-related rumination",
+      "Work prospection",
+    ]);
+    expect(report.existingScales.map((e) => e.note)).toEqual([
+      ES1_NOTE,
+      ES3_NOTE,
+    ]);
+
+    // The catalog rows hold the names and constructs only.
+    const rows = h.catalog.rows();
+    expect(rows.map((r) => r.name).sort()).toEqual([ES1_NAME, ES3_NAME].sort());
+    expect(rows.map((r) => r.construct_name).sort()).toEqual(
+      ["Work prospection", "Work-related rumination"].sort(),
+    );
+    for (const row of rows) {
+      expect(JSON.stringify(row)).not.toContain(ES1_NOTE);
+      expect(JSON.stringify(row)).not.toContain(ES3_NOTE);
+    }
+  });
+
+  it("an entry without a note has no note field", async () => {
+    const h = setup({
+      research: [SEARCH, FINAL(draft({ existing_scales: [scale(1, "w-1")] }))],
+    });
+    const report = completed(await h.run());
+    expect(report.existingScales[0]).not.toHaveProperty("note");
+  });
+});
+
+describe("Literature prompts changed by the live-run fixes", () => {
+  it("carry a new version and the new rules", () => {
+    const h = setup();
+    const load = (stage: PromptStage) =>
+      loadPrompt(stage, { config: h.config });
+    for (const stage of [
+      "literature",
+      "literature_committee_decision",
+      "literature_theory_question",
+    ] as const) {
+      expect(load(stage).version).not.toBe("0.1.0");
+    }
+    expect(load("literature").body).toContain("brief_field");
+    expect(load("literature").body).toContain("follows_brief");
+    expect(load("literature").body).toContain("note");
+    expect(load("literature_committee_decision").body).toContain("label");
+    expect(load("literature_committee_decision").body).toContain(
+      "creator_answers",
+    );
+    expect(load("literature_scale_match").version).toBe("0.1.0");
+    expect(load("literature_key_decision").version).toBe("0.1.0");
   });
 });

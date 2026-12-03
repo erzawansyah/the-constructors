@@ -24,6 +24,11 @@ import { FatalLatch } from "../structured/tool-loop-call";
 import { runTracedStructuredCall } from "../structured/traced-structured-call";
 import type { TraceSink } from "../trace/sink";
 import type { CatalogWriter } from "./catalog-writer";
+import {
+  briefFollowingDecision,
+  briefMarkOf,
+  departingChoiceIds,
+} from "./brief-settled";
 import { renderDataBlock } from "./data-block";
 import type { DecisionWriter } from "./decision-writer";
 import { buildExistingScaleGate, readGateCopy, type GateMatch } from "./gate";
@@ -57,6 +62,8 @@ import {
 import {
   committeeDecisionSchema,
   literatureReportSchema,
+  optionIndexOfLabel,
+  optionLabel,
   theoryQuestionSchema,
   type DraftReport,
   type LiteratureReport,
@@ -71,6 +78,7 @@ import {
   type ToolDescriptions,
   type ToolRecorder,
 } from "./tools/tool-set";
+import { canonicalWorkKeys, remapCitations } from "./works-merge";
 import {
   doiStatusOf,
   formatCitationText,
@@ -393,10 +401,13 @@ export function createLiteratureCore(deps: LiteratureDeps): {
       );
       await reload();
     }
-    const draft = record.draft;
-    if (draft === null) {
+    if (record.draft === null) {
       throw new Error(`Research_Record of run ${runId} holds no draft.`);
     }
+    // One Work_Key per publication (Requirement 18): a stored draft that still
+    // names two keys for one DOI is merged before citations are used.
+    const canonical = canonicalWorkKeys(record.works.values());
+    const draft = remapCitations(record.draft, canonical);
 
     // 6. DOI verification and catalog.
     const planned = plannedDoiLookups(draft, record);
@@ -423,6 +434,7 @@ export function createLiteratureCore(deps: LiteratureDeps): {
             id: entry.id,
             name: entry.name,
             construct_measured: entry.construct_measured,
+            note: entry.note ?? null,
             work: workView(record.works.get(entry.work_key)),
             doi: status.doi,
             doi_status: status.status,
@@ -498,6 +510,7 @@ export function createLiteratureCore(deps: LiteratureDeps): {
     // 9. Theory.
     const choiceIds = draft.theory_choices.map((c) => c.id);
     const choiceById = new Map(draft.theory_choices.map((c) => [c.id, c]));
+    const departing = departingChoiceIds(draft.theory_choices, canonical);
     const rowIdByChoice = new Map<string, string>();
     for (const row of rows) {
       const purpose = parseLiteraturePurpose(row.purpose, row.id);
@@ -505,7 +518,10 @@ export function createLiteratureCore(deps: LiteratureDeps): {
         rowIdByChoice.set(purpose.choiceId, row.id);
       }
     }
-    const committeeIds = new Map<string, { id: string; index: number }>();
+    const committeeIds = new Map<
+      string,
+      { id: string; index: number; briefRationale?: string }
+    >();
     for (const found of await deps.decisions.findCommitteeDecisions(runId)) {
       if (
         choiceById.has(found.theoryChoiceId) &&
@@ -514,6 +530,9 @@ export function createLiteratureCore(deps: LiteratureDeps): {
         committeeIds.set(found.theoryChoiceId, {
           id: found.id,
           index: found.alternativeIndex,
+          ...(found.briefRationale === undefined
+            ? {}
+            : { briefRationale: found.briefRationale }),
         });
       }
     }
@@ -524,14 +543,53 @@ export function createLiteratureCore(deps: LiteratureDeps): {
       return renderDataBlock("theory_choice", {
         id: choice.id,
         point: choice.point,
+        // The part of the brief this choice touches, and whether the works
+        // favour another alternative than the one the brief follows.
+        brief_field: choice.brief_field ?? null,
+        evidence_points_away: departing.has(id),
         alternatives: choice.alternatives.map((alt, index) => ({
           index,
+          text: alt.text,
+          model_knowledge: alt.model_knowledge,
+          follows_brief: alt.follows_brief === true,
+          works: alt.citations.map((key) => workView(record.works.get(key))),
+        })),
+      });
+    };
+    /** The committee sees options by label, never by index (Requirement 20). */
+    const committeeBlock = (id: string): string => {
+      const choice = choiceById.get(id);
+      if (choice === undefined) throw new Error(`Unknown Theory_Choice ${id}.`);
+      return renderDataBlock("theory_choice", {
+        id: choice.id,
+        point: choice.point,
+        options: choice.alternatives.map((alt, index) => ({
+          label: optionLabel(index),
           text: alt.text,
           model_knowledge: alt.model_knowledge,
           works: alt.citations.map((key) => workView(record.works.get(key))),
         })),
       });
     };
+    /** The Creator's theory answers of this run so far. */
+    const creatorAnswersBlock = (): string =>
+      renderDataBlock(
+        "creator_answers",
+        choiceIds.flatMap((id) => {
+          const index = state.theoryAnswers.get(id);
+          const choice = choiceById.get(id);
+          if (index === undefined || choice === undefined) return [];
+          return [
+            {
+              choice_id: id,
+              point: choice.point,
+              brief_field: choice.brief_field ?? null,
+              chosen_label: optionLabel(index),
+              chosen_text: choice.alternatives[index]?.text ?? null,
+            },
+          ];
+        }),
+      );
     const briefBlock = renderDataBlock("interview_brief", brief);
 
     for (;;) {
@@ -543,6 +601,7 @@ export function createLiteratureCore(deps: LiteratureDeps): {
         keyChecks,
         asked: state.theoryQuestionCount,
         bound: theoryBound,
+        priority: departing,
       });
       if (step.kind === "done") break;
 
@@ -634,17 +693,51 @@ export function createLiteratureCore(deps: LiteratureDeps): {
         const choice = choiceById.get(id);
         if (choice === undefined)
           throw new Error(`Unknown Theory_Choice ${id}.`);
+        // A brief-settled choice that was not asked follows the brief. Code
+        // decides it; the model never sees it (Requirement 19).
+        if (briefMarkOf(choice) !== null) {
+          const decided = briefFollowingDecision(choice, canonical);
+          const decisionId = await deps.decisions.write({
+            runId,
+            theoryChoiceId: id,
+            alternativeIndex: decided.alternativeIndex,
+            decision: choice.alternatives[decided.alternativeIndex].text,
+            rationale: decided.rationale,
+            details: {
+              theory_choice_id: id,
+              alternative_index: decided.alternativeIndex,
+              decided_by: "code",
+              rule: "follows_brief",
+              brief_field: decided.field,
+              stage_result_id: input.stageResultId,
+            },
+          });
+          committeeIds.set(id, {
+            id: decisionId,
+            index: decided.alternativeIndex,
+            briefRationale: decided.rationale,
+          });
+          continue;
+        }
         const result = await runTracedStructuredCall({
           built,
           prompt,
-          input: `${choiceBlock(id)}\n\n${briefBlock}`,
+          input: `${committeeBlock(id)}\n\n${briefBlock}\n\n${creatorAnswersBlock()}`,
           schema: committeeDecisionSchema(choice.alternatives.length),
           callKind: "committee_decision",
           context,
           sink: deps.sink,
           ...(config === undefined ? {} : { config }),
         });
-        const index = result.value.alternative_index;
+        const index = optionIndexOfLabel(
+          result.value.option,
+          choice.alternatives.length,
+        );
+        if (index < 0) {
+          throw new Error(
+            `Committee decision for ${id} named option ${result.value.option}, which is not one of its options.`,
+          );
+        }
         const decisionId = await deps.decisions.write({
           runId,
           theoryChoiceId: id,
@@ -687,6 +780,9 @@ export function createLiteratureCore(deps: LiteratureDeps): {
           by: "committee",
           alternativeIndex: committee.index,
           decisionId: committee.id,
+          ...(committee.briefRationale === undefined
+            ? {}
+            : { followedBrief: true as const, rationale: committee.briefRationale }),
         });
       }
     }

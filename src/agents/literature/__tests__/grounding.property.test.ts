@@ -209,7 +209,11 @@ function draftArb(view: View): fc.Arbitrary<DraftModelOutput> {
     theory_choices: fc.array(
       fc.record({
         point: name,
-        alternatives: fc.array(st, { minLength: 2, maxLength: 3 }),
+        brief_field: fc.constant(null),
+        alternatives: fc.array(
+          st.map((a) => ({ ...a, follows_brief: false })),
+          { minLength: 2, maxLength: 3 },
+        ),
       }),
       { maxLength: 2 },
     ),

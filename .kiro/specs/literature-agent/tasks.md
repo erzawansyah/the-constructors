@@ -402,6 +402,33 @@ The order:
   - Report to the owner, without running any git command: the full list of files to commit from every task; the owner items still open before a live run from design.md "Remaining owner items" (`stages.literature.vendor`, `.model`, `.temperature`, `.max_tokens`, `.timeout_seconds`; `literature.max_iterations`, `literature.min_citations_per_decision`, `literature.max_theory_questions`, `literature.criteria.measures_construct`, `literature.criteria.business_key_decision`; `stages.literature_attempt_timeout_seconds`; every `literature_tools.*` key; the Owner_Wording_Keys `pipeline_run.early_end_existing_scale`, `pipeline_run.failed_literature_incomplete`, `literature.existing_scale_question`, `literature.license_status.unknown`, `literature.doi_unverified_label`; the required `OPENALEX_API_URL`, `CROSSREF_API_URL`, `SEMANTIC_SCHOLAR_API_URL` and the optional `OPENALEX_API_KEY`, `SEMANTIC_SCHOLAR_API_KEY`, `LITERATURE_CONTACT_EMAIL` in `.env.local`), none of which any task filled; that interviewer OD-8 (crisis signs) stays open and this stage does not depend on it; and that `npm run literature:live -- --confirm-billable` is the owner's to run.
   - _Requirements: 14.9, 15.12, 16.6_
 
+- [x] 20. Live-run fixes (Requirements 17 to 21; design "Live-run fixes")
+  - Added after the first two live runs. Guardrails above still apply, with these exceptions: this group edits `requirements.md` and `design.md` at the owner's request, and it changes `app-config/model-config.yaml` (`prompt_versions` only). It changes no value of `app-config/psychometric-procedure.yaml` and needs no new owner key. Tests run only the literature test files and `npm run typecheck`; no git command and no live script.
+  - [x] 20.1 Update the spec documents
+    - `requirements.md`: Requirements 17 to 21. `design.md`: section "Live-run fixes" with decisions LF1 to LF8, the data-model changes, the list of new optional report fields, the components changed, the prompt versions and Properties 21 to 24. This file: this group.
+    - _Requirements: 17.1 to 21.5_
+  - [x] 20.2 One Work_Key per DOI (Requirement 18)
+    - New `src/agents/literature/works-merge.ts`: `workDoi`, `canonicalWorkKeys`, `distinctWorkCount`, `remapCitations`.
+    - `grounding.ts`: identity uses `workDoi`. `tools/tool-set.ts`: the recorder reuses the Work_Key of a known DOI for a Crossref lookup. `schemas.ts` `buildResearchRecord`: a repeated Work_Key is valid only from a Crossref lookup with an equal DOI. `research-loop.ts`: the live record keeps the first Work of a reused key; the returned draft is remapped. `literature.ts`: the loaded draft is remapped before use.
+    - _Requirements: 18.1 to 18.6_
+  - [x] 20.3 Brief marks, question order and code resolution (Requirements 17 and 19)
+    - `schemas.ts`: `brief_field`, `follows_brief`, `briefMarkProblem`, the superRefine of `draftModelOutputSchema`; optional fields in the stored draft and the report. New `brief-settled.ts`. `theory.ts`: optional `priority`. `decision-writer.ts`: code decision details, `briefRationale`. `literature.ts`: departing ids, priority, code resolution. `report.ts`: `briefField`, `briefAlternativeIndex`.
+    - _Requirements: 17.1 to 17.9, 19.1 to 19.5_
+  - [x] 20.4 Committee input and option labels (Requirement 20)
+    - `schemas.ts`: `optionLabel`, `optionLabels`, `optionIndexOfLabel`, label-based `committeeDecisionSchema`. `data-block.ts`: tag `creator_answers`. `literature.ts`: committee block by labels, brief block, Creator answers block, label mapping.
+    - _Requirements: 20.1 to 20.3_
+  - [x] 20.5 Clean scale names (Requirement 21)
+    - `schemas.ts`, `research-loop.ts`, `report.ts`, `literature.ts`: optional `note` in the draft, the report and the scale entry block; the catalog write is unchanged and reads `name` and `construct_measured` only.
+    - _Requirements: 21.1 to 21.5_
+  - [x] 20.6 Prompts and versions (Requirement 20.4)
+    - Rewrite `literature_committee_decision.md`; add the marks, `note` and no-instrument rules to `literature.md`; add the brief rule to `literature_theory_question.md`. Bump to `0.2.0` those three files and the six Fragment_Templates of `literature` (four tool descriptions) and `literature_theory_question` (two guidance files); update the nine `prompt_versions` entries in `app-config/model-config.yaml`.
+    - _Requirements: 20.4_
+  - [x] 20.7 Tests
+    - `__tests__/live-fixes.property.test.ts`: Properties 21 to 24 (`numRuns` 300, seed `20260101` labeled `TEST ONLY`).
+    - `__tests__/live-fixes.test.ts`: mark validation, question order, DOI merge, Crossref key reuse in the record, option labels, code decision, optional report fields.
+    - `__tests__/literature.test.ts`: the core with fakes: departing choice asked first (Scientist and Business), an unasked brief-settled choice resolved by code while the committee model would pick the other option, retry stability, committee input and label mapping, DOI merge in the draft and the report, Crossref key reuse, the Business `es1` and `es3` name and note split into report and catalog rows, prompt versions.
+    - Existing tests changed because their contract changed: the fixtures that build a `DraftModelOutput` gain `brief_field` and `follows_brief`; the committee fake answers `option` instead of `alternative_index`; Property 8 (`tool-set.property.test.ts`) accepts a Work stored under an earlier call when a Crossref lookup reused its key.
+    - _Requirements: 17.10, 18.6, 19.6, 20.3_
 ## Notes
 
 - All test sub-tasks are required, as in the earlier specs in this repo; no task is optional. This includes the twenty fast-check properties of design.md, the pgTAP files of tasks 5.1 and 5.2, and the test changes that keep existing tests correct after a production change (2.2, 9.1, 15.2, 15.4, 15.6).
@@ -442,7 +469,17 @@ The order:
     { "id": 24, "tasks": ["15.5", "15.6"] },
     { "id": 25, "tasks": ["16"] },
     { "id": 26, "tasks": ["17.1", "18.1"] },
-    { "id": 27, "tasks": ["19"] }
+    { "id": 27, "tasks": ["19"] },
+    { "id": 28, "tasks": ["20.1"] },
+    { "id": 29, "tasks": ["20.2"] },
+    { "id": 30, "tasks": ["20.3", "20.5", "20.6"] },
+    { "id": 31, "tasks": ["20.4"] },
+    { "id": 32, "tasks": ["20.7"] },
+    { "id": 28, "tasks": ["20.1"] },
+    { "id": 29, "tasks": ["20.2"] },
+    { "id": 30, "tasks": ["20.3", "20.5", "20.6"] },
+    { "id": 31, "tasks": ["20.4"] },
+    { "id": 32, "tasks": ["20.7"] }
   ]
 }
 ```

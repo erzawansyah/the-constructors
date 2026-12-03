@@ -12,7 +12,8 @@ import { z } from "zod";
 const TABLE = "public.agent_decisions";
 const STAGE = "literature";
 
-export const committeeDecisionDetailsSchema = z.object({
+/** A Committee_Decision the model made. */
+export const modelDecisionDetailsSchema = z.object({
   theory_choice_id: z.string().min(1),
   alternative_index: z.number().int().min(0),
   model_id: z.string().min(1),
@@ -23,6 +24,24 @@ export const committeeDecisionDetailsSchema = z.object({
   prompt_version: z.string().min(1),
   stage_result_id: z.string().nullable(),
 });
+
+/**
+ * A brief-settled choice that was not asked: code took the alternative that
+ * follows the brief. No model took part, so there is no model id or prompt.
+ */
+export const codeDecisionDetailsSchema = z.object({
+  theory_choice_id: z.string().min(1),
+  alternative_index: z.number().int().min(0),
+  decided_by: z.literal("code"),
+  rule: z.literal("follows_brief"),
+  brief_field: z.string().min(1),
+  stage_result_id: z.string().nullable(),
+});
+
+export const committeeDecisionDetailsSchema = z.union([
+  codeDecisionDetailsSchema,
+  modelDecisionDetailsSchema,
+]);
 export type CommitteeDecisionDetails = z.infer<
   typeof committeeDecisionDetailsSchema
 >;
@@ -41,6 +60,8 @@ export interface FoundCommitteeDecision {
   readonly id: string;
   readonly theoryChoiceId: string;
   readonly alternativeIndex: number;
+  /** Set only for a decision code took by following the brief. */
+  readonly briefRationale?: string;
 }
 
 export interface DecisionWriter {
@@ -56,8 +77,24 @@ export type DecisionWriterClient = Pick<SupabaseClient, "from">;
 
 const storedRowSchema = z.object({
   id: z.string().min(1),
+  rationale: z.string().nullish(),
   details: committeeDecisionDetailsSchema,
 });
+
+function foundFrom(
+  id: string,
+  rationale: string | null | undefined,
+  details: CommitteeDecisionDetails,
+): FoundCommitteeDecision {
+  return {
+    id,
+    theoryChoiceId: details.theory_choice_id,
+    alternativeIndex: details.alternative_index,
+    ...("decided_by" in details && rationale
+      ? { briefRationale: rationale }
+      : {}),
+  };
+}
 
 export class SupabaseDecisionWriter implements DecisionWriter {
   constructor(private readonly client: DecisionWriterClient) {}
@@ -94,7 +131,7 @@ export class SupabaseDecisionWriter implements DecisionWriter {
   ): Promise<readonly FoundCommitteeDecision[]> {
     const { data, error } = await this.client
       .from("agent_decisions")
-      .select("id, details")
+      .select("id, rationale, details")
       .eq("run_id", runId)
       .eq("stage", STAGE)
       .order("created_at")
@@ -110,11 +147,11 @@ export class SupabaseDecisionWriter implements DecisionWriter {
           `Malformed details in ${TABLE} row ${String(id)}: ${parsed.error.message}`,
         );
       }
-      return {
-        id: parsed.data.id,
-        theoryChoiceId: parsed.data.details.theory_choice_id,
-        alternativeIndex: parsed.data.details.alternative_index,
-      };
+      return foundFrom(
+        parsed.data.id,
+        parsed.data.rationale,
+        parsed.data.details,
+      );
     });
   }
 }
@@ -134,11 +171,7 @@ export class MemoryDecisionWriter implements DecisionWriter {
   ): Promise<readonly FoundCommitteeDecision[]> {
     return this.stored
       .filter((s) => s.row.runId === runId)
-      .map((s) => ({
-        id: s.id,
-        theoryChoiceId: s.row.details.theory_choice_id,
-        alternativeIndex: s.row.details.alternative_index,
-      }));
+      .map((s) => foundFrom(s.id, s.row.rationale, s.row.details));
   }
 
   /** Rows written, in order. */

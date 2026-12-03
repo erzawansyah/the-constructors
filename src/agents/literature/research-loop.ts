@@ -27,6 +27,7 @@ import {
 import type { TraceRecord, Usage3 } from "../trace/record";
 import type { TraceSink } from "../trace/sink";
 import { renderDataBlock } from "./data-block";
+import { canonicalWorkKeys, remapCitations } from "./works-merge";
 import { checkGrounding, reportIssues } from "./grounding";
 import {
   LITERATURE_PROMPT_STAGES,
@@ -83,7 +84,10 @@ export function withLiveRecord(
   ): Promise<RecordedCall> => {
     const recorded = await recorder.recordWithWorks(call);
     live.toolCalls.set(recorded.record.id, recorded.record);
-    for (const work of recorded.works) live.works.set(work.workKey, work);
+    // A reused Work_Key (Crossref lookup of a known DOI) keeps its first Work.
+    for (const work of recorded.works) {
+      if (!live.works.has(work.workKey)) live.works.set(work.workKey, work);
+    }
     return recorded;
   };
   return {
@@ -97,7 +101,10 @@ export function withLiveRecord(
 /** The part of the Literature deps the loop uses. `LiteratureDeps` satisfies it. */
 export interface ResearchLoopDeps {
   buildModel(config?: LoadOptions): BuiltModel;
-  loadPrompt(stage: LiteraturePromptStageName, config?: LoadOptions): PromptTemplate;
+  loadPrompt(
+    stage: LiteraturePromptStageName,
+    config?: LoadOptions,
+  ): PromptTemplate;
   readonly sink: TraceSink;
   readonly clock: Clock;
   readonly config?: LoadOptions;
@@ -130,6 +137,7 @@ export function assignDraftIds(output: DraftModelOutput): DraftReport {
       name: scale.name,
       construct_measured: scale.construct_measured,
       work_key: scale.work_key,
+      ...(scale.note === undefined ? {} : { note: scale.note }),
     })),
     orbiting_constructs: output.orbiting_constructs.map((construct) => ({
       name: construct.name,
@@ -138,6 +146,7 @@ export function assignDraftIds(output: DraftModelOutput): DraftReport {
     theory_choices: output.theory_choices.map((choice, i) => ({
       id: `tc${i + 1}`,
       point: choice.point,
+      brief_field: choice.brief_field,
       alternatives: choice.alternatives,
     })),
   };
@@ -239,7 +248,12 @@ export async function runResearchLoop(args: {
   });
 
   if (result.kind === "turn_limit") return { kind: "bound_failure" };
-  return { kind: "draft", draft: assignDraftIds(result.value) };
+  // One Work_Key per publication: every citation names the canonical key.
+  const merged = remapCitations(
+    result.value,
+    canonicalWorkKeys(record.works.values()),
+  );
+  return { kind: "draft", draft: assignDraftIds(merged) };
 }
 
 /** Tool descriptions for `buildLiteratureTools`, from the Fragment_Templates. */

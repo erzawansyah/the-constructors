@@ -301,7 +301,12 @@ describe("Literature tool set recording", () => {
             for (const key of returnedKeys) {
               const work = stored.works.get(key);
               if (work === undefined) throw new Error(`step ${i}: ${key} returned but not stored`);
-              if (work.toolCallId !== id) {
+              // Requirement 18: a Crossref lookup of a DOI the run already holds
+              // reuses that Work_Key, so the stored Work belongs to an earlier call.
+              const reusedByCrossref =
+                step.tool === "crossref_lookup_doi" &&
+                seenIds.slice(0, -1).includes(work.toolCallId);
+              if (work.toolCallId !== id && !reusedByCrossref) {
                 throw new Error(`step ${i}: ${key} stored under ${work.toolCallId}, returned by ${id}`);
               }
             }

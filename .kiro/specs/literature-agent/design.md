@@ -1351,3 +1351,92 @@ The approved Drafted_Chrome_Keys (`literature.option_use_existing_scale`, `liter
 | `literature.existing_scale_question`, `literature.option_use_existing_scale`, `literature.option_build_new_scale`, `literature.doi_verified_label`, `literature.doi_unverified_label`, `literature.doi_missing_label`, `literature.license_status.unknown`, `literature.scale_list_item_template` | `copy-text.yaml` |
 
 `stages.literature_attempt_timeout_seconds` is read by the orchestrator before the attempt starts. `pipeline_run.failed_literature_incomplete` and `pipeline_run.early_end_existing_scale` are read by the Run_Page, not by the stage.
+
+## Live-run fixes (Requirements 17 to 21)
+
+Two live runs (Scientist and Business, brief "Sunday scaries (TEST ONLY)") showed five defects. This section extends the design; it changes no earlier decision except where it says so. Root causes found by the owner and confirmed in code: the committee prompt received only the choice, its options and Work_Keys (no brief, no Creator answers); `planTheory` asked in list order; the Grounding_Check counted distinct DOIs but the recorder gave a second Work_Key to the same DOI and the report listed both; the research prompt did not separate a scale's name from the committee's assessment of it.
+
+### Design decisions of the fix
+
+| Id | Decision | Why |
+| --- | --- | --- |
+| LF1 | The model marks each theory choice with `brief_field` (a checklist key or `null`) and each alternative with `follows_brief`. Code validates the marks in `draftModelOutputSchema.superRefine` (`briefMarkProblem` in `schemas.ts`). A bad mark is a schema failure and takes the existing retry path of `runToolLoopStructuredCall`. | The model reads the brief; code does not parse free text. Marks are data that code can check. |
+| LF2 | The stored draft keeps the marks as optional fields (`brief_field?`, `follows_brief?`). | A draft stored before this fix still parses; none of its choices is brief-settled (Requirement 17.9). |
+| LF3 | "Evidence points away" = another alternative has strictly more distinct supporting works than the brief-following one (`evidencePointsAway` in `brief-settled.ts`). | No threshold is needed, so no owner key. A tie follows the brief. |
+| LF4 | An unasked brief-settled choice is resolved by code (`briefFollowingDecision`), never by the model. The rationale is built from the choice id data: the `brief_field` and the Work_Keys of the works that point away. | Requirement 19: the committee never departs from the brief. The tension stays readable in `agent_decisions.rationale` and in the report. |
+| LF5 | A choice settled by an earlier Creator answer cannot be marked by the research turn (the answer comes later). The committee prompt gets the answers as data and is told to stay consistent (Requirement 20). Code does not check the decision against the answers. | The relation between an answer and another choice is a judgement, not a rule that code can test. |
+| LF6 | One Work_Key per DOI is enforced in three places: the recorder reuses a Work_Key for a Crossref lookup of a known DOI (`createToolRecorder`); the draft is rewritten to canonical keys when the research turn returns it and when a stored draft is loaded (`remapCitations`); the Grounding_Check identity uses the same DOI rule (`workDoi`). `buildResearchRecord` accepts a repeated Work_Key only from a Crossref lookup with an equal Normalized_DOI and keeps the first Work. | Requirement 18. A search result with a known DOI keeps its own key in the log (the log is not rewritten), and the draft never cites it. |
+| LF7 | The committee call shows labels `A`, `B`, ... (`optionLabel`); the model answers `option: "<label>"`; `optionIndexOfLabel` maps back. | Requirement 20.3. The Business `tc5` rationale mixed 0-based indices. |
+| LF8 | The existing-scale `note` is optional in the draft and the report. `name` and `construct_measured` stay as the source gives them. The prompt, not a code filter, keeps commentary out of the name. | Requirement 21. Code cannot tell a scale name from a comment. |
+
+### Data model changes
+
+Draft model output (`draftModelOutputSchema`, what the model writes):
+
+| Where | Field | Type | Rule |
+| --- | --- | --- | --- |
+| `theory_choices[]` | `brief_field` | `construct_definition`, `target_population`, `intended_dimensions`, `time_frame`, `context_of_use`, or `null` | required |
+| `theory_choices[].alternatives[]` | `follows_brief` | boolean | required; exactly one `true` when `brief_field` is set, none when `null` |
+| `existing_scales[]` | `note` | non-empty string | optional |
+
+Stored Draft_Report: the same fields, all optional except that nothing else changes (`brief_field?`, `alternatives[].follows_brief?`, `existing_scales[].note?`).
+
+Committee decision call (`committeeDecisionSchema(n)`): `{ option: "A" | "B" | ..., rationale }`. It replaces `alternative_index`. The stored `agent_decisions.details.alternative_index` is unchanged (code computes it).
+
+Decision details (`committeeDecisionDetailsSchema`) is a union of the model variant (unchanged keys) and the code variant: `theory_choice_id`, `alternative_index`, `decided_by: "code"`, `rule: "follows_brief"`, `brief_field`, `stage_result_id`. `FoundCommitteeDecision` gains the optional `briefRationale`, set only for a code decision.
+
+Data block tags: `creator_answers` is new. The `theory_choice` block of the Theory_Question and Key_Decision_Check calls gains `brief_field`, `evidence_points_away` and `alternatives[].follows_brief`. The committee call uses a separate `theory_choice` block with `options[]` (`label`, `text`, `model_knowledge`, `works`) and no index. The `scale_entry` block gains `note`.
+
+### New optional Literature_Report fields
+
+Every field is optional, so a consumer written before the fix still parses a new report (the item-pool and report-and-review specs read `resolution.by`, which stays exactly `creator` or `committee`).
+
+| Field | Type | Present when |
+| --- | --- | --- |
+| `existingScales[].note` | non-empty string | the research turn wrote a note for the scale |
+| `theoryChoices[].briefField` | checklist key or `null` | the draft was written with brief marks |
+| `theoryChoices[].briefAlternativeIndex` | integer or `null` | same; `null` when the choice is not brief-settled |
+| `theoryChoices[].resolution.followedBrief` | `true` | `by` is `committee` and code resolved the choice to the alternative that follows the brief |
+| `theoryChoices[].resolution.rationale` | non-empty string | same as `followedBrief` |
+
+### Components changed
+
+| File | Change |
+| --- | --- |
+| `schemas.ts` | marks, `briefMarkProblem`, option labels, label-based committee schema, optional `note`, optional report fields, `buildResearchRecord` accepts a Crossref reuse of a Work_Key |
+| `works-merge.ts` (new) | `workDoi`, `canonicalWorkKeys`, `distinctWorkCount`, `remapCitations` |
+| `brief-settled.ts` (new) | `briefMarkOf`, `evidencePointsAway`, `departingChoiceIds`, `worksPointingAway`, `briefFollowingDecision` |
+| `theory.ts` | `planTheory` takes optional `priority` (departing choice ids) and asks them first |
+| `grounding.ts` | identity uses `workDoi` (normalizes the raw DOI too) |
+| `tools/tool-set.ts` | recorder reuses the Work_Key of a known DOI for a Crossref lookup |
+| `research-loop.ts` | live record keeps the first Work of a reused key; the returned draft is remapped to canonical keys; ids carry the marks and the note |
+| `literature.ts` | canonical remap of the loaded draft; priority order; code resolution of brief-settled choices; committee input (choice by labels, brief, Creator answers); label mapping; `note` in the scale entry block |
+| `decision-writer.ts` | code decision details; `briefRationale` on a found decision |
+| `report.ts` | `note`, `briefField`, `briefAlternativeIndex` |
+| `data-block.ts` | tag `creator_answers` |
+
+### Prompt versions
+
+`literature` (research turn) and its four tool Fragment_Templates, `literature_theory_question` and its two guidance Fragment_Templates, and `literature_committee_decision` move from `0.1.0` to `0.2.0` in the file headers and in `prompt_versions` of `app-config/model-config.yaml`. `literature_scale_match` and `literature_key_decision` are unchanged. The research prompt gains the marks rule, the `note` rule and the no-instrument rule; the theory question prompt gains the brief rule; the committee prompt is rewritten for the three blocks and the labels.
+
+### Correctness properties of the fix
+
+### Property 21: Brief-departing choices are asked first, within the bound
+*For any* role, list of choices with any brief marks and works, Key_Decision_Check answers and Theory_Question bound, a simulated run asks every departing choice that the role may ask before any other choice, asks at most the bound, and (Business) asks only choices whose check is `true`.
+**Validates: Requirements 17.5, 17.6, 17.7, 17.10**
+
+### Property 22: One Work_Key per DOI
+*For any* set of Works, some sharing a DOI in any letter case, with or without a resolver prefix, and any draft that cites them, `canonicalWorkKeys` and `remapCitations` leave no two cited Work_Keys with one Normalized_DOI, keep every citation inside the Research_Record, and make the Grounding_Check count one citation for one publication.
+**Validates: Requirements 18.1, 18.2, 18.3, 18.6**
+
+### Property 23: The committee never departs from a brief-settled point
+*For any* brief-settled choice and any works, `briefFollowingDecision` returns the alternative marked `follows_brief`, and a run in which the committee model would pick another alternative still resolves an unasked brief-settled choice to the marked one without a committee call.
+**Validates: Requirements 19.1, 19.2, 19.6**
+
+### Property 24: Option labels round-trip
+*For any* option count, `optionIndexOfLabel(optionLabel(i), n) = i` for every `i < n`, labels are distinct, and a label outside the first `n` maps to `-1`.
+**Validates: Requirement 20.3**
+
+### Tests of the fix
+
+Property tests live in `__tests__/live-fixes.property.test.ts` (fast-check, `numRuns >= 100`, seed `20260101` labeled `TEST ONLY`, fakes only). Unit tests live in `__tests__/live-fixes.test.ts`: the mark validation, the question order at the core level, the code resolution with a committee model that would pick the other alternative, the committee input (brief block, Creator answers, labels), the Crossref reuse of a Work_Key, and the Business `es1` and `es3` examples for the name and `note` split through the core, the report and the catalog row.

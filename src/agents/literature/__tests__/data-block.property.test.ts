@@ -284,7 +284,11 @@ const DRAFT: DraftModelOutput = {
   theory_choices: [
     {
       point: "TEST ONLY point",
-      alternatives: [cited("w-1"), cited("w-1")],
+      brief_field: null,
+      alternatives: [
+        { ...cited("w-1"), follows_brief: false },
+        { ...cited("w-1"), follows_brief: false },
+      ],
     },
   ],
 };

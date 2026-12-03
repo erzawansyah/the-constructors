@@ -7,9 +7,13 @@
  * Interviewer brief schema.
  */
 import { z } from "zod";
-import { interviewBriefSchema } from "../interviewer/brief-schema";
+import {
+  BRIEF_CHECKLIST_IDS,
+  interviewBriefSchema,
+} from "../interviewer/brief-schema";
 import { DOI_SHAPE } from "./doi";
 import { TOOL_CALL_ID_PATTERN, WORK_KEY_PATTERN } from "./ids";
+import { workDoi } from "./works-merge";
 
 export const LITERATURE_TOOL_NAMES = [
   "openalex_search_works",
@@ -77,39 +81,86 @@ const statementSchema = z.strictObject({
 export type Statement = z.infer<typeof statementSchema>;
 export { statementSchema };
 
-/** What the model writes. `.min(1)` and `.min(2)` are structural, not psychometric. */
-export const draftModelOutputSchema = z.strictObject({
-  framework: z.strictObject({
-    definition: statementSchema,
-    dimensions: z
-      .array(
-        z.strictObject({
-          name: z.string().min(1),
-          definition: statementSchema,
-          indicators: z
-            .array(z.strictObject({ description: statementSchema }))
-            .min(1),
-        }),
-      )
-      .min(1),
-  }),
-  existing_scales: z.array(
-    z.strictObject({
-      name: z.string().min(1),
-      construct_measured: z.string().min(1),
-      work_key: workKeyText,
-    }),
-  ),
-  orbiting_constructs: z.array(
-    z.strictObject({ name: z.string().min(1), definition: statementSchema }),
-  ),
-  theory_choices: z.array(
-    z.strictObject({
-      point: z.string().min(1),
-      alternatives: z.array(statementSchema).min(2),
-    }),
-  ),
+/** Checklist field of the Interview_Brief a Theory_Choice touches (a known checklist key). */
+export const briefFieldSchema = z.enum(BRIEF_CHECKLIST_IDS);
+export type BriefField = z.infer<typeof briefFieldSchema>;
+
+/** A Theory_Choice alternative as the model writes it: a statement plus the brief mark. */
+const theoryAlternativeSchema = statementSchema.extend({
+  follows_brief: z.boolean(),
 });
+
+/** Marks of one Theory_Choice, as far as code validates them. */
+export interface TheoryMarks {
+  readonly brief_field: BriefField | null;
+  readonly alternatives: readonly { readonly follows_brief: boolean }[];
+}
+
+/**
+ * Brief-mark rule (literature-agent Requirement 17): a choice that touches a
+ * checklist field has exactly one alternative that follows the brief; a choice
+ * that touches none has no alternative marked. Returns the problem, or null.
+ */
+export function briefMarkProblem(choice: TheoryMarks): string | null {
+  const following = choice.alternatives.filter((a) => a.follows_brief).length;
+  if (choice.brief_field === null) {
+    return following === 0
+      ? null
+      : "brief_field is null, so no alternative may have follows_brief true.";
+  }
+  return following === 1
+    ? null
+    : `brief_field is ${choice.brief_field}, so exactly one alternative must have follows_brief true; found ${following}.`;
+}
+
+/** What the model writes. `.min(1)` and `.min(2)` are structural, not psychometric. */
+export const draftModelOutputSchema = z
+  .strictObject({
+    framework: z.strictObject({
+      definition: statementSchema,
+      dimensions: z
+        .array(
+          z.strictObject({
+            name: z.string().min(1),
+            definition: statementSchema,
+            indicators: z
+              .array(z.strictObject({ description: statementSchema }))
+              .min(1),
+          }),
+        )
+        .min(1),
+    }),
+    existing_scales: z.array(
+      z.strictObject({
+        name: z.string().min(1),
+        construct_measured: z.string().min(1),
+        work_key: workKeyText,
+        note: z.string().min(1).optional(),
+      }),
+    ),
+    orbiting_constructs: z.array(
+      z.strictObject({ name: z.string().min(1), definition: statementSchema }),
+    ),
+    theory_choices: z.array(
+      z.strictObject({
+        point: z.string().min(1),
+        brief_field: briefFieldSchema.nullable(),
+        alternatives: z.array(theoryAlternativeSchema).min(2),
+      }),
+    ),
+  })
+  .superRefine((draft, ctx) => {
+    draft.theory_choices.forEach((choice, i) => {
+      const problem = briefMarkProblem(choice);
+      if (problem !== null) {
+        ctx.addIssue({
+          code: "custom",
+          message: `theory_choices[${i}]: ${problem}`,
+          path: ["theory_choices", i, "alternatives"],
+        });
+      }
+    });
+  });
 export type DraftModelOutput = z.infer<typeof draftModelOutputSchema>;
 
 /** The stored draft: the model output plus code-assigned 1-based ids (LD15). */
@@ -140,6 +191,7 @@ export const draftReportSchema = z.strictObject({
       name: z.string().min(1),
       construct_measured: z.string().min(1),
       work_key: workKeyText,
+      note: z.string().min(1).optional(),
     }),
   ),
   orbiting_constructs: z.array(
@@ -149,7 +201,13 @@ export const draftReportSchema = z.strictObject({
     z.strictObject({
       id: z.string().regex(/^tc[1-9][0-9]*$/),
       point: z.string().min(1),
-      alternatives: z.array(statementSchema).min(2),
+      // Optional: a draft stored before the brief marks existed has neither.
+      brief_field: briefFieldSchema.nullable().optional(),
+      alternatives: z
+        .array(
+          statementSchema.extend({ follows_brief: z.boolean().optional() }),
+        )
+        .min(2),
     }),
   ),
 });
@@ -168,14 +226,39 @@ export function theoryQuestionSchema(alternatives: number) {
   });
 }
 
-/** Committee decision for a Theory_Choice with `alternatives` alternatives. */
+/** Label of option `index` (0-based): A, B, ..., Z, AA, AB, ... */
+export function optionLabel(index: number): string {
+  if (!Number.isInteger(index) || index < 0) {
+    throw new RangeError(
+      `Option index ${String(index)} is not a non-negative integer.`,
+    );
+  }
+  let n = index;
+  let label = "";
+  do {
+    label = String.fromCharCode(65 + (n % 26)) + label;
+    n = Math.floor(n / 26) - 1;
+  } while (n >= 0);
+  return label;
+}
+
+/** The labels of `count` options, in order. */
+export function optionLabels(count: number): string[] {
+  return Array.from({ length: count }, (_, i) => optionLabel(i));
+}
+
+/** Position of `label` among the first `count` labels, or -1. */
+export function optionIndexOfLabel(label: string, count: number): number {
+  return optionLabels(count).indexOf(label);
+}
+
+/**
+ * Committee decision for a Theory_Choice with `alternatives` alternatives. The
+ * model names an option by label; code maps the label back to the index.
+ */
 export function committeeDecisionSchema(alternatives: number) {
   return z.strictObject({
-    alternative_index: z
-      .number()
-      .int()
-      .min(0)
-      .max(alternatives - 1),
+    option: z.enum(optionLabels(alternatives) as [string, ...string[]]),
     rationale: z.string().min(1),
   });
 }
@@ -262,7 +345,18 @@ export function buildResearchRecord(
         }
         toolCalls.set(entry.call.id, entry.call);
         for (const work of entry.works) {
-          if (works.has(work.workKey)) {
+          const existing = works.get(work.workKey);
+          // A Crossref lookup reuses the Work_Key of a publication already in
+          // the record (same Normalized_DOI); the first Work stays the stored one.
+          if (
+            existing !== undefined &&
+            entry.call.tool === "crossref_lookup_doi" &&
+            workDoi(existing) !== null &&
+            workDoi(existing) === workDoi(work)
+          ) {
+            continue;
+          }
+          if (existing !== undefined) {
             throw new Error(
               `Duplicate Work_Key ${work.workKey} in ${describeEntry(entry)}`,
             );
@@ -372,6 +466,8 @@ export const literatureReportSchema = z.strictObject({
       id: z.string().min(1),
       name: z.string().min(1),
       constructMeasured: z.string().min(1),
+      // The committee's assessment of the scale; never part of `name`.
+      note: z.string().min(1).optional(),
       workKey: workKeyText,
       // Normalized_DOI, or the tool's raw DOI when unverified and not normalizable.
       doi: z.string().nullable(),
@@ -399,6 +495,10 @@ export const literatureReportSchema = z.strictObject({
       id: z.string().min(1),
       point: z.string().min(1),
       alternatives: z.array(reportStatementSchema).min(2),
+      // Checklist field of the brief this choice touches, and the alternative
+      // that follows the brief. Absent in a report built from an older draft.
+      briefField: briefFieldSchema.nullable().optional(),
+      briefAlternativeIndex: z.number().int().min(0).nullable().optional(),
       resolution: z.discriminatedUnion("by", [
         z.strictObject({
           by: z.literal("creator"),
@@ -409,6 +509,10 @@ export const literatureReportSchema = z.strictObject({
           by: z.literal("committee"),
           alternativeIndex: z.number().int().min(0),
           decisionId: z.uuid(),
+          // Present only when code resolved the choice to the alternative
+          // that follows the brief (Requirement 19).
+          followedBrief: z.literal(true).optional(),
+          rationale: z.string().min(1).optional(),
         }),
       ]),
     }),

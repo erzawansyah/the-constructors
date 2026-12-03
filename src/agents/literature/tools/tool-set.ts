@@ -21,6 +21,7 @@ import type { FatalLatch } from "../../structured/tool-loop-call";
 import { renderDataBlock } from "../data-block";
 import { formatToolCallId, formatWorkKey, nextNumber } from "../ids";
 import { normalizeDoi } from "../doi";
+import { workDoi } from "../works-merge";
 import type { ResearchStore } from "../research-store";
 import {
   LITERATURE_TOOL_NAMES,
@@ -123,14 +124,32 @@ export function createToolRecorder(args: {
   }
   let nextCall = nextNumber(usedCalls);
   let nextWork = nextNumber(usedWorks);
+  // Work_Key of each publication already in the record, by Normalized_DOI.
+  // The first Work_Key of a DOI stays its key (Requirement 18).
+  const keyByDoi = new Map<string, string>();
+  for (const work of args.initial.works.values()) {
+    const doi = workDoi(work);
+    if (doi !== null && !keyByDoi.has(doi)) keyByDoi.set(doi, work.workKey);
+  }
 
   async function recordWithWorks(call: PendingToolCall): Promise<RecordedCall> {
     // Synchronous: ids and keys are fixed before the first await.
     const id = formatToolCallId(nextCall);
     nextCall += 1;
     const works: Work[] = call.works.map((draft) => {
+      const doi = workDoi(draft);
+      // A Crossref lookup returns a publication the run already holds under a
+      // Work_Key: it reuses that key instead of making a second one.
+      const reused =
+        call.tool === "crossref_lookup_doi" && doi !== null
+          ? keyByDoi.get(doi)
+          : undefined;
+      if (reused !== undefined) {
+        return { ...draft, workKey: reused, toolCallId: id };
+      }
       const key = formatWorkKey(nextWork);
       nextWork += 1;
+      if (doi !== null && !keyByDoi.has(doi)) keyByDoi.set(doi, key);
       return { ...draft, workKey: key, toolCallId: id };
     });
     const record: ToolCallRecord = {

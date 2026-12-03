@@ -12,6 +12,7 @@ import {
   type Statement,
 } from "./schemas";
 import { doiStatusOf } from "./verification";
+import { briefMarkOf } from "./brief-settled";
 
 export type TheoryResolution = LiteratureReport["theoryChoices"][number]["resolution"];
 
@@ -89,6 +90,7 @@ export function buildReport(input: BuildReportInput): LiteratureReport {
         id: e.id,
         name: e.name,
         constructMeasured: e.construct_measured,
+        ...(e.note === undefined ? {} : { note: e.note }),
         workKey: e.work_key,
         doi: doi.doi,
         doiStatus: doi.status,
@@ -110,10 +112,18 @@ export function buildReport(input: BuildReportInput): LiteratureReport {
       if (resolution === undefined) {
         throw new Error(`Theory_Choice ${t.id} has no resolution`);
       }
+      const mark = briefMarkOf(t);
       return {
         id: t.id,
         point: t.point,
         alternatives: t.alternatives.map(toReportStatement),
+        // Absent for a draft stored before the brief marks existed.
+        ...(t.brief_field === undefined
+          ? {}
+          : {
+              briefField: t.brief_field,
+              briefAlternativeIndex: mark === null ? null : mark.followsIndex,
+            }),
         resolution: { ...resolution },
       };
     }),

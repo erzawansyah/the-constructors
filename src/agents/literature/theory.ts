@@ -25,19 +25,33 @@ export interface PlanTheoryArgs {
   asked: number;
   /** literature.max_theory_questions. */
   bound: number;
+  /**
+   * Brief-settled choices whose evidence points away from the brief. They are
+   * asked before every other choice, within the same bound (Requirement 17).
+   */
+  priority?: ReadonlySet<string>;
 }
 
 export function planTheory(args: PlanTheoryArgs): TheoryStep {
-  const { role, choiceIds, answered, committee, keyChecks, asked, bound } = args;
-  const unresolved = choiceIds.filter((id) => !answered.has(id) && !committee.has(id));
+  const { role, choiceIds, answered, committee, keyChecks, asked, bound } =
+    args;
+  const priority = args.priority ?? new Set<string>();
+  const unresolved = choiceIds.filter(
+    (id) => !answered.has(id) && !committee.has(id),
+  );
   if (unresolved.length === 0) {
     return { kind: "done" };
   }
   const canAsk = asked < bound;
+  // Departing choices first, then the rest; each group keeps draft order.
+  const askOrder = [
+    ...unresolved.filter((id) => priority.has(id)),
+    ...unresolved.filter((id) => !priority.has(id)),
+  ];
 
   if (role === "scientist") {
     return canAsk
-      ? { kind: "ask", id: unresolved[0] }
+      ? { kind: "ask", id: askOrder[0] }
       : { kind: "resolve", ids: unresolved };
   }
 
@@ -46,7 +60,7 @@ export function planTheory(args: PlanTheoryArgs): TheoryStep {
     return { kind: "check", ids: unchecked };
   }
   if (canAsk) {
-    const key = unresolved.find((id) => keyChecks.get(id) === "true");
+    const key = askOrder.find((id) => keyChecks.get(id) === "true");
     if (key !== undefined) {
       return { kind: "ask", id: key };
     }

@@ -337,6 +337,67 @@ Terms reused unchanged from earlier specs: Creator, Creator_Role, Request_Text, 
 5. THE `app-config/README.md` SHALL describe each new key of this spec with its allowed values and no number.
 6. THE implementation SHALL run no git command and SHALL list the files to commit at the end of each task.
 
+### Requirement 17: Brief-settled theory choices and their question order (live-run fix A, B)
+**User Story:** As a Creator, I want the committee to keep what I told the Interviewer, and to ask me first where the literature points away from it, so that no theory choice silently replaces my own decision.
+**Evidence:** two live runs (Scientist and Business, brief "Sunday scaries (TEST ONLY)"). The Business run decided the time frame choice for a window other than the brief's "the last month"; the Scientist run decided a low-mood core against a brief definition centred on dread; the Business run spent both questions on `tc1` and `tc2` and left `tc5`, which departed from the brief, to the committee.
+#### Acceptance Criteria
+1. THE research turn SHALL mark each Theory_Choice with `brief_field`: the one Interview_Brief checklist field (`construct_definition`, `target_population`, `intended_dimensions`, `time_frame`, `context_of_use`) that the choice touches, or `null` when it touches none.
+2. WHEN `brief_field` is set, THE research turn SHALL mark exactly one alternative with `follows_brief: true`, the alternative that agrees with what the brief says in that field, and every other alternative `false`. WHEN `brief_field` is `null`, every alternative SHALL have `follows_brief: false`.
+3. A Theory_Choice with a `brief_field` and exactly one `follows_brief` alternative is *brief-settled*. A Theory_Choice settled by an earlier Creator answer of the same run is handled by Requirement 20, because that answer does not exist while the research turn runs.
+4. THE draft schema SHALL reject, as a schema failure that the existing structured-output retry path handles, a `brief_field` that is not a checklist key, a choice with a `brief_field` and no or more than one `follows_brief` alternative, and a choice without a `brief_field` that has a `follows_brief` alternative.
+5. A brief-settled choice *departs from the brief* WHEN another alternative has strictly more distinct supporting works (Requirement 18) than the alternative that follows the brief. THE comparison SHALL use no threshold.
+6. WHEN the Stage_Attempt picks the next Theory_Question, THE Literature_Stage SHALL pick a choice that departs from the brief before any other choice; the other choices SHALL keep their draft order after them. THE number of Theory_Questions SHALL stay within `literature.max_theory_questions`.
+7. WHILE the Creator_Role is `business`, THE Literature_Stage SHALL still ask only the choices whose Key_Decision_Check is `true`; criterion 17.6 only orders them.
+8. WHILE the Creator_Role is `scientist`, THE Literature_Stage SHALL otherwise behave as in Requirement 10.
+9. A draft stored before the marks existed has no `brief_field`; THE Literature_Stage SHALL treat none of its choices as brief-settled.
+10. FOR ALL lists of Theory_Choices with any marks, bounds and Key_Decision_Check answers, every departing choice that the role may ask SHALL be asked before any other choice, and the number of questions SHALL stay within the bound (property).
+
+### Requirement 18: One Work_Key per publication (live-run fix E)
+**User Story:** As the owner, I want one publication to be one Work in the report, so that two tool results for the same paper never count as two citations.
+**Evidence:** Business run: `w-1` and `w-42` shared one DOI and one alternative cited both. Scientist run: `w-1` and `w-13` were one DOI returned by two tools.
+#### Acceptance Criteria
+1. Two Works whose Normalized_DOIs are equal (case-insensitive, without a resolver prefix, from the stored `doi` or the normalized raw tool value) SHALL be one publication. THE canonical Work_Key of a publication SHALL be the first Work_Key of it in Research_Record order.
+2. BEFORE the report is written, THE Literature_Stage SHALL rewrite every Citation and every existing-scale `work_key` of the draft to its canonical Work_Key and SHALL drop a Citation that the rewrite repeats. THE rewrite runs when the research turn returns its draft (before it is stored) and again when a stored draft is loaded, so that an older stored draft is merged too.
+3. THE Grounding_Check SHALL count distinct publications (the minimum of Requirement 4.5 and 4.7 counts distinct works), using the same DOI rule, including a DOI that exists only in the raw tool value.
+4. WHEN a Crossref lookup returns a Normalized_DOI that the Research_Record already holds, THE recorder SHALL reuse the existing Work_Key for that Work and SHALL NOT create a second key. The first Work stays the stored Work of that key; the Crossref Work stays in its Tool_Call_Record entry so that DOI_Status (Requirement 6) is unchanged.
+5. A Work without a DOI SHALL be its own publication.
+6. FOR ALL sets of Works and drafts, after the rewrite no two Work_Keys in the draft share a Normalized_DOI, every Citation still names a Work_Key of the Research_Record, and the distinct-citation count equals the number of canonical keys cited (property).
+
+### Requirement 19: The committee never departs from a brief-settled point (live-run fix C)
+**User Story:** As a Creator, I want an unasked brief-settled choice to follow my brief, with the tension from the literature still visible, so that the committee cannot overrule me and the report stays honest.
+#### Acceptance Criteria
+1. WHEN a brief-settled Theory_Choice is not asked (the question bound is reached, or the Creator_Role `business` has no Key_Decision for it), THE Literature_Stage SHALL resolve it in code to the alternative that follows the brief. No model call SHALL take part in that decision.
+2. THE rationale SHALL state that the choice follows the interview brief, SHALL name the `brief_field`, and SHALL name by Work_Key the works that pointed to other alternatives (those cited by another alternative and not by the brief-following one), or SHALL state that no cited work points to another alternative.
+3. THE Decision_Writer SHALL write one `agent_decisions` row for that decision with `details` holding the Theory_Choice id, the alternative index, `decided_by: "code"`, `rule: "follows_brief"`, the `brief_field` and the stage result id. THE row carries no model id, vendor, temperature or prompt version, because no model took part.
+4. THE resolution of that choice in the Literature_Report SHALL keep `by: "committee"`, with the optional fields `followedBrief: true` and `rationale`. THE theory choice SHALL also carry the optional `briefField` and `briefAlternativeIndex`.
+5. A retry that finds the stored decision SHALL write no second row and SHALL build the same report.
+6. FOR ALL Theory_Choices with a brief mark and any works, the alternative that code decides for an unasked brief-settled choice SHALL equal the alternative marked `follows_brief`, whatever the works favour (property).
+
+### Requirement 20: The committee sees the brief and the Creator's answers; options carry labels (live-run fix D, G)
+**User Story:** As a Creator, I want the committee to decide the open points in line with the brief and with what I already answered, so that it does not contradict me.
+**Evidence:** Business run: the committee decided `tc3` "prospective only" with a rationale that cited the original brief definition and ignored the Creator's answer to `tc1`; its `tc5` rationale mixed up 0-based indices.
+#### Acceptance Criteria
+1. THE Committee_Decision call for a choice the brief leaves open SHALL receive, as data blocks, the Theory_Choice (`theory_choice`), the Interview_Brief checklist (`interview_brief`) and the Creator's Theory_Question answers of this run so far (`creator_answers`, possibly empty), each answer with the choice id, the point, the `brief_field`, the chosen label and the chosen alternative text.
+2. THE committee decision prompt SHALL state that the decision must be consistent with the brief and with every earlier Creator answer, and that works pointing elsewhere are named in the reason without changing the decision.
+3. THE Committee_Decision call SHALL show the options as labels `A`, `B`, ... and SHALL name the chosen option by label. THE core SHALL map the label back to `alternativeIndex`. THE decision schema SHALL accept only a label of one of the choice's options. THE call SHALL show no 0-based index.
+4. THE Prompt_Templates changed by this requirement and by Requirements 17 and 21 SHALL get a new version in the template header and in `prompt_versions`; a Fragment_Template SHALL keep the version of its parent.
+
+### Requirement 21: Existing-scale names stay clean (live-run fix F)
+**User Story:** As the owner, I want the catalog to hold the published scale name only, so that no assessment text leaks into a catalog row.
+**Evidence:** Business run: `es1` was named "Work-Related Rumination Questionnaire (...); related but not specific to the weekend-to-workweek transition" and `es3` "Self-report instrument for work prospection (...), described in a doctoral thesis". Both strings reached the catalog through `upsert_external_scale`.
+#### Acceptance Criteria
+1. `existing_scales[].name` and the catalog row `name` SHALL hold only the published name of the instrument as the source gives it. `construct_measured` and the catalog `construct_name` SHALL describe the construct as the source names it.
+2. THE committee's assessment of a scale (an adjacent construct, a thesis only, no peer-reviewed validation) SHALL go in the new optional `note` field of the existing-scale entry, in the draft and in the Literature_Report, and never in a name field.
+3. IF the source names no instrument, THEN THE research prompt SHALL tell the model to create no existing-scale entry, so that no catalog row exists for it. Code cannot tell a scale name from commentary, so this rule is enforced by the prompt and the field split, not by a name filter.
+4. THE Catalog_Writer SHALL receive `name` and `constructName` from the entry fields only; `note` SHALL NOT enter the catalog.
+5. THE Scale_Match_Decision input MAY show the `note`; it SHALL NOT be written to the catalog.
+
+### Constraints of Requirements 17 to 21
+- `resolution.by` stays exactly `creator` or `committee`; the item-pool and report-and-review specs read it.
+- New report fields are optional only. The list is in design.md "Live-run fixes".
+- No value of `app-config/psychometric-procedure.yaml` changes and no new owner key is needed.
+- Tests use fakes only; property tests use fast-check with `numRuns >= 100` and a fixed `TEST ONLY` seed.
+
 ## Owner decisions
 
 ### Decided with the request (not reopened)
