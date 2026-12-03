@@ -119,6 +119,16 @@ function modelConfig(
       interviewer_nearby: "0.1.0",
       interviewer_brief: "0.1.0",
       literature: "0.1.0",
+      literature_tool_openalex_search: "0.1.0",
+      literature_tool_crossref_lookup: "0.1.0",
+      literature_tool_semantic_scholar_search: "0.1.0",
+      literature_tool_semantic_scholar_paper: "0.1.0",
+      literature_scale_match: "0.1.0",
+      literature_key_decision: "0.1.0",
+      literature_theory_question: "0.1.0",
+      literature_guidance_scientist: "0.1.0",
+      literature_guidance_business: "0.1.0",
+      literature_committee_decision: "0.1.0",
       item_writer: "0.1.0",
       language_reviewer: "0.1.0",
       content_panel_relevance: "0.1.0",
@@ -216,8 +226,7 @@ describe("agent-foundation model factory properties", () => {
     ] as const;
     const JUDGE_IDS = ["TEST ONLY judge 1", "TEST ONLY judge 2"] as const;
     type TargetChoice =
-      | (typeof STAGE_KEYS)[number]
-      | (typeof JUDGE_IDS)[number];
+      (typeof STAGE_KEYS)[number] | (typeof JUDGE_IDS)[number];
     const TARGETS: readonly TargetChoice[] = [...STAGE_KEYS, ...JUDGE_IDS];
 
     beforeAll(() => {

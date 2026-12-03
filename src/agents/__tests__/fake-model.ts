@@ -68,11 +68,7 @@ export interface HangStep {
 }
 
 export type FakeStep =
-  | ToolStep
-  | TextStep
-  | NoToolBlockStep
-  | ErrorStep
-  | HangStep;
+  ToolStep | TextStep | NoToolBlockStep | ErrorStep | HangStep;
 
 export interface FakeModelOptions {
   readonly modelId?: string;

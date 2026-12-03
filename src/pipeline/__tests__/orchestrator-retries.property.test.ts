@@ -60,9 +60,23 @@ beforeAll(() => {
         heartbeat_timeout_seconds: null,
         shutdown_grace_seconds: null,
       },
-      stages: { max_attempts: max, attempt_timeout_seconds: 60 },
-      runs: { max_active_per_creator: null, max_request_chars: null },
+      stages: {
+        max_attempts: max,
+        attempt_timeout_seconds: 60,
+        literature_attempt_timeout_seconds: null,
+      },
+      runs: {
+        max_active_per_creator: null,
+        max_request_chars: null,
+        max_answer_chars: null,
+      },
       ui: { poll_interval_seconds: null },
+      literature_tools: {
+        openalex: { timeout_seconds: null, min_interval_seconds: null },
+        crossref: { timeout_seconds: null, min_interval_seconds: null },
+        semantic_scholar: { timeout_seconds: null, min_interval_seconds: null },
+        max_results_per_search: null,
+      },
     });
     dirs.set(max, dir);
   }

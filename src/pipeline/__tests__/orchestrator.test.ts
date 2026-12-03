@@ -21,6 +21,7 @@ import {
 
 import {
   runClaimedRun,
+  timeoutKeyFor,
   type AppendConfigSnapshotParams,
   type ClaimedRun,
   type EndAttemptParams,
@@ -61,6 +62,7 @@ afterAll(() => {
 interface ConfigValues {
   maxAttempts?: number | null;
   timeoutSeconds?: number | null;
+  literatureTimeoutSeconds?: number | null;
   panel?: number | null;
   scientist?: number | null;
   business?: number | null;
@@ -88,6 +90,10 @@ function makeConfigDir(v: ConfigValues = {}): string {
   edit("runtime", [
     [["stages", "max_attempts"], pick(v.maxAttempts, 3)],
     [["stages", "attempt_timeout_seconds"], pick(v.timeoutSeconds, 60)],
+    [
+      ["stages", "literature_attempt_timeout_seconds"],
+      pick(v.literatureTimeoutSeconds, 60), // TEST ONLY
+    ],
   ]);
   return dir;
 }
@@ -373,25 +379,128 @@ describe("retries and timeout", () => {
 
   it("a stage over the timeout fails as retryable naming the stage and key", async () => {
     installFakes({
-      literature: () => new Promise<StageOutcome>(() => {}),
+      item_writer: () => new Promise<StageOutcome>(() => {}),
     });
     const rec = recorder();
     const run = makeRun(
       makeConfigDir({ maxAttempts: 1, timeoutSeconds: 0.01 }),
       {
-        resumeState: resumeAt("literature"),
+        resumeState: resumeAt("item_writer"),
       },
     );
     await go(run, rec);
 
     expect(rec.ends).toHaveLength(1);
     expect(rec.ends[0].status).toBe("failed");
-    expect(rec.ends[0].errorMessage).toContain("literature");
+    expect(rec.ends[0].errorMessage).toContain("item_writer");
     expect(rec.ends[0].errorMessage).toContain(
       "stages.attempt_timeout_seconds",
     );
     expect(rec.finishes[0].failureReason?.code).toBe("attempts_exhausted");
-    expect(rec.finishes[0].failureReason?.stage).toBe("literature");
+    expect(rec.finishes[0].failureReason?.stage).toBe("item_writer");
+  });
+});
+
+describe("per-stage timeout key", () => {
+  it("timeoutKeyFor chooses the literature key only for literature", () => {
+    expect(STAGE_ORDER).toHaveLength(8);
+    for (const stage of STAGE_ORDER) {
+      expect(timeoutKeyFor(stage)).toBe(
+        stage === "literature"
+          ? "stages.literature_attempt_timeout_seconds"
+          : "stages.attempt_timeout_seconds",
+      );
+    }
+  });
+
+  it("a literature attempt times out with its own key", async () => {
+    installFakes({ literature: () => new Promise<StageOutcome>(() => {}) });
+    const rec = recorder();
+    const run = makeRun(
+      makeConfigDir({
+        maxAttempts: 1,
+        timeoutSeconds: 60,
+        literatureTimeoutSeconds: 0.01,
+      }),
+      { resumeState: resumeAt("literature") },
+    );
+    await go(run, rec);
+
+    expect(rec.ends).toHaveLength(1);
+    expect(rec.ends[0].errorMessage).toContain(
+      "stages.literature_attempt_timeout_seconds",
+    );
+  });
+
+  it("another stage still uses stages.attempt_timeout_seconds", async () => {
+    installFakes({ item_writer: () => new Promise<StageOutcome>(() => {}) });
+    const rec = recorder();
+    const run = makeRun(
+      makeConfigDir({
+        maxAttempts: 1,
+        timeoutSeconds: 0.01,
+        literatureTimeoutSeconds: 60,
+      }),
+      { resumeState: resumeAt("item_writer") },
+    );
+    await go(run, rec);
+
+    expect(rec.ends).toHaveLength(1);
+    expect(rec.ends[0].errorMessage).toContain(
+      "stages.attempt_timeout_seconds",
+    );
+    expect(rec.ends[0].errorMessage).not.toContain("literature_attempt");
+  });
+
+  it("a null literature timeout starts no attempt and fails with config_error", async () => {
+    const calls = installFakes();
+    const rec = recorder();
+    const run = makeRun(makeConfigDir({ literatureTimeoutSeconds: null }), {
+      resumeState: resumeAt("literature"),
+    });
+    await go(run, rec);
+
+    expect(calls.literature).toBe(0);
+    expect(rec.starts).toHaveLength(0);
+    expect(rec.finishes).toHaveLength(1);
+    expect(rec.finishes[0].status).toBe("failed");
+    expect(rec.finishes[0].failureReason).toEqual({
+      code: "config_error",
+      copy_key: "pipeline_run.failed_config",
+      stage: "literature",
+      config_file: "pipeline-runtime.yaml",
+      config_key: "stages.literature_attempt_timeout_seconds",
+    });
+  });
+
+  it("literature_incomplete fails the run once, with no retry", async () => {
+    const calls = installFakes({
+      literature: async () => {
+        throw new NonRetryableStageFailure({
+          code: "literature_incomplete",
+          copyKey: "pipeline_run.failed_literature_incomplete",
+          details: { literature_bound_key: "literature.max_iterations" },
+          message: SECRET_MESSAGE,
+        });
+      },
+    });
+    const rec = recorder();
+    await go(
+      makeRun(makeConfigDir({ maxAttempts: 3 }), {
+        resumeState: resumeAt("literature"),
+      }),
+      rec,
+    );
+    expect(calls.literature).toBe(1);
+    expect(rec.ends).toHaveLength(0);
+    expect(rec.finishes[0].status).toBe("failed");
+    expect(rec.finishes[0].failureReason).toEqual({
+      code: "literature_incomplete",
+      copy_key: "pipeline_run.failed_literature_incomplete",
+      stage: "literature",
+      literature_bound_key: "literature.max_iterations",
+    });
+    expectNoLeak(rec.finishes[0].failureReason);
   });
 });
 
@@ -799,6 +908,12 @@ describe("config snapshot (rule CS-1)", () => {
           {
             at,
             key: "stages.attempt_timeout_seconds",
+            file: "pipeline-runtime.yaml",
+            value: 60,
+          },
+          {
+            at,
+            key: "stages.literature_attempt_timeout_seconds",
             file: "pipeline-runtime.yaml",
             value: 60,
           },

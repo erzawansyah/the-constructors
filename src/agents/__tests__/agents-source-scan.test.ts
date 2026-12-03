@@ -13,7 +13,7 @@
  *   `getByPath(`, `getJudges(` or `structured_output_attempts`;
  * - no `.kiro` or `notes` path and no `SUPABASE_SECRET_KEY`;
  * - only `models/factory.ts` imports `@strands-agents/sdk/models/`;
- * - only `structured/structured-call.ts` constructs `Agent` or passes
+ * - only `structured/structured-call.ts` and `structured/tool-loop-call.ts` construct `Agent` or pass
  *   `structuredOutputSchema` to `invoke(`.
  *
  * Patterns are assembled from parts so this file never contains a form that
@@ -30,6 +30,7 @@ const AGENTS_DIR = fileURLToPath(new URL("..", import.meta.url));
 const REPO_ROOT = path.resolve(AGENTS_DIR, "..", "..");
 const FACTORY = "models/factory.ts";
 const STRUCTURED_CALL = "structured/structured-call.ts";
+const TOOL_LOOP_CALL = "structured/tool-loop-call.ts";
 
 interface SourceFile {
   /** Path relative to `src/agents/`, with forward slashes. */
@@ -347,15 +348,15 @@ describe("src/agents source scan: real tree", () => {
     expect(importers).toEqual([FACTORY]);
   });
 
-  it("17.7: only structured/structured-call.ts constructs Agent or passes structuredOutputSchema to invoke(", () => {
+  it("17.7: only structured/structured-call.ts and structured/tool-loop-call.ts construct Agent or passes structuredOutputSchema to invoke(", () => {
     const constructors = files
       .filter((f) => AGENT_CONSTRUCTION.test(blankComments(f.text)))
       .map((f) => f.rel);
     const invokers = files
       .filter((f) => STRUCTURED_INVOKE.test(blankComments(f.text)))
       .map((f) => f.rel);
-    expect(constructors).toEqual([STRUCTURED_CALL]);
-    expect(invokers).toEqual([STRUCTURED_CALL]);
+    expect([...constructors].sort()).toEqual([STRUCTURED_CALL, TOOL_LOOP_CALL]);
+    expect([...invokers].sort()).toEqual([STRUCTURED_CALL, TOOL_LOOP_CALL]);
   });
 });
 
@@ -580,5 +581,309 @@ describe("src/agents source scan: mechanisms on injected samples", () => {
       true,
     );
     expect(FORBIDDEN_PATHS[1]?.pattern.test(`"notes/PRD.md"`)).toBe(true);
+  });
+});
+
+// ---- literature-agent Requirements 1.5, 2.16, 9.8, 15.7, 15.12 -------------
+
+const LITERATURE_DIR = "literature/";
+const LITERATURE_LIVE_MAIN = "src/agents/literature/live/main.ts";
+const LIMITER_RESET_NAME = "resetLimitersForTests";
+const CATALOG_RPC = "upsert_external_scale";
+const SELF_SCAN = "src/agents/__tests__/agents-source-scan.test.ts";
+
+/** DOI shape: `10.` + 4 to 9 digits + `/` + suffix. */
+const DOI_PATTERN = /\b10\.\d{4,9}\/[^\s"'`<>)]+/;
+/** Author-year citation shape: `Name et al. (2019)`, `Name and Name, 2019`, `Name (2019)`. */
+const AUTHOR_YEAR_PATTERN =
+  /\b[A-Z][a-z]+(?:\s+et\s+al\.?,?\s*\(?|\s+(?:and|&)\s+[A-Z][a-z]+,?\s*\(?|\s*\()(?:19|20)\d{2}\b/;
+const LITERATURE_FORBIDDEN_NAMES = ["validity_tier", "scale_id"] as const;
+/** The app-built `scales` table as a data target: `.from("scales")`, or a SQL write verb followed by it. */
+const SCALES_TABLE_TARGET =
+  /\.from\s*\(\s*["'`](?:public\.)?scales["'`]|\b(?:insert\s+into|update|delete\s+from|upsert\s+into)\s+(?:public\.)?scales\b/i;
+
+/** Lines that target the `scales` table (comments skipped). */
+export function findScalesTableTargets(text: string): string[] {
+  const hits: string[] = [];
+  blankComments(text)
+    .split(/\r?\n/)
+    .forEach((line, i) => {
+      if (SCALES_TABLE_TARGET.test(line))
+        hits.push(`line ${i + 1} ${line.trim()}`);
+    });
+  return hits;
+}
+
+function srcRel(full: string): string {
+  return path.relative(SRC_DIR, full).split(path.sep).join("/");
+}
+
+/** Non-test source files under `src/` (.ts, .tsx, .md) as `{ rel, text }`, `rel` relative to `src/`. */
+function loadSrcNonTest(): SourceFile[] {
+  return listAllFiles(SRC_DIR)
+    .map((full) => ({ rel: srcRel(full), full }))
+    .filter(({ rel }) => /\.(ts|tsx|md)$/.test(rel) && !isTestFile(rel))
+    .map(({ rel, full }) => ({ rel, text: fs.readFileSync(full, "utf8") }));
+}
+
+/** Lines with a DOI or an author-year citation; `.ts` comments are blanked first (code and prompts are checked). */
+export function findCitationPatterns(text: string, isCode: boolean): string[] {
+  const hits: string[] = [];
+  (isCode ? blankComments(text) : text).split(/\r?\n/).forEach((line, i) => {
+    if (DOI_PATTERN.test(line) || AUTHOR_YEAR_PATTERN.test(line))
+      hits.push(`line ${i + 1} ${line.trim()}`);
+  });
+  return hits;
+}
+
+/** Lines that call `<name>(`; a `function <name>(` declaration is not a call. */
+export function findNamedCalls(text: string, name: string): string[] {
+  const re = new RegExp(`(?<!function\\s)(?<![\\w.])${name}\\s*\\(`);
+  const hits: string[] = [];
+  blankComments(text)
+    .split(/\r?\n/)
+    .forEach((line, i) => {
+      if (re.test(line)) hits.push(`line ${i + 1} ${line.trim()}`);
+    });
+  return hits;
+}
+
+/** Lines naming one of `names` as a whole word (comments skipped). */
+export function findWholeWordLines(
+  text: string,
+  names: readonly string[],
+): string[] {
+  const re = new RegExp(`(?<![\\w-])(?:${names.join("|")})(?![\\w-])`);
+  const hits: string[] = [];
+  blankComments(text)
+    .split(/\r?\n/)
+    .forEach((line, i) => {
+      if (re.test(line)) hits.push(`line ${i + 1} ${line.trim()}`);
+    });
+  return hits;
+}
+
+/** Lines that import from `src/pipeline/` (relative or alias specifier). */
+export function findPipelineImports(text: string): string[] {
+  const re =
+    /(?:from\s+|import\s*\(\s*|import\s+|require\s*\(\s*)["'](?:@\/pipeline\/|(?:\.\.?\/)+pipeline\/|src\/pipeline\/)/;
+  const hits: string[] = [];
+  blankComments(text)
+    .split(/\r?\n/)
+    .forEach((line, i) => {
+      if (re.test(line)) hits.push(`line ${i + 1} ${line.trim()}`);
+    });
+  return hits;
+}
+
+/** Lines that build a URL by concatenation or a template with interpolation, or hold a literal `http(s)://` URL. */
+export function findUrlConcatenation(text: string): string[] {
+  const hits: string[] = [];
+  blankComments(text)
+    .split(/\r?\n/)
+    .forEach((line, i) => {
+      const urlish = /url|href|endpoint|baseurl|https?:\/\//i.test(line);
+      const concat = /["'`]\s*\+|\+\s*["'`]/.test(line);
+      // A template that joins an interpolation and a path segment builds a URL.
+      const pathTemplate = /`[^`]*(?:\/\$\{|\$\{[^}]*\}\/)[^`]*`/.test(line);
+      if (/https?:\/\/[\w.-]+/.test(line) || pathTemplate || (urlish && concat))
+        hits.push(`line ${i + 1} ${line.trim()}`);
+    });
+  return hits;
+}
+
+describe("src/agents/literature source scan", () => {
+  const files = loadFiles().filter((f) => f.rel.startsWith(LITERATURE_DIR));
+  const literature = files.filter((f) => f.rel.endsWith(".ts"));
+
+  it("scans the literature files", () => {
+    expect(literature.length).toBeGreaterThan(10);
+    expect(files.some((f) => f.rel === "literature/tools/http-client.ts")).toBe(
+      true,
+    );
+    expect(files.some((f) => f.rel === "literature/catalog-writer.ts")).toBe(
+      true,
+    );
+  });
+
+  it("1.5: no DOI and no author-year citation in src/, src/agents/prompts/ or supabase/migrations/ outside test fixtures", () => {
+    const violations = loadSrcNonTest().flatMap((f) =>
+      findCitationPatterns(f.text, f.rel.endsWith(".ts")).map(
+        (h) => `src/${f.rel}: ${h}`,
+      ),
+    );
+    const migrations = path.join(REPO_ROOT, "supabase", "migrations");
+    const sql = fs.existsSync(migrations)
+      ? fs
+          .readdirSync(migrations)
+          .filter((n) => n.endsWith(".sql"))
+          .flatMap((n) =>
+            findCitationPatterns(
+              fs.readFileSync(path.join(migrations, n), "utf8"),
+              false,
+            ).map((h) => `supabase/migrations/${n}: ${h}`),
+          )
+      : [];
+    expect([...violations, ...sql]).toEqual([]);
+  });
+
+  it("2.16: no vendor key or model-config name outside models/factory.ts in any non-test file under src/", () => {
+    const factoryText = (
+      loadFiles().find((f) => f.rel === FACTORY) as SourceFile
+    ).text;
+    const keys = vendorKeysFromFactory(factoryText);
+    const yamlText = fs.readFileSync(
+      path.join(REPO_ROOT, "app-config", "model-config.yaml"),
+      "utf8",
+    );
+    const names = [...keys, ...collectNameValues(parse(yamlText))];
+    const violations = loadSrcNonTest()
+      .filter((f) => f.rel !== `agents/${FACTORY}`)
+      .flatMap((f) =>
+        // Module specifiers are fixed by their packages (for example a font subpath).
+        findWholeWords(
+          f.text.replace(/from\s+["'][^"']*["']/g, (m) =>
+            m.replace(/[^\n]/g, " "),
+          ),
+          names,
+        ).map((h) => `src/${f.rel}: ${h}`),
+      );
+    expect(violations).toEqual([]);
+  });
+
+  it("9.8: resetLimitersForTests is called only from test files", () => {
+    const violations = listAllFiles(SRC_DIR)
+      .filter((full) => /\.tsx?$/.test(full))
+      .map((full) => ({
+        rel: srcRel(full),
+        text: fs.readFileSync(full, "utf8"),
+      }))
+      .filter((f) => !isTestFile(f.rel))
+      .flatMap((f) =>
+        findNamedCalls(f.text, LIMITER_RESET_NAME).map(
+          (h) => `src/${f.rel}: ${h}`,
+        ),
+      );
+    expect(violations).toEqual([]);
+  });
+
+  it("15.7: no literature file names validity_tier or scale_id, or targets the scales table", () => {
+    const violations = literature.flatMap((f) =>
+      [
+        ...findWholeWordLines(f.text, LITERATURE_FORBIDDEN_NAMES),
+        ...findScalesTableTargets(f.text),
+      ].map((h) => `${f.rel}: ${h}`),
+    );
+    expect(violations).toEqual([]);
+  });
+
+  it("15.7: only catalog-writer.ts names upsert_external_scale", () => {
+    const namers = literature
+      .filter((f) => blankComments(f.text).includes(CATALOG_RPC))
+      .map((f) => f.rel);
+    expect(namers).toEqual(["literature/catalog-writer.ts"]);
+  });
+
+  it("15.12: no fetch( outside tools/http-client.ts and real-deps.ts", () => {
+    const allowed = new Set([
+      "literature/tools/http-client.ts",
+      "literature/real-deps.ts",
+    ]);
+    const violations = literature
+      .filter((f) => !allowed.has(f.rel))
+      .flatMap((f) =>
+        findNamedCalls(f.text, "fetch").map((h) => `${f.rel}: ${h}`),
+      );
+    expect(violations).toEqual([]);
+  });
+
+  it("15.12: no string concatenation into a URL and no literal URL in tools/", () => {
+    // http-client.ts is the one module that builds URLs (new URL + searchParams).
+    const tools = literature.filter(
+      (f) =>
+        f.rel.startsWith("literature/tools/") &&
+        f.rel !== "literature/tools/http-client.ts",
+    );
+    expect(tools.length).toBeGreaterThan(3);
+    const violations = tools.flatMap((f) =>
+      findUrlConcatenation(f.text).map((h) => `${f.rel}: ${h}`),
+    );
+    expect(violations).toEqual([]);
+  });
+
+  it("15.12: src/agents/literature/ imports nothing from src/pipeline/", () => {
+    const violations = literature.flatMap((f) =>
+      findPipelineImports(f.text).map((h) => `${f.rel}: ${h}`),
+    );
+    expect(violations).toEqual([]);
+  });
+
+  it("15.12: no test or hook file references src/agents/literature/live/main.ts", () => {
+    const hooksDir = path.join(REPO_ROOT, ".kiro", "hooks");
+    const candidates = [
+      ...listAllFiles(SRC_DIR).map((full) => path.relative(REPO_ROOT, full)),
+      ...(fs.existsSync(hooksDir)
+        ? listAllFiles(hooksDir).map((full) => path.relative(REPO_ROOT, full))
+        : []),
+    ]
+      .map((rel) => rel.split(path.sep).join("/"))
+      .filter((rel) => rel.startsWith(".kiro/hooks/") || isTestFile(rel))
+      .filter((rel) => rel !== SELF_SCAN);
+    const violations = candidates.filter((rel) =>
+      fs
+        .readFileSync(path.join(REPO_ROOT, rel), "utf8")
+        .includes(LITERATURE_LIVE_MAIN),
+    );
+    expect(violations).toEqual([]);
+  });
+
+  it("mechanisms: the literature scans flag samples and skip lookalikes", () => {
+    const doi = ["10", ".1234/zz.5"].join("");
+    expect(findCitationPatterns(`const d = "${doi}";`, true)).toHaveLength(1);
+    expect(
+      findCitationPatterns("Zzname et al. (2019) said", false),
+    ).toHaveLength(1);
+    expect(findCitationPatterns("// Zzname et al. (2019)", true)).toEqual([]);
+    expect(findCitationPatterns("version 10.5 and 2019", true)).toEqual([]);
+    expect(
+      findNamedCalls(`${LIMITER_RESET_NAME}();`, LIMITER_RESET_NAME),
+    ).toHaveLength(1);
+    expect(
+      findNamedCalls(
+        `export function ${LIMITER_RESET_NAME}() {}`,
+        LIMITER_RESET_NAME,
+      ),
+    ).toEqual([]);
+    expect(findNamedCalls("await fetch(u)", "fetch")).toHaveLength(1);
+    expect(findNamedCalls("this.fetchFn(u)", "fetch")).toEqual([]);
+    expect(findNamedCalls("x.fetch(u)", "fetch")).toEqual([]);
+    expect(
+      findWholeWordLines("const scale_id = 1;", LITERATURE_FORBIDDEN_NAMES),
+    ).toHaveLength(1);
+    expect(findScalesTableTargets(`client.from("scales")`)).toHaveLength(1);
+    expect(
+      findScalesTableTargets("insert into public.scales (a)"),
+    ).toHaveLength(1);
+    expect(findScalesTableTargets(`const T = "public.scales";`)).toEqual([]);
+    expect(
+      findWholeWordLines(
+        "const external_scales = 1;",
+        LITERATURE_FORBIDDEN_NAMES,
+      ),
+    ).toEqual([]);
+    expect(
+      findPipelineImports(`import { a } from "../../pipeline/x";`),
+    ).toHaveLength(1);
+    expect(
+      findPipelineImports(`import { a } from "@/pipeline/x";`),
+    ).toHaveLength(1);
+    expect(findPipelineImports(`import { a } from "../decision/x";`)).toEqual(
+      [],
+    );
+    expect(findUrlConcatenation(`const url = base + "/works";`)).toHaveLength(
+      1,
+    );
+    expect(findUrlConcatenation("const u = `${base}/works`;")).toHaveLength(1);
+    expect(findUrlConcatenation("const x = new URL(path, base);")).toEqual([]);
   });
 });

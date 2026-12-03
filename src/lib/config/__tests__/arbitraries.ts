@@ -216,6 +216,9 @@ const PROCEDURE_LEAVES = table([
   ["interview.completeness_criteria.context_of_use", "openText"],
   ["literature.max_iterations", "positiveInt"],
   ["literature.min_citations_per_decision", "positiveInt"],
+  ["literature.max_theory_questions", "positiveInt"],
+  ["literature.criteria.measures_construct", "openText"],
+  ["literature.criteria.business_key_decision", "openText"],
 ]);
 
 const MODEL_LEAVES = table([
@@ -398,6 +401,7 @@ const COPY_LEAVES = table([
   ["pipeline_run.failed_generic", "text"],
   ["pipeline_run.failed_stale", "text"],
   ["pipeline_run.failed_interview_incomplete", "openText"],
+  ["pipeline_run.failed_literature_incomplete", "openText"],
   [
     "pipeline_run.failed_attempts",
     { category: "template", requiredPlaceholders: ["{stage}"] },
@@ -418,6 +422,29 @@ const COPY_LEAVES = table([
   ["pipeline_run.partial_stub_notice", "openText"],
   ["pipeline_run.early_end_existing_scale", "openText"],
   ["interview.revise_request_question", "openText"],
+  [
+    "literature.existing_scale_question",
+    { category: "openTemplate", requiredPlaceholders: ["{scale_list}"] },
+  ],
+  ["literature.license_status.unknown", "openText"],
+  ["literature.doi_unverified_label", "openText"],
+  ["literature.option_use_existing_scale", "openText"],
+  ["literature.option_build_new_scale", "openText"],
+  ["literature.doi_verified_label", "openText"],
+  ["literature.doi_missing_label", "openText"],
+  [
+    "literature.scale_list_item_template",
+    {
+      category: "openTemplate",
+      requiredPlaceholders: [
+        "{scale_name}",
+        "{citation}",
+        "{doi}",
+        "{doi_status}",
+        "{license_status}",
+      ],
+    },
+  ],
   ["run_page.heading", "text"],
   ["run_page.stages_heading", "text"],
   ["run_page.current_step_label", "text"],
@@ -485,10 +512,18 @@ const RUNTIME_LEAVES = table([
   ["worker.shutdown_grace_seconds", "positiveNumber"],
   ["stages.max_attempts", "positiveInt"],
   ["stages.attempt_timeout_seconds", "positiveNumber"],
+  ["stages.literature_attempt_timeout_seconds", "positiveNumber"],
   ["runs.max_active_per_creator", "positiveInt"],
   ["runs.max_request_chars", "positiveInt"],
   ["runs.max_answer_chars", "positiveInt"],
   ["ui.poll_interval_seconds", "positiveNumber"],
+  ["literature_tools.openalex.timeout_seconds", "positiveNumber"],
+  ["literature_tools.openalex.min_interval_seconds", "positiveNumber"],
+  ["literature_tools.crossref.timeout_seconds", "positiveNumber"],
+  ["literature_tools.crossref.min_interval_seconds", "positiveNumber"],
+  ["literature_tools.semantic_scholar.timeout_seconds", "positiveNumber"],
+  ["literature_tools.semantic_scholar.min_interval_seconds", "positiveNumber"],
+  ["literature_tools.max_results_per_search", "positiveInt"],
 ]);
 
 /** Leaf table per config file, in schema shape order. */

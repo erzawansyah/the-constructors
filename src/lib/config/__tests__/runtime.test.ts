@@ -7,6 +7,7 @@
  */
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import YAML from "yaml";
 import { ConfigError } from "../errors";
 import { CONFIG_FILES } from "../files";
 import { get } from "../get";
@@ -31,14 +32,17 @@ const ALL_KEYS = [
   "worker.shutdown_grace_seconds",
   "stages.max_attempts",
   "stages.attempt_timeout_seconds",
+  "stages.literature_attempt_timeout_seconds",
   "runs.max_active_per_creator",
   "runs.max_request_chars",
   "runs.max_answer_chars",
   "ui.poll_interval_seconds",
 ] as const;
 
-/** Keys the owner has not decided yet: `null` in the committed file. None at present. */
-const COMMITTED_NULL_KEYS: ReadonlySet<string> = new Set<string>();
+/** Keys the owner has not decided yet: `null` in the committed file. */
+const COMMITTED_NULL_KEYS: ReadonlySet<string> = new Set<string>([
+  "stages.literature_attempt_timeout_seconds",
+]);
 
 const INTEGER_KEYS: ReadonlySet<string> = new Set([
   "stages.max_attempts",
@@ -76,12 +80,24 @@ function doc(overrides: Record<string, string> = {}): string {
     "stages:",
     `  max_attempts: ${values["stages.max_attempts"]}`,
     `  attempt_timeout_seconds: ${values["stages.attempt_timeout_seconds"]}`,
+    `  literature_attempt_timeout_seconds: ${values["stages.literature_attempt_timeout_seconds"]}`,
     "runs:",
     `  max_active_per_creator: ${values["runs.max_active_per_creator"]}`,
     `  max_request_chars: ${values["runs.max_request_chars"]}`,
     `  max_answer_chars: ${values["runs.max_answer_chars"]}`,
     "ui:",
     `  poll_interval_seconds: ${values["ui.poll_interval_seconds"]}`,
+    "literature_tools:",
+    "  openalex:",
+    "    timeout_seconds: null",
+    "    min_interval_seconds: null",
+    "  crossref:",
+    "    timeout_seconds: null",
+    "    min_interval_seconds: null",
+    "  semantic_scholar:",
+    "    timeout_seconds: null",
+    "    min_interval_seconds: null",
+    "  max_results_per_search: null",
     "",
   ].join("\n");
 }
@@ -202,6 +218,114 @@ describe("runs.max_answer_chars (interviewer-agent Requirements 8.1, 8.7)", () =
         `max_answer_chars ${bad}`,
       ).toBe("invalid_value");
     }
+  });
+});
+
+const LITERATURE_TOOL_KEYS = [
+  "literature_tools.openalex.timeout_seconds",
+  "literature_tools.openalex.min_interval_seconds",
+  "literature_tools.crossref.timeout_seconds",
+  "literature_tools.crossref.min_interval_seconds",
+  "literature_tools.semantic_scholar.timeout_seconds",
+  "literature_tools.semantic_scholar.min_interval_seconds",
+  "literature_tools.max_results_per_search",
+] as const;
+
+const NEW_LITERATURE_KEYS = [
+  "stages.literature_attempt_timeout_seconds",
+  ...LITERATURE_TOOL_KEYS,
+] as const;
+
+/** Sets one dotted key in the all-null document (TEST ONLY value) and returns YAML text. */
+function litDoc(key: string, value: unknown): string {
+  const root = YAML.parse(doc()) as Record<string, unknown>;
+  const segments = key.split(".");
+  let node = root;
+  for (const segment of segments.slice(0, -1)) {
+    node = node[segment] as Record<string, unknown>;
+  }
+  node[segments[segments.length - 1] as string] = value;
+  return YAML.stringify(root);
+}
+
+describe("literature runtime keys (literature-agent Requirements 14.1, 14.2, 14.3)", () => {
+  const temp = useTempDirs();
+
+  it("the committed file parses with every new key null", () => {
+    const parsed = parse(readCommittedConfigText("runtime")) as {
+      stages: Record<string, unknown>;
+      literature_tools: {
+        openalex: Record<string, unknown>;
+        crossref: Record<string, unknown>;
+        semantic_scholar: Record<string, unknown>;
+        max_results_per_search: unknown;
+      };
+    };
+    expect(parsed.stages.literature_attempt_timeout_seconds ?? null).toBeNull();
+    const tools = parsed.literature_tools;
+    for (const name of ["openalex", "crossref", "semantic_scholar"] as const) {
+      expect(tools[name].timeout_seconds ?? null, name).toBeNull();
+      expect(tools[name].min_interval_seconds ?? null, name).toBeNull();
+    }
+    expect(tools.max_results_per_search ?? null).toBeNull();
+  });
+
+  it.each(NEW_LITERATURE_KEYS)(
+    "get throws unset naming %s and the file",
+    (key) => {
+      const dir = temp.makeTempDir();
+      writeConfigText(dir, "runtime", doc()); // TEST ONLY all-null runtime file
+      const error = catchError(() => get("runtime", key, { configDir: dir }));
+      expect(error.reason).toBe("unset");
+      expect(error.key).toBe(key);
+      expect(error.message).toContain(key);
+      expect(error.message).toContain("pipeline-runtime.yaml");
+    },
+  );
+
+  it.each(NEW_LITERATURE_KEYS)(
+    "accepts a TEST ONLY positive value for %s",
+    (key) => {
+      const dir = temp.makeTempDir();
+      writeConfigText(dir, "runtime", litDoc(key, 4)); // TEST ONLY
+      expect(get("runtime", key, { configDir: dir })).toBe(4);
+    },
+  );
+
+  it.each(NEW_LITERATURE_KEYS)(
+    "rejects zero and a negative value for %s (TEST ONLY)",
+    (key) => {
+      for (const bad of [0, -2]) {
+        expect(
+          catchError(() => parse(litDoc(key, bad))).reason,
+          `${key} ${bad}`,
+        ).toBe("invalid_value");
+      }
+    },
+  );
+
+  it("accepts a fractional TEST ONLY value where a number is allowed", () => {
+    expect(() =>
+      parse(litDoc("literature_tools.crossref.timeout_seconds", 0.5)),
+    ).not.toThrow();
+  });
+
+  it("rejects a non-integer literature_tools.max_results_per_search (TEST ONLY)", () => {
+    expect(
+      catchError(() =>
+        parse(litDoc("literature_tools.max_results_per_search", 2.5)),
+      ).reason,
+    ).toBe("invalid_value");
+  });
+
+  it("rejects an unknown key in literature_tools and in a tool section", () => {
+    expect(
+      catchError(() => parse(litDoc("literature_tools.extra", 1))).reason,
+    ).toBe("unknown_key");
+    expect(
+      catchError(() => parse(litDoc("literature_tools.openalex.extra", 1)))
+        .reason,
+    ).toBe("unknown_key");
   });
 });
 

@@ -33,7 +33,9 @@ import {
 export type StructuredCallKind =
   | "interview_question"
   | "nearby_construct"
-  | "interview_brief";
+  | "interview_brief"
+  | "theory_question"
+  | "committee_decision";
 
 const systemClock: Clock = {
   now: () => performance.now(),

@@ -261,6 +261,135 @@ describe("committed model-config.yaml structure", () => {
   });
 });
 
+/** Value of a dotted key path in a raw document, or `undefined`. */
+function valueAt(doc: Mapping, keyPath: string): unknown {
+  let node: unknown = doc;
+  for (const segment of keyPath.split(".")) {
+    if (!isMapping(node)) return undefined;
+    node = node[segment];
+  }
+  return node;
+}
+
+/** Inline comment text of the line that holds `leaf:` at the given YAML indent, within `text`. */
+function inlineComment(text: string, leaf: string, indent: number): string {
+  const prefix = `${" ".repeat(indent)}${leaf}:`;
+  const line = text.split("\n").find((l) => l.startsWith(prefix));
+  if (line === undefined) throw new Error(`no line starts with '${prefix}'`);
+  const hash = line.indexOf(" #");
+  return hash === -1 ? "" : line.slice(hash + 2);
+}
+
+// literature-agent Requirements 14.1-14.6, 14.9.
+const NEW_RUNTIME_KEYS: readonly {
+  path: string;
+  leaf: string;
+  indent: number;
+}[] = [
+  {
+    path: "stages.literature_attempt_timeout_seconds",
+    leaf: "literature_attempt_timeout_seconds",
+    indent: 2,
+  },
+  {
+    path: "literature_tools.openalex.timeout_seconds",
+    leaf: "timeout_seconds",
+    indent: 4,
+  },
+  {
+    path: "literature_tools.openalex.min_interval_seconds",
+    leaf: "min_interval_seconds",
+    indent: 4,
+  },
+  {
+    path: "literature_tools.crossref.timeout_seconds",
+    leaf: "timeout_seconds",
+    indent: 4,
+  },
+  {
+    path: "literature_tools.crossref.min_interval_seconds",
+    leaf: "min_interval_seconds",
+    indent: 4,
+  },
+  {
+    path: "literature_tools.semantic_scholar.timeout_seconds",
+    leaf: "timeout_seconds",
+    indent: 4,
+  },
+  {
+    path: "literature_tools.semantic_scholar.min_interval_seconds",
+    leaf: "min_interval_seconds",
+    indent: 4,
+  },
+  {
+    path: "literature_tools.max_results_per_search",
+    leaf: "max_results_per_search",
+    indent: 2,
+  },
+];
+
+const NEW_COPY_OWNER_KEYS: readonly {
+  path: string;
+  leaf: string;
+  indent: number;
+}[] = [
+  {
+    path: "literature.existing_scale_question",
+    leaf: "existing_scale_question",
+    indent: 2,
+  },
+  { path: "literature.license_status.unknown", leaf: "unknown", indent: 4 },
+  {
+    path: "literature.doi_unverified_label",
+    leaf: "doi_unverified_label",
+    indent: 2,
+  },
+  {
+    path: "pipeline_run.failed_literature_incomplete",
+    leaf: "failed_literature_incomplete",
+    indent: 2,
+  },
+];
+
+// Design "Approved Drafted_Chrome_Key texts" (OD-L14, OD-L15), typed from the design.
+const APPROVED_DRAFTED_CHROME_TEXTS: Readonly<Record<string, string>> = {
+  "literature.option_use_existing_scale": "Use an existing scale",
+  "literature.option_build_new_scale": "Build a new scale",
+  "literature.doi_verified_label": "DOI found in Crossref",
+  "literature.doi_missing_label": "no DOI",
+  "literature.scale_list_item_template":
+    "{scale_name}: {citation}. DOI: {doi} ({doi_status}). License: {license_status}",
+};
+
+describe("committed literature-agent keys (14.1-14.6, 14.9)", () => {
+  it.each(NEW_RUNTIME_KEYS)(
+    "runtime key $path is null with no number in its comment",
+    ({ path: keyPath, leaf, indent }) => {
+      expect(valueAt(readRaw("runtime"), keyPath) ?? null).toBeNull();
+      expect(
+        inlineComment(readCommittedConfigText("runtime"), leaf, indent),
+      ).not.toMatch(/\d/);
+    },
+  );
+
+  it.each(NEW_COPY_OWNER_KEYS)(
+    "Owner_Wording_Key $path is null with no number in its comment",
+    ({ path: keyPath, leaf, indent }) => {
+      expect(valueAt(readRaw("copy"), keyPath) ?? null).toBeNull();
+      expect(
+        inlineComment(readCommittedConfigText("copy"), leaf, indent),
+      ).not.toMatch(/\d/);
+    },
+  );
+
+  it.each(Object.entries(APPROVED_DRAFTED_CHROME_TEXTS))(
+    "Drafted_Chrome_Key %s equals its approved text",
+    (keyPath, expected) => {
+      expect(valueAt(readRaw("copy"), keyPath)).toBe(expected);
+    },
+  );
+});
+
 describe("committed copy-text.yaml structure", () => {
   it("has the consent and clinical warning body keys (7.1)", () => {
     expect(missingKeys(readRaw("copy"), COPY_REQUIRED_KEYS)).toEqual([]);

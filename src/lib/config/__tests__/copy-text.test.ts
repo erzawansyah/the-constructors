@@ -16,6 +16,7 @@
  */
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { ConfigError } from "../errors";
 import { parseConfigText } from "../parse";
 import { readCommittedConfigText } from "./fixtures";
 
@@ -237,4 +238,99 @@ describe("copy-text.yaml forbidden and diagnostic language (7.9, 7.10, 14.11)", 
       { key: "b.1.c", value: "y" },
     ]);
   });
+});
+
+describe("literature copy keys (literature-agent Requirements 14.4, 14.5, 14.9)", () => {
+  type LiteratureCopy = {
+    literature: {
+      existing_scale_question: unknown;
+      license_status: { unknown: unknown };
+      doi_unverified_label: unknown;
+    };
+    pipeline_run: { failed_literature_incomplete: unknown };
+  };
+
+  function parseText(text: string): LiteratureCopy {
+    return parseConfigText("copy", text, COPY_PATH) as LiteratureCopy;
+  }
+
+  function catchError(fn: () => unknown): ConfigError {
+    try {
+      fn();
+    } catch (error) {
+      expect(error).toBeInstanceOf(ConfigError);
+      return error as ConfigError;
+    }
+    throw new Error("expected a ConfigError");
+  }
+
+  /** Replaces the whole line that starts with `linePrefix` (TEST ONLY wording). */
+  function replaceLine(linePrefix: string, newLine: string): string {
+    const lines = readCommittedConfigText("copy").split("\n");
+    const index = lines.findIndex((line) => line.startsWith(linePrefix));
+    expect(index, linePrefix).toBeGreaterThanOrEqual(0);
+    lines[index] = newLine;
+    return lines.join("\n");
+  }
+
+  it("the four Owner_Wording_Keys are null in the committed file", () => {
+    const doc = parseText(readCommittedConfigText("copy"));
+    expect(doc.literature.existing_scale_question ?? null).toBeNull();
+    expect(doc.literature.license_status.unknown ?? null).toBeNull();
+    expect(doc.literature.doi_unverified_label ?? null).toBeNull();
+    expect(doc.pipeline_run.failed_literature_incomplete ?? null).toBeNull();
+  });
+
+  it("rejects existing_scale_question without {scale_list}, naming the key (TEST ONLY wording)", () => {
+    const error = catchError(() =>
+      parseText(
+        replaceLine(
+          "  existing_scale_question:",
+          '  existing_scale_question: "TEST ONLY wording without the placeholder"',
+        ),
+      ),
+    );
+    expect(error.message).toContain("literature.existing_scale_question");
+  });
+
+  it("accepts existing_scale_question with {scale_list} (TEST ONLY wording)", () => {
+    const doc = parseText(
+      replaceLine(
+        "  existing_scale_question:",
+        '  existing_scale_question: "TEST ONLY {scale_list}"',
+      ),
+    );
+    expect(doc.literature.existing_scale_question).toBe(
+      "TEST ONLY {scale_list}",
+    );
+  });
+
+  it.each([
+    "{scale_name}",
+    "{citation}",
+    "{doi}",
+    "{doi_status}",
+    "{license_status}",
+  ])(
+    "rejects scale_list_item_template without %s, naming the key (TEST ONLY wording)",
+    (missing) => {
+      const all = [
+        "{scale_name}",
+        "{citation}",
+        "{doi}",
+        "{doi_status}",
+        "{license_status}",
+      ];
+      const wording = all.filter((p) => p !== missing).join(" ");
+      const error = catchError(() =>
+        parseText(
+          replaceLine(
+            "  scale_list_item_template:",
+            `  scale_list_item_template: "TEST ONLY ${wording}"`,
+          ),
+        ),
+      );
+      expect(error.message).toContain("literature.scale_list_item_template");
+    },
+  );
 });

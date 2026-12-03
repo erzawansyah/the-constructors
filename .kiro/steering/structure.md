@@ -15,7 +15,7 @@ inclusion: always
 | `supabase/`           | `migrations/`, `seed.sql`, `tests/database/` (pgTAP), `README.md`                               | `supabase-schema`                             | planned                                           |
 | `src/lib/supabase/`   | Supabase client factories (browser and service role)                                            | `supabase-schema`                             | planned                                           |
 | `src/lib/r-service/`  | Typed client for the R service                                                                  | structural screening / simulation specs       | planned                                           |
-| `src/agents/`         | One folder per agent stage (`src/agents/interviewer/` is the first)                             | agent specs                                   | planned                                           |
+| `src/agents/`         | One folder per agent stage (`src/agents/interviewer/`, `src/agents/literature/`)                | agent specs                                   | planned                                           |
 | `src/agents/prompts/` | Runtime prompt templates, versioned                                                             | agent specs                                   | planned                                           |
 | `src/pipeline/`       | Background worker, orchestrator, stage registry and stub stages                                 | `pipeline-skeleton`                           | built                                             |
 | `.kiro/`              | Steering, specs, hooks, MCP settings                                                            | —                                             | committed                                         |
@@ -36,7 +36,7 @@ Check the table against the file tree before relying on a planned path; the owni
 
 ## Specs
 
-- Active spec folders: `.kiro/specs/r-statistics-spike/`, `.kiro/specs/config-structure/`, `.kiro/specs/supabase-schema/`, `.kiro/specs/pipeline-skeleton/`, `.kiro/specs/interviewer-agent/`. New specs use a kebab-case folder named after the feature.
+- Active spec folders: `.kiro/specs/r-statistics-spike/`, `.kiro/specs/config-structure/`, `.kiro/specs/supabase-schema/`, `.kiro/specs/pipeline-skeleton/`, `.kiro/specs/interviewer-agent/`, `.kiro/specs/literature-agent/`. New specs use a kebab-case folder named after the feature.
 - The flat files `.kiro/specs/01-…md` to `04-…md` are early drafts kept for history. Do not implement from them.
 
 ## Steering

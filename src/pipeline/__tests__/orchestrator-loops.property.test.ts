@@ -92,6 +92,7 @@ function makeConfigDir(bounds: {
   edit("runtime", [
     [["stages", "max_attempts"], 3], // TEST ONLY
     [["stages", "attempt_timeout_seconds"], 60], // TEST ONLY
+    [["stages", "literature_attempt_timeout_seconds"], 60], // TEST ONLY
   ]);
   return dir;
 }

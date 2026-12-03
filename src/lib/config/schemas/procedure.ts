@@ -137,9 +137,20 @@ const interviewSchema = z.strictObject({
   completeness_criteria: completenessCriteriaSchema.optional(),
 });
 
+/**
+ * Closed-question criteria of the literature stage (literature-agent). The
+ * whole section is optional: an absent section or key reads as `unset`.
+ */
+const literatureCriteriaSchema = z.strictObject({
+  measures_construct: ownerText(),
+  business_key_decision: ownerText(),
+});
+
 const literatureSchema = z.strictObject({
   max_iterations: positiveInt(),
   min_citations_per_decision: positiveInt(),
+  max_theory_questions: positiveInt(),
+  criteria: literatureCriteriaSchema.optional(),
 });
 
 export const procedureSchema = z.strictObject({

@@ -147,9 +147,10 @@ describe("runStructuredCall: toolUse stop without a tool block", () => {
   });
 
   it("does not retry any other error", async () => {
-    const fake = new FakeModel(
-      [step.error(new Error("test-only failure")), step.tool(VALID_ANSWER)],
-    );
+    const fake = new FakeModel([
+      step.error(new Error("test-only failure")),
+      step.tool(VALID_ANSWER),
+    ]);
     const error = await rejection(call(fake, 3));
     expect(error).toBeInstanceOf(StructuredCallError);
     expect((error as StructuredCallError).retryNotes).toEqual([]);
@@ -157,9 +158,10 @@ describe("runStructuredCall: toolUse stop without a tool block", () => {
   });
 
   it("does not retry a ModelError", async () => {
-    const fake = new FakeModel(
-      [step.error(new ModelError("test-only model error")), step.tool(VALID_ANSWER)],
-    );
+    const fake = new FakeModel([
+      step.error(new ModelError("test-only model error")),
+      step.tool(VALID_ANSWER),
+    ]);
     await rejection(call(fake, 3));
     expect(fake.streamCount).toBe(1);
   });
@@ -228,10 +230,7 @@ describe("traced call and decide() record the retries", () => {
 
   it("decide() fallback retries and notes the retries in its single record", async () => {
     const built = builtFor(
-      new FakeModel([
-        step.noToolBlock(),
-        step.tool({ answer: "alpha" }),
-      ]),
+      new FakeModel([step.noToolBlock(), step.tool({ answer: "alpha" })]),
     );
     rememberRejectedPair(built.vendor, built.modelId);
     const sink = new MemorySink();

@@ -55,6 +55,8 @@ const OWNER_WORDING_KEYS = [
   // interviewer-agent Owner_Wording keys, written by the owner
   "answer_refused_too_long",
   "failed_interview_incomplete",
+  // literature-agent Owner_Wording key, null until the owner writes it
+  "failed_literature_incomplete",
 ] as const;
 
 const DRAFTED_STAGE_NAMES: Readonly<Record<string, string>> = {
@@ -160,7 +162,11 @@ describe("pipeline_run copy keys", () => {
     );
   });
 
-  it("holds exactly the drafted keys and the two Owner_Wording keys", () => {
+  it("failed_literature_incomplete is null (Owner_Wording, literature-agent 14.4)", () => {
+    expect(committed().pipeline_run.failed_literature_incomplete).toBeNull();
+  });
+
+  it("holds exactly the drafted keys and the Owner_Wording keys", () => {
     expect(Object.keys(committed().pipeline_run).sort()).toEqual(
       [...Object.keys(DRAFTED_PIPELINE_RUN), ...OWNER_WORDING_KEYS].sort(),
     );
@@ -211,7 +217,9 @@ describe("copy schema for the new sections", () => {
         '  answer_refused_too_long: "TEST ONLY limit {limit}"',
       ),
     );
-    expect(doc.pipeline_run.answer_refused_too_long).toBe("TEST ONLY limit {limit}");
+    expect(doc.pipeline_run.answer_refused_too_long).toBe(
+      "TEST ONLY limit {limit}",
+    );
   });
 
   it("rejects an unknown key in pipeline_run", () => {
@@ -278,17 +286,22 @@ describe("interviewer-agent copy keys (Requirements 6.5, 6.6, 6.8, 6.12, 6.13)",
   it.each([
     ["TEST ONLY {construct_name} only"],
     ["TEST ONLY {alternative_construct} only"],
-  ])("rejects business redirect wording missing a placeholder: %s", (wording) => {
-    const error = catchError(() =>
-      parseCopy(
-        mutateLine(
-          "    redirect_message:",
-          `    redirect_message: "${wording}"`,
+  ])(
+    "rejects business redirect wording missing a placeholder: %s",
+    (wording) => {
+      const error = catchError(() =>
+        parseCopy(
+          mutateLine(
+            "    redirect_message:",
+            `    redirect_message: "${wording}"`,
+          ),
         ),
-      ),
-    );
-    expect(error.message).toContain("clinical_warning.business.redirect_message");
-  });
+      );
+      expect(error.message).toContain(
+        "clinical_warning.business.redirect_message",
+      );
+    },
+  );
 
   it("accepts wording that holds every required placeholder (TEST ONLY wording)", () => {
     const text = mutateLine(
@@ -308,7 +321,9 @@ describe("interviewer-agent copy keys (Requirements 6.5, 6.6, 6.8, 6.12, 6.13)",
         business: { redirect_message: string };
       };
     };
-    expect(doc.clinical_warning.scientist.body).toBe("TEST ONLY {construct_name}");
+    expect(doc.clinical_warning.scientist.body).toBe(
+      "TEST ONLY {construct_name}",
+    );
     expect(doc.clinical_warning.business.redirect_message).toBe(
       "TEST ONLY {construct_name} {alternative_construct}",
     );

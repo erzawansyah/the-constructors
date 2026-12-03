@@ -89,16 +89,23 @@ export function hasUseClientDirective(source: string): boolean {
   return match !== null;
 }
 
-const IMPORT_FROM = /\bimport\s+(?!type\b)[^'"();]*?\bfrom\s*(["'])([^"'\n]+)\1/g;
+const IMPORT_FROM =
+  /\bimport\s+(?!type\b)[^'"();]*?\bfrom\s*(["'])([^"'\n]+)\1/g;
 const SIDE_EFFECT_IMPORT = /\bimport\s*(["'])([^"'\n]+)\1/g;
-const EXPORT_FROM = /\bexport\s+(?!type\b)[^'"();]*?\bfrom\s*(["'])([^"'\n]+)\1/g;
+const EXPORT_FROM =
+  /\bexport\s+(?!type\b)[^'"();]*?\bfrom\s*(["'])([^"'\n]+)\1/g;
 const DYNAMIC_IMPORT = /\bimport\s*\(\s*(["'])([^"'\n]+)\1\s*\)/g;
 
 /** Specifiers of static imports, side-effect imports, re-exports and string-literal `import()`. */
 export function extractSpecifiers(source: string): string[] {
   const code = stripComments(source);
   const found = new Set<string>();
-  for (const pattern of [IMPORT_FROM, SIDE_EFFECT_IMPORT, EXPORT_FROM, DYNAMIC_IMPORT]) {
+  for (const pattern of [
+    IMPORT_FROM,
+    SIDE_EFFECT_IMPORT,
+    EXPORT_FROM,
+    DYNAMIC_IMPORT,
+  ]) {
     for (const match of code.matchAll(pattern)) {
       found.add(match[2]);
     }
@@ -129,7 +136,11 @@ function normalize(path: string): string {
  * any relative or alias specifier with no matching file, is returned
  * unchanged (relative ones normalized) as a leaf name.
  */
-export function resolveSpecifier(specifier: string, fromPath: string, files: FileMap): string {
+export function resolveSpecifier(
+  specifier: string,
+  fromPath: string,
+  files: FileMap,
+): string {
   let base: string;
   if (specifier.startsWith("./") || specifier.startsWith("../")) {
     base = normalize(`${dirname(fromPath)}/${specifier}`);

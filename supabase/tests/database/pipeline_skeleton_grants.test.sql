@@ -1,9 +1,9 @@
 -- Task 3.7: EXECUTE grants and security attributes of the pipeline-skeleton RPCs.
 -- Req 1.10, 2.7, 2.8, 6.14, 16.5. Catalog-only checks; no fixtures needed.
 begin;
-select plan(60);
+select plan(70);
 
--- Worker-side RPCs (service_role only). 9 functions x 6 assertions = 54.
+-- Worker-side RPCs (service_role only). 10 functions x 6 assertions = 60.
 create temp table worker_rpcs (sig regprocedure) on commit drop;
 insert into worker_rpcs values
   ('public.start_run(uuid, text, text, integer, integer)'::regprocedure),
@@ -14,7 +14,8 @@ insert into worker_rpcs values
   ('public.open_interrupt(uuid, text, uuid, text, text, jsonb, jsonb, text)'::regprocedure),
   ('public.abandon_run(uuid, text, uuid, jsonb)'::regprocedure),
   ('public.finish_run(uuid, text, uuid, text, text, text, jsonb, jsonb)'::regprocedure),
-  ('public.append_config_snapshot(uuid, text, jsonb, jsonb)'::regprocedure);
+  ('public.append_config_snapshot(uuid, text, jsonb, jsonb)'::regprocedure),
+  ('public.upsert_external_scale(uuid, text, text, text, text, timestamptz)'::regprocedure);
 grant select on worker_rpcs to public;
 
 select ok(has_function_privilege('service_role', sig, 'EXECUTE'),
@@ -58,6 +59,21 @@ select is(
       and p.prosrc like '%set_config(''pipeline.transition_cause''%'),
   array['abandon_run', 'answer_interrupt'],
   'only abandon_run and answer_interrupt call set_config for pipeline.transition_cause');
+
+-- literature_research_entries (SC-L1) table grants. 4 assertions.
+select is(has_table_privilege('service_role', 'public.literature_research_entries', 'SELECT')
+        and has_table_privilege('service_role', 'public.literature_research_entries', 'INSERT')
+        and has_table_privilege('service_role', 'public.literature_research_entries', 'UPDATE')
+        and has_table_privilege('service_role', 'public.literature_research_entries', 'DELETE'),
+  true, 'literature_research_entries: service_role has SELECT, INSERT, UPDATE, DELETE');
+select is(has_table_privilege('authenticated', 'public.literature_research_entries', 'SELECT'),
+  true, 'literature_research_entries: authenticated has SELECT');
+select is(has_table_privilege('authenticated', 'public.literature_research_entries', 'INSERT')
+       or has_table_privilege('authenticated', 'public.literature_research_entries', 'UPDATE')
+       or has_table_privilege('authenticated', 'public.literature_research_entries', 'DELETE'),
+  false, 'literature_research_entries: authenticated has no write privilege');
+select is(has_table_privilege('anon', 'public.literature_research_entries', 'SELECT'),
+  false, 'literature_research_entries: anon has no SELECT');
 
 select * from finish();
 rollback;

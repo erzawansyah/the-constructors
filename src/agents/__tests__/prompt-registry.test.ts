@@ -137,7 +137,8 @@ describe("renderBody", () => {
 
 describe("resolvePromptsDir", () => {
   const cwd = path.resolve("/work");
-  const env = (v: Record<string, string>): NodeJS.ProcessEnv => v as NodeJS.ProcessEnv;
+  const env = (v: Record<string, string>): NodeJS.ProcessEnv =>
+    v as NodeJS.ProcessEnv;
   it("prefers the option, then PROMPTS_DIR, then the default", () => {
     expect(
       resolvePromptsDir({ promptsDir: "o" }, env({ PROMPTS_DIR: "e" }), cwd),

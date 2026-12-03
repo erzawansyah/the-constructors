@@ -1,4 +1,8 @@
-import { Agent, LLMDecisionModel, StructuredOutputError } from "@strands-agents/sdk";
+import {
+  Agent,
+  LLMDecisionModel,
+  StructuredOutputError,
+} from "@strands-agents/sdk";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { FakeModel, step } from "./fake-model";
@@ -10,7 +14,11 @@ describe("FakeModel", () => {
     const model = new FakeModel([step.tool({ check: { answer: "yes" } })]);
     const decision = new LLMDecisionModel({ model, systemPrompt: "TEST ONLY" });
     const result = await decision.ask("TEST ONLY context", {
-      check: { question: "TEST ONLY?", choices: ["yes", "no"], uncertainty: false },
+      check: {
+        question: "TEST ONLY?",
+        choices: ["yes", "no"],
+        uncertainty: false,
+      },
     });
     expect(result.answers.check).toBe("yes");
     expect(model.streamCount).toBe(1);
@@ -19,15 +27,31 @@ describe("FakeModel", () => {
 
   it("serves a valid Agent structured-output tool call (11.2)", async () => {
     const model = new FakeModel([step.tool({ answer: "ok" })]);
-    const agent = new Agent({ model, tools: [], printer: false, retryStrategy: null, sandbox: false });
-    const result = await agent.invoke("TEST ONLY", { structuredOutputSchema: schema });
+    const agent = new Agent({
+      model,
+      tools: [],
+      printer: false,
+      retryStrategy: null,
+      sandbox: false,
+    });
+    const result = await agent.invoke("TEST ONLY", {
+      structuredOutputSchema: schema,
+    });
     expect(schema.parse(result.structuredOutput)).toEqual({ answer: "ok" });
     expect(model.streamCount).toBe(1);
   });
 
   it("serves repeated invalid tool input until the attempt limit", async () => {
-    const model = new FakeModel([step.tool({ wrong: 1 })], { repeatLast: true });
-    const agent = new Agent({ model, tools: [], printer: false, retryStrategy: null, sandbox: false });
+    const model = new FakeModel([step.tool({ wrong: 1 })], {
+      repeatLast: true,
+    });
+    const agent = new Agent({
+      model,
+      tools: [],
+      printer: false,
+      retryStrategy: null,
+      sandbox: false,
+    });
     let stop: string | undefined;
     try {
       const result = await agent.invoke("TEST ONLY", {
@@ -62,7 +86,9 @@ describe("FakeModel", () => {
     const controller = new AbortController();
     let ended = false;
     const consumed = (async () => {
-      for await (const _event of model.stream([], { cancelSignal: controller.signal })) {
+      for await (const _event of model.stream([], {
+        cancelSignal: controller.signal,
+      })) {
         void _event;
       }
       ended = true;

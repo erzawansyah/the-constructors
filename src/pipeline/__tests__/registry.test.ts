@@ -8,6 +8,8 @@ import path from "node:path";
 import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
 
+import { interviewBriefSchema } from "@/agents/interviewer/brief-schema";
+import { literatureReportSchema } from "@/agents/literature/schemas";
 import { getByPath } from "@/lib/config";
 
 import type { StageContext } from "../outcomes";
@@ -17,6 +19,7 @@ import {
   endEarlyVariant,
   loopBackVariant,
   stubInterviewerVariant,
+  stubLiteratureVariant,
 } from "../stages/test-variants";
 
 const ROOT = process.cwd();
@@ -32,9 +35,11 @@ const EXPECTED_ORDER = [
   "reporter",
 ];
 
-/** The registry interviewer is real; tests that run it use the stub variant. */
+/** The registry interviewer and literature stages are real; tests that run them use the stub variants. */
 function stageForRun(name: StageName) {
-  return name === "interviewer" ? stubInterviewerVariant() : STAGE_REGISTRY[name];
+  if (name === "interviewer") return stubInterviewerVariant();
+  if (name === "literature") return stubLiteratureVariant();
+  return STAGE_REGISTRY[name];
 }
 
 function ctxFor(name: StageName, input: unknown, answer?: unknown): StageContext {
@@ -119,10 +124,20 @@ describe("Stage_Registry", () => {
 });
 
 describe("Stub flags", () => {
-  it("marks only the interviewer as a real stage", () => {
+  it("marks only the interviewer and literature as real stages", () => {
     for (const name of STAGE_ORDER) {
-      expect(STAGE_REGISTRY[name].isStub, name).toBe(name !== "interviewer");
+      expect(STAGE_REGISTRY[name].isStub, name).toBe(name !== "interviewer" && name !== "literature");
     }
+  });
+});
+
+describe("Real literature stage", () => {
+  it("declares its contract", () => {
+    const stage = STAGE_REGISTRY.literature;
+    expect(stage.isStub).toBe(false);
+    expect(stage.persistOutput).toBe(true);
+    expect(stage.inputSchema).toBe(interviewBriefSchema);
+    expect(stage.outputSchema).toBe(literatureReportSchema);
   });
 });
 
@@ -142,8 +157,8 @@ describe("Stub_Stages", () => {
   it("labels every string fixture value TEST ONLY", async () => {
     const outputs = await runChain();
     for (const [name, out] of outputs) {
-      // The interviewer fixture is TEST_ONLY_INTERVIEW_BRIEF; its enum values are not free text.
-      if (name === "interviewer") continue;
+      // The interviewer and literature fixtures hold enum and id values that are not free text.
+      if (name === "interviewer" || name === "literature") continue;
       const strings = stringValues(out);
       expect(strings.length, name).toBeGreaterThan(0);
       for (const s of strings) {

@@ -23,7 +23,10 @@ import { sweepStaleRuns } from "../../claim";
 import { runClaimedRun, type StageRunners } from "../../orchestrator";
 import { STAGE_ORDER, STAGE_REGISTRY, type StageName } from "../../registry";
 import type { StageImplementation } from "../../outcomes";
-import { stubInterviewerVariant } from "../../stages/test-variants";
+import {
+  stubInterviewerVariant,
+  stubLiteratureVariant,
+} from "../../stages/test-variants";
 import { createStageRunners } from "../../traceability";
 import {
   createWorker,
@@ -34,6 +37,7 @@ import {
   createLocalServiceClient,
   createTestCreator,
   deleteTestCreator,
+  withLiteratureTestValues,
   writeTempConfigDir,
   type TempConfigDir,
   type TestCreator,
@@ -82,10 +86,12 @@ describe("resume and recovery against the local stack", () => {
     StageImplementation
   >;
   const realInterviewer = STAGE_REGISTRY.interviewer;
+  const realLiterature = STAGE_REGISTRY.literature;
 
   beforeAll(async () => {
-    // The real interviewer calls a model; these tests use the one-question stub.
+    // The real interviewer and literature stages call a model; these tests use the one-question stub.
     registry.interviewer = stubInterviewerVariant();
+    registry.literature = stubLiteratureVariant();
     tmp = writeTempConfigDir(RUNTIME);
     previousConfigDir = process.env.APP_CONFIG_DIR;
     process.env.APP_CONFIG_DIR = tmp.dir;
@@ -105,6 +111,7 @@ describe("resume and recovery against the local stack", () => {
 
   afterAll(async () => {
     registry.interviewer = realInterviewer;
+    registry.literature = realLiterature;
     if (previousConfigDir === undefined) delete process.env.APP_CONFIG_DIR;
     else process.env.APP_CONFIG_DIR = previousConfigDir;
     tmp?.remove();
@@ -115,7 +122,7 @@ describe("resume and recovery against the local stack", () => {
     if (!tmp) return;
     fs.writeFileSync(
       path.join(tmp.dir, "pipeline-runtime.yaml"),
-      `# TEST ONLY values, not owner decisions.\n${YAML.stringify(runtime)}`,
+      `# TEST ONLY values, not owner decisions.\n${YAML.stringify(withLiteratureTestValues(runtime))}`,
       "utf8",
     );
     // A new worker is a new process with an empty loader cache; the test
@@ -287,15 +294,23 @@ describe("resume and recovery against the local stack", () => {
     );
     expect(changedFiles).toEqual(["runtime"]);
 
-    // Exactly one new value entry, for the changed key only.
+    // New value entries: the changed key and the first-read literature key.
     const added = finished.config_snapshot.values.slice(valuesAfterAsk.length);
     expect(
       finished.config_snapshot.values.slice(0, valuesAfterAsk.length),
     ).toEqual(valuesAfterAsk);
-    expect(added).toHaveLength(1);
-    expect(added[0].key).toBe("stages.max_attempts");
-    expect(added[0].file).toBe("pipeline-runtime.yaml");
+    // The changed key plus the first read of the literature stage's timeout
+    // key, which the literature slot reads only after the asking slot.
+    expect(added.map((e) => e.key)).toEqual([
+      "stages.max_attempts",
+      "stages.literature_attempt_timeout_seconds",
+    ]);
+    expect(added.every((e) => e.file === "pipeline-runtime.yaml")).toBe(true);
     expect(added[0].value).toBe(CHANGED_MAX_ATTEMPTS);
+    expect(added[1].value).toBe(
+      withLiteratureTestValues(RUNTIME).stages
+        .literature_attempt_timeout_seconds,
+    );
   });
 
   it.each([

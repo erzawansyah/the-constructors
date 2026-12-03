@@ -159,6 +159,25 @@ export interface TestRuntimeConfig {
   ui: { poll_interval_seconds: number };
 }
 
+/**
+ * Adds the literature keys of `pipeline-runtime.yaml` (literature-agent).
+ * All values are `TEST ONLY`, not owner decisions; the pipeline tests here
+ * never call the literature tools.
+ */
+export function withLiteratureTestValues(runtime: TestRuntimeConfig) {
+  const api = { timeout_seconds: 5, min_interval_seconds: 1 }; // TEST ONLY
+  return {
+    ...runtime,
+    stages: { ...runtime.stages, literature_attempt_timeout_seconds: 20 }, // TEST ONLY
+    literature_tools: {
+      openalex: api,
+      crossref: api,
+      semantic_scholar: api,
+      max_results_per_search: 5, // TEST ONLY
+    },
+  };
+}
+
 export interface TempConfigDir {
   dir: string;
   remove(): void;
@@ -185,7 +204,7 @@ export function writeTempConfigDir(runtime: TestRuntimeConfig): TempConfigDir {
   }
   fs.writeFileSync(
     path.join(dir, "pipeline-runtime.yaml"),
-    `# TEST ONLY values, not owner decisions.\n${YAML.stringify(runtime)}`,
+    `# TEST ONLY values, not owner decisions.\n${YAML.stringify(withLiteratureTestValues(runtime))}`,
     "utf8",
   );
   return {

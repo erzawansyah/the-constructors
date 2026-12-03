@@ -59,7 +59,10 @@ interface FixtureStage {
   timeout_seconds: number | null;
 }
 
-function testStage(vendor: string, temperature = TEST_TEMPERATURE): FixtureStage {
+function testStage(
+  vendor: string,
+  temperature = TEST_TEMPERATURE,
+): FixtureStage {
   return {
     vendor,
     model: `TEST ONLY model for ${vendor}`,
@@ -96,7 +99,8 @@ describe("Model_Factory", () => {
     temperature = TEST_TEMPERATURE,
   ): LoadOptions {
     return configWith((_config, stages, judges) => {
-      for (const stage of STAGE_KEYS) stages[stage] = testStage(vendor, temperature);
+      for (const stage of STAGE_KEYS)
+        stages[stage] = testStage(vendor, temperature);
       judges[0] = { id: "judge_1", ...testStage("anthropic", temperature) };
       judges[1] = { id: "judge_2", ...testStage("openai", temperature) };
     });
@@ -218,21 +222,24 @@ describe("Model_Factory", () => {
   });
 
   describe("stage errors", () => {
-    it.each(["vendor", "model", "temperature", "max_tokens", "timeout_seconds"])(
-      "propagates ConfigError unset for a null %s (2.3)",
-      (field) => {
-        const options = configWith((_c, stages) => {
-          stages.interviewer = { ...testStage("anthropic"), [field]: null };
-        });
+    it.each([
+      "vendor",
+      "model",
+      "temperature",
+      "max_tokens",
+      "timeout_seconds",
+    ])("propagates ConfigError unset for a null %s (2.3)", (field) => {
+      const options = configWith((_c, stages) => {
+        stages.interviewer = { ...testStage("anthropic"), [field]: null };
+      });
 
-        const error = catchError(() => buildStageModel("interviewer", options));
+      const error = catchError(() => buildStageModel("interviewer", options));
 
-        expect(error).toBeInstanceOf(ConfigError);
-        const configError = error as ConfigError;
-        expect(configError.reason).toBe("unset");
-        expect(configError.key).toBe(`stages.interviewer.${field}`);
-      },
-    );
+      expect(error).toBeInstanceOf(ConfigError);
+      const configError = error as ConfigError;
+      expect(configError.reason).toBe("unset");
+      expect(configError.key).toBe(`stages.interviewer.${field}`);
+    });
 
     it("stops at the first null field in the order vendor, model, temperature, max_tokens, timeout_seconds (2.2)", () => {
       const options = configWith((_c, stages) => {
@@ -292,7 +299,9 @@ describe("Model_Factory", () => {
     it("rejects a key that is neither a stage nor a judge with unknown_key naming it (2.8)", () => {
       const options = fullConfig("anthropic");
 
-      const error = catchError(() => buildModel("test-only-no-such-key", options));
+      const error = catchError(() =>
+        buildModel("test-only-no-such-key", options),
+      );
 
       expect(error).toBeInstanceOf(ConfigError);
       const configError = error as ConfigError;

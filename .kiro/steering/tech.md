@@ -45,5 +45,8 @@ Every service URL, port, key and directory comes from an environment variable. `
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser and server                     |
 | `SUPABASE_SECRET_KEY`                                              | Server and worker only                 |
 | `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `OPENAI_API_KEY`            | Model factory (server and worker only) |
+| `OPENALEX_API_URL`, `CROSSREF_API_URL`, `SEMANTIC_SCHOLAR_API_URL`, `OPENALEX_API_KEY`, `SEMANTIC_SCHOLAR_API_KEY`, `LITERATURE_CONTACT_EMAIL` | Literature_Tools (server and worker only) |
+
+`LITERATURE_CONTACT_EMAIL` is sent to Crossref only. `OPENALEX_API_KEY` is sent as a bearer header.
 
 Anti-pattern: `fetch("http://localhost:8000/ega")`. Pattern: ``fetch(`${process.env.R_SERVICE_URL}/ega`)`` behind the client in `src/lib/r-service/`.

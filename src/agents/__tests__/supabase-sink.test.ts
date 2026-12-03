@@ -9,13 +9,19 @@ import { describe, expect, it } from "vitest";
 
 import type { TraceRecord } from "../trace/record";
 import { toAgentCallRow } from "../trace/row";
-import { SupabaseSink, SupabaseSinkError, type AgentCallRow } from "../trace/supabase-sink";
+import {
+  SupabaseSink,
+  SupabaseSinkError,
+  type AgentCallRow,
+} from "../trace/supabase-sink";
 
 interface FakeClient {
   fromCalls: string[];
   inserts: AgentCallRow[];
   from(relation: "agent_calls"): {
-    insert(row: AgentCallRow): PromiseLike<{ error: { message: string } | null }>;
+    insert(
+      row: AgentCallRow,
+    ): PromiseLike<{ error: { message: string } | null }>;
   };
 }
 
@@ -92,7 +98,9 @@ describe("SupabaseSink", () => {
   it("gives an error naming run_id and makes no database call when the run id is missing", async () => {
     const client = makeFakeClient();
     const sink = new SupabaseSink(client);
-    const error = await sink.write(makeRecord({ runId: null })).catch((e: unknown) => e);
+    const error = await sink
+      .write(makeRecord({ runId: null }))
+      .catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(SupabaseSinkError);
     expect((error as Error).message).toContain("run_id");
@@ -102,7 +110,9 @@ describe("SupabaseSink", () => {
 
   it("wraps a client error with agent_calls and the client message", async () => {
     const client = makeFakeClient({ message: "TEST ONLY failure" });
-    const error = await new SupabaseSink(client).write(makeRecord()).catch((e: unknown) => e);
+    const error = await new SupabaseSink(client)
+      .write(makeRecord())
+      .catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(SupabaseSinkError);
     expect((error as Error).message).toContain("agent_calls");

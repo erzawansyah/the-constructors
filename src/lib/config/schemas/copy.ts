@@ -200,6 +200,7 @@ export const copySchema = z.strictObject({
     failed_generic: text(),
     failed_stale: text(),
     failed_interview_incomplete: openText(),
+    failed_literature_incomplete: openText(),
     failed_attempts: template("{stage}"),
     failed_config: template("{key}"),
     status_queued: text(),
@@ -216,6 +217,24 @@ export const copySchema = z.strictObject({
   }),
   interview: z.strictObject({
     revise_request_question: openText(),
+  }),
+  literature: z.strictObject({
+    existing_scale_question: openTemplate("{scale_list}"),
+    license_status: z.strictObject({
+      unknown: openText(),
+    }),
+    doi_unverified_label: openText(),
+    option_use_existing_scale: openText(),
+    option_build_new_scale: openText(),
+    doi_verified_label: openText(),
+    doi_missing_label: openText(),
+    scale_list_item_template: openTemplate(
+      "{scale_name}",
+      "{citation}",
+      "{doi}",
+      "{doi_status}",
+      "{license_status}",
+    ),
   }),
   run_page: z.strictObject({
     heading: text(),

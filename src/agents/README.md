@@ -28,6 +28,8 @@ Every vendor, model id, temperature, token limit, timeout and attempt bound is r
 | `smoke/tool-use-drop-probe.ts` | Manual, billable probe for the missing tool block failure. Not run by tests or hooks. See "Missing tool block". |
 | `smoke/main.ts` | `runSmoke(deps)` runs the whole smoke test with injected working directory, writer, model builder and clock; `realSmokeDeps()` supplies the real ones. No side effect at import time. |
 | `smoke/live-smoke.ts` | Entry file run by `tsx`. It loads `smoke/main.ts` dynamically, sets `process.exitCode`, and maps a module-load failure to the setup error exit code. |
+| `structured/tool-loop-call.ts` | `runToolLoopStructuredCall`: one tool-using structured-output loop bounded by the caller's turn limit (one model request per turn) and by `structured_output_attempts`. Also `FatalLatch` and `TracingLoopModel`. With `structured-call.ts`, the only files that construct an `Agent`. |
+| `literature/` | The Literature_Stage. See "Literature stage". |
 | `__tests__/` | Unit, property and source-scan tests. |
 
 ## Running the smoke test
@@ -75,6 +77,24 @@ When a forced-tool request fails with status 400 in the error or its `cause` cha
 ## Live interview script
 
 `npm run interview:live -- --confirm-billable` runs the Interviewer in process against real config and real models, for "Sunday scaries" once as Scientist and once as Business. It makes billable calls, so it exits non-zero without `--confirm-billable`. Only the owner runs it: no test, hook or agent starts it.
+
+## Literature stage
+
+`src/agents/literature/` grounds the construct in published work. Its research loop runs through `runToolLoopStructuredCall`, bounded by `literature.max_iterations`.
+
+| Path | Purpose |
+| ---- | ------- |
+| `tools/` | Literature_Tools: `openalex.ts`, `crossref.ts` and `semantic-scholar.ts` build requests and map responses; `http-client.ts` makes the calls; `tool-set.ts` exposes four `FunctionTool`s that validate their arguments inside the callback. `rate-limiter.ts` is the Rate_Limiter: it spaces the calls to each API by that API's `literature_tools.<api>.min_interval_seconds`. Timeouts and the result count per search also come from `literature_tools.*`. |
+| `grounding.ts` | Grounding_Check: a pure function of the draft and the Research_Record. It checks that every statement cites works that a search tool actually returned, and reads no model or tool message text. |
+| `research-store.ts` | Research_Store: persists the Research_Record in `literature_research_entries`, one row per tool call, draft, scale match or key-decision check. A resumed attempt reads it and does not search again. |
+| `verification.ts`, `doi.ts` | DOI normalisation and the verified or unverified label of each cited work. |
+| `literature.ts`, `research-loop.ts` | The stage core and the research loop. |
+
+Undecided config values (`stages.literature.*`, `literature.*`, `literature_tools.*`, `stages.literature_attempt_timeout_seconds` and the owner wording keys) are listed in `app-config/README.md`. The API URLs and keys come from the environment variables in `.env.example`. Tool results and records hold no header, key, contact address or URL.
+
+### Live literature script
+
+`npm run literature:live -- --confirm-billable` runs the Literature_Stage against real config, real models and the real literature APIs. It makes billable calls and exits non-zero, before any config read or network call, without `--confirm-billable`. Only the owner runs it: no test, hook or agent starts it.
 
 ## Exit codes
 

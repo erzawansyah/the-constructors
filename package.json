@@ -11,6 +11,7 @@
     "worker": "tsx --env-file-if-exists=.env.local src/pipeline/worker.ts",
     "smoke:models": "tsx src/agents/smoke/live-smoke.ts",
     "interview:live": "tsx --env-file-if-exists=.env.local src/agents/interviewer/live/live-interview.ts",
+    "literature:live": "tsx --env-file-if-exists=.env.local src/agents/literature/live/live-literature.ts",
     "typecheck": "tsc --noEmit"
   },
   "engines": {

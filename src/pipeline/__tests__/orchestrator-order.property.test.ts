@@ -33,7 +33,11 @@ import type { LoopReason, StageImplementation } from "../outcomes";
 import { STAGE_ORDER, STAGE_REGISTRY, type StageName } from "../registry";
 import { initialResumeState } from "../resume-state";
 import { stubOutput } from "../stages/stub-common";
-import { TEST_ONLY_INTERVIEW_BRIEF } from "../stages/test-variants";
+import {
+  stubLiteratureVariant,
+  TEST_ONLY_INTERVIEW_BRIEF,
+  TEST_ONLY_LITERATURE_REPORT,
+} from "../stages/test-variants";
 
 const SEED = 20260101; // TEST ONLY
 const NUM_RUNS = 200; // TEST ONLY
@@ -53,10 +57,13 @@ const LOOP_SOURCES = STAGE_ORDER.slice(ITEM_WRITER_INDEX + 1);
 // Valid loop_back sources: any slot after item_writer for too_few_items,
 // content_panel only for panel_revision.
 const loopArb: fc.Arbitrary<ScriptedLoop> = fc.oneof(
-  fc.constantFrom(...LOOP_SOURCES).map(
-    (stage): ScriptedLoop => ({ stage, reason: "too_few_items" }),
-  ),
-  fc.constant<ScriptedLoop>({ stage: "content_panel", reason: "panel_revision" }),
+  fc
+    .constantFrom(...LOOP_SOURCES)
+    .map((stage): ScriptedLoop => ({ stage, reason: "too_few_items" })),
+  fc.constant<ScriptedLoop>({
+    stage: "content_panel",
+    reason: "panel_revision",
+  }),
 );
 const scriptArb = fc.array(loopArb, { maxLength: MAX_LOOPS });
 
@@ -79,7 +86,11 @@ function makeFakeRunners(): {
   const ok = async (): Promise<WriteResult> => "applied";
   const deps: StageRunners = {
     async startAttempt(p) {
-      started.push({ stage: p.stage, attempt: p.attempt, loopRound: p.loopRound });
+      started.push({
+        stage: p.stage,
+        attempt: p.attempt,
+        loopRound: p.loopRound,
+      });
       next += 1;
       return { result: "applied", attemptId: `attempt-${next}` };
     },
@@ -134,6 +145,7 @@ describe("orchestrator stage order (Property 2)", () => {
     };
     runtime.stages.max_attempts = 2; // TEST ONLY
     runtime.stages.attempt_timeout_seconds = 30; // TEST ONLY
+    runtime.stages.literature_attempt_timeout_seconds = 30; // TEST ONLY
     writeConfigFile(configDir, "runtime", runtime);
     const procedure = YAML.parse(readCommittedConfigText("procedure")) as {
       content_panel: Record<string, unknown>;
@@ -164,7 +176,8 @@ describe("orchestrator stage order (Property 2)", () => {
         async (script, role) => {
           let pointer = 0;
           for (const name of STAGE_ORDER) {
-            const base = original[name];
+            const base =
+              name === "literature" ? stubLiteratureVariant() : original[name];
             registry[name] = {
               ...base,
               async run() {
@@ -178,7 +191,9 @@ describe("orchestrator stage order (Property 2)", () => {
                   output:
                     name === "interviewer"
                       ? TEST_ONLY_INTERVIEW_BRIEF
-                      : stubOutput(name),
+                      : name === "literature"
+                        ? TEST_ONLY_LITERATURE_REPORT
+                        : stubOutput(name),
                 };
               },
             };

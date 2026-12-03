@@ -101,6 +101,16 @@ const framework = ConstructFrameworkSchema.parse(result.structuredOutput);
 - A provider response can rarely end with stop reason `toolUse` and no tool block, which makes the SDK throw "Model indicated toolUse but no tool use blocks found in message". The Structured_Call_Helper detects it by stream shape only (stream completed, stop reason `toolUse`, zero `toolUseStart` events seen by `RecordingModel`), never by message text. It counts as one failed attempt toward `structured_output_attempts`, is retried within that bound, and ends with the existing attempts-limit `StructuredCallError` when the bound is reached. Any other error is not retried. Each retry is recorded in the Trace_Record with an `errorMessage` naming the missing tool block. Details: `src/agents/README.md`.
 - Pass only the parsed data forward. An open issue reports graph nodes with structured output forwarding raw tool-use blocks to the next node; until the graph spec has verified the behavior, never rely on a node's raw content as the next node's input.
 
+## Tool-using structured output (Tool_Loop_Helper)
+
+`runToolLoopStructuredCall` in `src/agents/structured/tool-loop-call.ts` runs one `Agent` loop with tools and a Zod output schema. The Literature research loop uses it; an agent stage never builds this loop by hand.
+
+- **Bound:** the caller passes `limits.turns` (from `literature.max_iterations`). One turn is one model request. The helper also passes `structured_output_attempts`, read first; a `null` throws `ConfigError` before any `Agent` or request exists. When the turn limit ends the loop with no structured output, the helper returns `kind: "turn_limit"`; the stage treats it as incomplete research, never as success.
+- **Tools:** each tool is a `FunctionTool`. Validate the arguments inside the callback with Zod, so an invalid call still produces one Tool_Call_Record. Tools run one at a time (`toolExecutor: "sequential"`), because they share the Rate_Limiter and the Research_Store sequence numbers.
+- **Fatal latch:** a thrown tool callback becomes an error tool result for the model, not an exception, so a store or trace-sink failure would be hidden. A callback catches such a failure, trips the `FatalLatch` and returns a short error result. The latch cancels the agent, and the helper rethrows the latched error.
+- **Per-request hook:** `TracingLoopModel` wraps the model and awaits `onModelRequest` after every request, so each request is traced before the next one starts.
+- **`Agent` construction:** only `structured/structured-call.ts` and `structured/tool-loop-call.ts` may construct an `Agent`. A stage calls a helper.
+
 ## Pipeline orchestration and mid-pipeline questions
 
 **Decision:** the pipeline is a plain orchestrator in `src/pipeline/`: a worker loop over the stage registry that reads each stage's typed `Stage_Outcome`. It does not use the Strands `Graph`. Evidence: "Smoke test evidence" in `.kiro/specs/pipeline-skeleton/design.md`.

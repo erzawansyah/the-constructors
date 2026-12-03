@@ -1,0 +1,418 @@
+/**
+ * Data schemas of the literature stage (literature-agent design "Data Models").
+ *
+ * The model writes statement text, names and Work_Keys only. No DOI, title,
+ * author, year or free-text citation is written by the model, and there is no
+ * field for item text. Imports are limited to zod, ids.ts, doi.ts and the
+ * Interviewer brief schema.
+ */
+import { z } from "zod";
+import { interviewBriefSchema } from "../interviewer/brief-schema";
+import { DOI_SHAPE } from "./doi";
+import { TOOL_CALL_ID_PATTERN, WORK_KEY_PATTERN } from "./ids";
+
+export const LITERATURE_TOOL_NAMES = [
+  "openalex_search_works",
+  "crossref_lookup_doi",
+  "semantic_scholar_search_papers",
+  "semantic_scholar_get_paper",
+] as const;
+
+export const SEARCH_TOOLS = [
+  "openalex_search_works",
+  "semantic_scholar_search_papers",
+] as const;
+
+const workKeyText = z.string().regex(WORK_KEY_PATTERN);
+const toolCallIdText = z.string().regex(TOOL_CALL_ID_PATTERN);
+
+/** A Work as a tool returned it. `doi` is the Normalized_DOI; `rawDoi` is the tool's value. */
+export const workSchema = z.strictObject({
+  workKey: workKeyText,
+  toolCallId: toolCallIdText,
+  sourceTool: z.enum(LITERATURE_TOOL_NAMES),
+  sourceId: z.string().min(1),
+  title: z.string().min(1),
+  authors: z.array(z.string().min(1)),
+  year: z.number().int().nullable(),
+  doi: z.string().regex(DOI_SHAPE).nullable(),
+  rawDoi: z.string().nullable(),
+  containerTitle: z.string().nullable(),
+  abstract: z.string().nullable(),
+});
+export type Work = z.infer<typeof workSchema>;
+
+/** One tool call. Holds no header, key, contact address or response body. */
+export const toolCallRecordSchema = z.strictObject({
+  id: toolCallIdText,
+  tool: z.enum(LITERATURE_TOOL_NAMES),
+  initiatedBy: z.enum(["model", "code"]),
+  arguments: z.record(z.string(), z.string()).nullable(),
+  startedAt: z.iso.datetime(),
+  durationMs: z.number().int().min(0),
+  outcome: z.enum(["ok", "not_found", "error"]),
+  httpStatus: z.number().int().nullable(),
+  errorCode: z
+    .enum([
+      "invalid_arguments",
+      "base_url_unset",
+      "timeout",
+      "network",
+      "http_status",
+      "rate_limited",
+      "invalid_body",
+    ])
+    .nullable(),
+  workKeys: z.array(workKeyText),
+  droppedResults: z.number().int().min(0),
+});
+export type ToolCallRecord = z.infer<typeof toolCallRecordSchema>;
+
+const statementSchema = z.strictObject({
+  text: z.string().min(1),
+  citations: z.array(workKeyText),
+  model_knowledge: z.boolean(),
+  empty_search_basis: z.array(toolCallIdText),
+});
+export type Statement = z.infer<typeof statementSchema>;
+export { statementSchema };
+
+/** What the model writes. `.min(1)` and `.min(2)` are structural, not psychometric. */
+export const draftModelOutputSchema = z.strictObject({
+  framework: z.strictObject({
+    definition: statementSchema,
+    dimensions: z
+      .array(
+        z.strictObject({
+          name: z.string().min(1),
+          definition: statementSchema,
+          indicators: z
+            .array(z.strictObject({ description: statementSchema }))
+            .min(1),
+        }),
+      )
+      .min(1),
+  }),
+  existing_scales: z.array(
+    z.strictObject({
+      name: z.string().min(1),
+      construct_measured: z.string().min(1),
+      work_key: workKeyText,
+    }),
+  ),
+  orbiting_constructs: z.array(
+    z.strictObject({ name: z.string().min(1), definition: statementSchema }),
+  ),
+  theory_choices: z.array(
+    z.strictObject({
+      point: z.string().min(1),
+      alternatives: z.array(statementSchema).min(2),
+    }),
+  ),
+});
+export type DraftModelOutput = z.infer<typeof draftModelOutputSchema>;
+
+/** The stored draft: the model output plus code-assigned 1-based ids (LD15). */
+export const draftReportSchema = z.strictObject({
+  framework: z.strictObject({
+    definition: statementSchema,
+    dimensions: z
+      .array(
+        z.strictObject({
+          id: z.string().regex(/^d[1-9][0-9]*$/),
+          name: z.string().min(1),
+          definition: statementSchema,
+          indicators: z
+            .array(
+              z.strictObject({
+                id: z.string().regex(/^d[1-9][0-9]*\.i[1-9][0-9]*$/),
+                description: statementSchema,
+              }),
+            )
+            .min(1),
+        }),
+      )
+      .min(1),
+  }),
+  existing_scales: z.array(
+    z.strictObject({
+      id: z.string().regex(/^es[1-9][0-9]*$/),
+      name: z.string().min(1),
+      construct_measured: z.string().min(1),
+      work_key: workKeyText,
+    }),
+  ),
+  orbiting_constructs: z.array(
+    z.strictObject({ name: z.string().min(1), definition: statementSchema }),
+  ),
+  theory_choices: z.array(
+    z.strictObject({
+      id: z.string().regex(/^tc[1-9][0-9]*$/),
+      point: z.string().min(1),
+      alternatives: z.array(statementSchema).min(2),
+    }),
+  ),
+});
+export type DraftReport = z.infer<typeof draftReportSchema>;
+
+/** Theory_Question for a Theory_Choice with `alternatives` alternatives. */
+export function theoryQuestionSchema(alternatives: number) {
+  return z.strictObject({
+    question: z.string().min(1),
+    options: z
+      .array(z.string().min(1))
+      .length(alternatives)
+      .refine((o) => new Set(o).size === o.length, {
+        error: "options must be distinct",
+      }),
+  });
+}
+
+/** Committee decision for a Theory_Choice with `alternatives` alternatives. */
+export function committeeDecisionSchema(alternatives: number) {
+  return z.strictObject({
+    alternative_index: z
+      .number()
+      .int()
+      .min(0)
+      .max(alternatives - 1),
+    rationale: z.string().min(1),
+  });
+}
+
+const seqSchema = z.number().int().positive();
+const answerSchema = z.enum(["true", "false", "uncertain"]);
+
+export const researchEntrySchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("tool_call"),
+    seq: seqSchema,
+    call: toolCallRecordSchema,
+    works: z.array(workSchema),
+  }),
+  z.strictObject({
+    kind: z.literal("draft_report"),
+    seq: seqSchema,
+    draft: draftReportSchema,
+  }),
+  z.strictObject({
+    kind: z.literal("scale_match"),
+    seq: seqSchema,
+    entryId: z.string().regex(/^es[1-9][0-9]*$/),
+    answer: answerSchema,
+  }),
+  z.strictObject({
+    kind: z.literal("key_decision_check"),
+    seq: seqSchema,
+    theoryChoiceId: z.string().regex(/^tc[1-9][0-9]*$/),
+    answer: answerSchema,
+  }),
+]);
+export type ResearchEntry = z.infer<typeof researchEntrySchema>;
+
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json }
+  | Json[];
+
+export interface ResearchRecord {
+  readonly entries: readonly ResearchEntry[];
+  readonly works: ReadonlyMap<string, Work>;
+  readonly toolCalls: ReadonlyMap<string, ToolCallRecord>;
+  readonly draft: DraftReport | null;
+  readonly scaleMatches: ReadonlyMap<string, "true" | "false" | "uncertain">;
+  readonly keyChecks: ReadonlyMap<string, "true" | "false" | "uncertain">;
+}
+
+function describeEntry(entry: ResearchEntry): string {
+  switch (entry.kind) {
+    case "tool_call":
+      return `tool_call entry seq ${entry.seq} (${entry.call.id})`;
+    case "draft_report":
+      return `draft_report entry seq ${entry.seq}`;
+    case "scale_match":
+      return `scale_match entry seq ${entry.seq} (${entry.entryId})`;
+    case "key_decision_check":
+      return `key_decision_check entry seq ${entry.seq} (${entry.theoryChoiceId})`;
+  }
+}
+
+/**
+ * Pure. Rejects a duplicate Work_Key, a duplicate Tool_Call_Record id or a
+ * second draft, naming the entry.
+ */
+export function buildResearchRecord(
+  entries: readonly ResearchEntry[],
+): ResearchRecord {
+  const works = new Map<string, Work>();
+  const toolCalls = new Map<string, ToolCallRecord>();
+  const scaleMatches = new Map<string, "true" | "false" | "uncertain">();
+  const keyChecks = new Map<string, "true" | "false" | "uncertain">();
+  let draft: DraftReport | null = null;
+  for (const entry of entries) {
+    switch (entry.kind) {
+      case "tool_call": {
+        if (toolCalls.has(entry.call.id)) {
+          throw new Error(
+            `Duplicate Tool_Call_Record id ${entry.call.id} in ${describeEntry(entry)}`,
+          );
+        }
+        toolCalls.set(entry.call.id, entry.call);
+        for (const work of entry.works) {
+          if (works.has(work.workKey)) {
+            throw new Error(
+              `Duplicate Work_Key ${work.workKey} in ${describeEntry(entry)}`,
+            );
+          }
+          works.set(work.workKey, work);
+        }
+        break;
+      }
+      case "draft_report": {
+        if (draft !== null) {
+          throw new Error(`Second draft_report in ${describeEntry(entry)}`);
+        }
+        draft = entry.draft;
+        break;
+      }
+      case "scale_match":
+        scaleMatches.set(entry.entryId, entry.answer);
+        break;
+      case "key_decision_check":
+        keyChecks.set(entry.theoryChoiceId, entry.answer);
+        break;
+    }
+  }
+  return { entries, works, toolCalls, draft, scaleMatches, keyChecks };
+}
+
+/** JSON-safe payload, validated by the entry schema before it is written. */
+export function serializeEntry(entry: ResearchEntry): Json {
+  const parsed = researchEntrySchema.parse(entry);
+  return JSON.parse(JSON.stringify(parsed)) as Json;
+}
+
+/**
+ * Parses a stored row `{ seq, kind, payload }` (extra columns ignored). Throws
+ * naming the row (its seq and kind) when it is malformed or its columns
+ * disagree with the payload.
+ */
+export function parseEntry(row: unknown): ResearchEntry {
+  const label = (): string => {
+    if (typeof row === "object" && row !== null) {
+      const r = row as Record<string, unknown>;
+      return `literature_research_entries row (seq ${String(r.seq)}, kind ${String(r.kind)})`;
+    }
+    return `literature_research_entries row (${String(row)})`;
+  };
+  if (typeof row !== "object" || row === null) {
+    throw new Error(`Malformed ${label()}: not an object`);
+  }
+  const r = row as Record<string, unknown>;
+  const parsed = researchEntrySchema.safeParse(r.payload);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new Error(
+      `Malformed ${label()}: ${issue ? `${issue.path.join(".")}: ${issue.message}` : "invalid payload"}`,
+    );
+  }
+  if (parsed.data.kind !== r.kind || parsed.data.seq !== r.seq) {
+    throw new Error(
+      `Malformed ${label()}: payload kind ${parsed.data.kind} seq ${parsed.data.seq} disagrees with the row`,
+    );
+  }
+  return parsed.data;
+}
+
+const reportStatementSchema = z.strictObject({
+  text: z.string().min(1),
+  citations: z.array(workKeyText),
+  modelKnowledge: z.boolean(),
+  emptySearchBasis: z.array(toolCallIdText),
+});
+export type ReportStatement = z.infer<typeof reportStatementSchema>;
+
+const citedWorkSchema = z.strictObject({
+  workKey: workKeyText,
+  title: z.string().min(1),
+  authors: z.array(z.string().min(1)),
+  year: z.number().int().nullable(),
+  doi: z.string().regex(DOI_SHAPE).nullable(),
+  containerTitle: z.string().nullable(),
+  sourceTool: z.enum(LITERATURE_TOOL_NAMES),
+});
+
+export const literatureReportSchema = z.strictObject({
+  brief: interviewBriefSchema,
+  framework: z.strictObject({
+    definition: reportStatementSchema,
+    dimensions: z
+      .array(
+        z.strictObject({
+          id: z.string().min(1),
+          name: z.string().min(1),
+          definition: reportStatementSchema,
+          indicators: z
+            .array(
+              z.strictObject({
+                id: z.string().min(1),
+                description: reportStatementSchema,
+              }),
+            )
+            .min(1),
+        }),
+      )
+      .min(1),
+  }),
+  existingScales: z.array(
+    z.strictObject({
+      id: z.string().min(1),
+      name: z.string().min(1),
+      constructMeasured: z.string().min(1),
+      workKey: workKeyText,
+      // Normalized_DOI, or the tool's raw DOI when unverified and not normalizable.
+      doi: z.string().nullable(),
+      doiStatus: z.enum(["verified", "unverified"]),
+      crossrefTitle: z.string().nullable(),
+      licenseStatus: z.literal("unknown"),
+      catalogScaleId: z.uuid().nullable(),
+      match: answerSchema,
+    }),
+  ),
+  existingScaleGate: z.strictObject({
+    asked: z.boolean(),
+    choice: z.literal("build_new").nullable(),
+    interruptId: z.uuid().nullable(),
+  }),
+  orbitingConstructs: z.array(
+    z.strictObject({
+      id: z.string().min(1),
+      name: z.string().min(1),
+      definition: reportStatementSchema,
+    }),
+  ),
+  theoryChoices: z.array(
+    z.strictObject({
+      id: z.string().min(1),
+      point: z.string().min(1),
+      alternatives: z.array(reportStatementSchema).min(2),
+      resolution: z.discriminatedUnion("by", [
+        z.strictObject({
+          by: z.literal("creator"),
+          alternativeIndex: z.number().int().min(0),
+          interruptId: z.uuid(),
+        }),
+        z.strictObject({
+          by: z.literal("committee"),
+          alternativeIndex: z.number().int().min(0),
+          decisionId: z.uuid(),
+        }),
+      ]),
+    }),
+  ),
+  works: z.array(citedWorkSchema),
+});
+export type LiteratureReport = z.infer<typeof literatureReportSchema>;

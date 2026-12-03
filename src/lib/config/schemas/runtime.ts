@@ -9,6 +9,14 @@ import { z } from "zod";
 
 import { positiveInt, positiveNumber } from "./fields";
 
+/** Per-API request timeout and minimum interval between requests (literature-agent). */
+function apiLimits() {
+  return z.strictObject({
+    timeout_seconds: positiveNumber(),
+    min_interval_seconds: positiveNumber(),
+  });
+}
+
 export const runtimeSchema = z.strictObject({
   worker: z.strictObject({
     poll_interval_seconds: positiveNumber(),
@@ -19,6 +27,7 @@ export const runtimeSchema = z.strictObject({
   stages: z.strictObject({
     max_attempts: positiveInt(),
     attempt_timeout_seconds: positiveNumber(),
+    literature_attempt_timeout_seconds: positiveNumber(),
   }),
   runs: z.strictObject({
     max_active_per_creator: positiveInt(),
@@ -27,5 +36,11 @@ export const runtimeSchema = z.strictObject({
   }),
   ui: z.strictObject({
     poll_interval_seconds: positiveNumber(),
+  }),
+  literature_tools: z.strictObject({
+    openalex: apiLimits(),
+    crossref: apiLimits(),
+    semantic_scholar: apiLimits(),
+    max_results_per_search: positiveInt(),
   }),
 });

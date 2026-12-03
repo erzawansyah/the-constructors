@@ -46,6 +46,26 @@ All start as `null` (or absent) and stop the run at the point they are read unti
 | `copy-text.yaml`            | `clinical_warning.scientist.body`                 | Non-empty text that contains `{construct_name}`                                               |
 | `copy-text.yaml`            | `clinical_warning.business.redirect_message`      | Non-empty text that contains `{construct_name}` and `{alternative_construct}`                |
 
+## Literature agent keys (literature-agent)
+
+Keys marked "starts null" stop the run at the point they are read until the owner sets them.
+
+| File                          | Key                                                     | Allowed values                                                                                   |
+| ----------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `psychometric-procedure.yaml` | `literature.max_theory_questions`                       | Positive integer; theory-choice questions asked of the Creator in one run. Owner pastes it.      |
+| `psychometric-procedure.yaml` | `literature.criteria.measures_construct`                | Non-empty text; closed question. The section is optional; an absent key reads as unset. Owner pastes it. |
+| `psychometric-procedure.yaml` | `literature.criteria.business_key_decision`             | Non-empty text; closed question. Same rules as above.                                            |
+| `pipeline-runtime.yaml`       | `stages.literature_attempt_timeout_seconds`             | Positive number (seconds); starts null; Stage_Attempt timeout of the literature stage only       |
+| `pipeline-runtime.yaml`       | `literature_tools.<api>.timeout_seconds`                | Positive number (seconds); starts null; `<api>` is `openalex`, `crossref` or `semantic_scholar`  |
+| `pipeline-runtime.yaml`       | `literature_tools.<api>.min_interval_seconds`           | Positive number (seconds); starts null; same three APIs                                          |
+| `pipeline-runtime.yaml`       | `literature_tools.max_results_per_search`               | Positive integer; starts null; results requested per search call, within each API's page limit   |
+| `copy-text.yaml`              | `literature.existing_scale_question`                    | Non-empty text that contains `{scale_list}`; starts null (owner wording)                         |
+| `copy-text.yaml`              | `literature.license_status.unknown`                     | Non-empty text; starts null (owner wording)                                                      |
+| `copy-text.yaml`              | `literature.doi_unverified_label`                       | Non-empty text; starts null (owner wording)                                                      |
+| `copy-text.yaml`              | `pipeline_run.failed_literature_incomplete`             | Non-empty text; starts null (owner wording); shown when the research reaches `literature.max_iterations` |
+| `copy-text.yaml`              | `literature.option_use_existing_scale`, `literature.option_build_new_scale`, `literature.doi_verified_label`, `literature.doi_missing_label` | Non-empty text; owner-approved (OD-L14, OD-L15) |
+| `copy-text.yaml`              | `literature.scale_list_item_template`                   | Non-empty text that contains `{scale_name}`, `{citation}`, `{doi}`, `{doi_status}` and `{license_status}`; owner-approved (OD-L15) |
+
 ## How the owner decides a value
 
 1. Find the key. The `ConfigError` message names it, for example `content_panel.i_cvi_threshold` in `psychometric-procedure.yaml`.

@@ -247,9 +247,10 @@ const numericLiteralArb: fc.Arbitrary<string> = fc.stringMatching(
 
 const textOrPlaceholderArb: fc.Arbitrary<LiteralPart> = fc.oneof(
   digitFreeTextArb.map((text): LiteralPart => ({ kind: "text", text })),
-  placeholderNameArb.map(
-    (name): LiteralPart => ({ kind: "placeholder", name }),
-  ),
+  placeholderNameArb.map((name): LiteralPart => ({
+    kind: "placeholder",
+    name,
+  })),
 );
 
 const literalPartArb: fc.Arbitrary<LiteralPart> = fc.oneof(

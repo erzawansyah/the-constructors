@@ -1,8 +1,10 @@
 /** Stub_Stage: item_writer. Calls no model and writes no scale data. */
-import type { StageImplementation } from "../outcomes";
-import { stubInputSchema, stubOutput, stubOutputSchema } from "./stub-common";
+import { literatureReportSchema } from "@/agents/literature/schemas";
 
-export const item_writerInputSchema = stubInputSchema("literature");
+import type { StageImplementation } from "../outcomes";
+import { stubOutput, stubOutputSchema } from "./stub-common";
+
+export const item_writerInputSchema = literatureReportSchema;
 export const item_writerOutputSchema = stubOutputSchema("item_writer");
 
 export const item_writerStage: StageImplementation = {

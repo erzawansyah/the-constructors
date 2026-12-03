@@ -5,6 +5,8 @@ import { z } from "zod";
 
 import { interviewBriefSchema } from "@/agents/interviewer/brief-schema";
 import type { InterviewBrief } from "@/agents/interviewer/brief-schema";
+import { literatureReportSchema } from "@/agents/literature/schemas";
+import type { LiteratureReport } from "@/agents/literature/schemas";
 import { get } from "@/lib/config";
 
 import type {
@@ -48,6 +50,74 @@ export const TEST_ONLY_INTERVIEW_BRIEF: InterviewBrief = {
   },
   interviewTurns: 1,
 };
+
+const TEST_ONLY_STATEMENT = (text: string, citations: string[]) => ({
+  text,
+  citations,
+  modelKnowledge: false,
+  emptySearchBasis: [] as string[],
+});
+
+/** TEST ONLY Literature_Report. Passes `literatureReportSchema`; fake works, no real DOI or citation. */
+export function buildTestOnlyLiteratureReport(
+  brief: InterviewBrief = TEST_ONLY_INTERVIEW_BRIEF,
+): LiteratureReport {
+  return {
+    brief,
+    framework: {
+      definition: TEST_ONLY_STATEMENT("TEST ONLY construct definition", [
+        "w-1",
+      ]),
+      dimensions: [
+        {
+          id: "d1",
+          name: "TEST ONLY dimension",
+          definition: TEST_ONLY_STATEMENT("TEST ONLY dimension definition", [
+            "w-1",
+          ]),
+          indicators: [
+            {
+              id: "d1.i1",
+              description: TEST_ONLY_STATEMENT("TEST ONLY indicator", ["w-2"]),
+            },
+          ],
+        },
+      ],
+    },
+    existingScales: [],
+    existingScaleGate: { asked: false, choice: null, interruptId: null },
+    orbitingConstructs: [],
+    theoryChoices: [],
+    works: [1, 2].map((n) => ({
+      workKey: `w-${n}`,
+      title: `TEST ONLY work ${n}`,
+      authors: ["TEST ONLY Author A"],
+      year: null,
+      doi: null,
+      containerTitle: null,
+      sourceTool: "openalex_search_works" as const,
+    })),
+  };
+}
+
+/** TEST ONLY Literature_Report for the default test brief. */
+export const TEST_ONLY_LITERATURE_REPORT: LiteratureReport =
+  buildTestOnlyLiteratureReport();
+
+/** A literature stage that completes with `TEST_ONLY_LITERATURE_REPORT`. Calls no model and no Literature_Tool. */
+export function stubLiteratureVariant(): StageImplementation {
+  return {
+    name: "literature",
+    inputSchema: interviewBriefSchema,
+    outputSchema: literatureReportSchema,
+    modelKey: "literature",
+    isStub: true,
+    persistOutput: true,
+    async run() {
+      return { kind: "completed", output: TEST_ONLY_LITERATURE_REPORT };
+    },
+  };
+}
 
 /**
  * The old one-question interviewer stub: asks once, then completes with

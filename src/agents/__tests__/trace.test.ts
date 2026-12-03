@@ -51,17 +51,25 @@ describe("traceRecordSchema", () => {
 
   it("rejects an extra key inside generationSettings and tokenUsage", () => {
     const settings = makeRecord({
-      generationSettings: { maxTokens: 1, timeoutSeconds: 1, extra: 1 } as never,
+      generationSettings: {
+        maxTokens: 1,
+        timeoutSeconds: 1,
+        extra: 1,
+      } as never,
     });
     expect(traceRecordSchema.safeParse(settings).success).toBe(false);
-    const usage = makeRecord({ tokenUsage: { primary: null, fallback: null, extra: 1 } as never });
+    const usage = makeRecord({
+      tokenUsage: { primary: null, fallback: null, extra: 1 } as never,
+    });
     expect(traceRecordSchema.safeParse(usage).success).toBe(false);
   });
 
   it("rejects a missing required field and a non-UUID run id", () => {
     const { vendor: _vendor, ...withoutVendor } = makeRecord();
     expect(traceRecordSchema.safeParse(withoutVendor).success).toBe(false);
-    expect(traceRecordSchema.safeParse(makeRecord({ runId: "not-a-uuid" })).success).toBe(false);
+    expect(
+      traceRecordSchema.safeParse(makeRecord({ runId: "not-a-uuid" })).success,
+    ).toBe(false);
   });
 
   it("rejects a finishedAt with a non-Z offset", () => {
@@ -70,7 +78,9 @@ describe("traceRecordSchema", () => {
   });
 
   it("accepts null token usage and null usage per attempt (not reported)", () => {
-    expect(traceRecordSchema.safeParse(makeRecord({ tokenUsage: null })).success).toBe(true);
+    expect(
+      traceRecordSchema.safeParse(makeRecord({ tokenUsage: null })).success,
+    ).toBe(true);
     const partial = makeRecord({
       tokenUsage: { primary: null, fallback: null },
     });

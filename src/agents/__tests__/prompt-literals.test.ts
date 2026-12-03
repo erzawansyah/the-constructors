@@ -50,16 +50,15 @@ describe("prompt numeric-literal scan", () => {
 
   describe("scanner on in-memory bodies", () => {
     it("reports integers, decimals and grouped numbers in order", () => {
-      expect(findNumericLiterals("Keep 3 items, drop 0.5, cap 1,000 or 2.5.1.")).toEqual([
-        "3",
-        "0.5",
-        "1,000",
-        "2.5.1",
-      ]);
+      expect(
+        findNumericLiterals("Keep 3 items, drop 0.5, cap 1,000 or 2.5.1."),
+      ).toEqual(["3", "0.5", "1,000", "2.5.1"]);
     });
 
     it("ignores digits inside placeholder names", () => {
-      expect(findNumericLiterals("Use {{limit_2}} and {{a1}} here.")).toEqual([]);
+      expect(findNumericLiterals("Use {{limit_2}} and {{a1}} here.")).toEqual(
+        [],
+      );
     });
 
     it("does not join digits across a placeholder", () => {
@@ -75,13 +74,15 @@ describe("prompt numeric-literal scan", () => {
     });
 
     it("reports nothing for a digit-free body", () => {
-      expect(scanTemplateText("a.md", header("1.2.3") + "Plain text {{x}}.")).toEqual([]);
+      expect(
+        scanTemplateText("a.md", header("1.2.3") + "Plain text {{x}}."),
+      ).toEqual([]);
     });
 
     it("skips literals present in a given allowlist", () => {
-      expect(scanTemplateText("a.md", header("1") + "one 7 two 8", ["7"])).toEqual([
-        "a.md: '8'",
-      ]);
+      expect(
+        scanTemplateText("a.md", header("1") + "one 7 two 8", ["7"]),
+      ).toEqual(["a.md: '8'"]);
     });
   });
 });

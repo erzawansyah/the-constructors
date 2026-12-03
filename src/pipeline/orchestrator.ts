@@ -166,6 +166,13 @@ class StageTimeout extends Error {
 class InvalidLoopBack extends Error {}
 
 const TIMEOUT_KEY = "stages.attempt_timeout_seconds";
+const LITERATURE_TIMEOUT_KEY = "stages.literature_attempt_timeout_seconds";
+
+/** The timeout key name of a stage. Chooses a key, never a value. */
+export function timeoutKeyFor(stage: StageName): string {
+  return stage === "literature" ? LITERATURE_TIMEOUT_KEY : TIMEOUT_KEY;
+}
+
 const MAX_ATTEMPTS_KEY = "stages.max_attempts";
 const ITEM_WRITER_INDEX = STAGE_ORDER.indexOf("item_writer");
 
@@ -177,12 +184,13 @@ function raceStage(
   impl: StageImplementation,
   ctx: StageContext,
   timeoutSeconds: number,
+  timeoutKey: string,
   signal: AbortSignal,
 ): Promise<unknown> {
   return new Promise((resolve, reject) => {
     // seconds to milliseconds is a unit conversion, not a config value
     const timer = setTimeout(
-      () => reject(new StageTimeout(impl.name, TIMEOUT_KEY)),
+      () => reject(new StageTimeout(impl.name, timeoutKey)),
       timeoutSeconds * 1000,
     );
     const onAbort = () => reject(new StageAborted());
@@ -328,7 +336,8 @@ export async function runClaimedRun(
       }
 
       const maxAttempts = readConfig("runtime", MAX_ATTEMPTS_KEY);
-      const timeoutSeconds = readConfig("runtime", TIMEOUT_KEY);
+      const timeoutKey = timeoutKeyFor(currentStage);
+      const timeoutSeconds = readConfig("runtime", timeoutKey);
       await flushSnapshot();
 
       const inRound = history.filter(
@@ -354,7 +363,13 @@ export async function runClaimedRun(
           ...(pending !== null ? { answer: pending.answer } : {}),
           ...(boundReached !== undefined ? { boundReached } : {}),
         };
-        const raw: unknown = await raceStage(impl, ctx, timeoutSeconds, signal);
+        const raw: unknown = await raceStage(
+          impl,
+          ctx,
+          timeoutSeconds,
+          timeoutKey,
+          signal,
+        );
         const parsed = stageOutcomeSchema.safeParse(raw);
         if (!parsed.success) {
           if (

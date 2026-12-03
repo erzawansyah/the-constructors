@@ -105,6 +105,7 @@ describe("client boundary on the real tree", () => {
     // server-only and admin.ts stay forbidden for it.
     const allowed = new Set([
       "src/agents/interviewer/real-deps.ts -> src/lib/supabase/service-role.ts",
+      "src/agents/literature/real-deps.ts -> src/lib/supabase/service-role.ts",
     ]);
     expect(
       violations.map(formatViolation).filter((v) => !allowed.has(v)),

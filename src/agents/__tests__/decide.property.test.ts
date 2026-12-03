@@ -357,12 +357,7 @@ describe("agent-foundation decision helper properties", () => {
     );
 
     type Kind =
-      | "plain"
-      | "error"
-      | "model"
-      | "timeout"
-      | "maxTokens"
-      | "inherited";
+      "plain" | "error" | "model" | "timeout" | "maxTokens" | "inherited";
     interface NodeSpec {
       kind: Kind;
       status: unknown;

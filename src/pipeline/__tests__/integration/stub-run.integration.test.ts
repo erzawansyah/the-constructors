@@ -18,7 +18,10 @@ import { PER_RUN_KEYS } from "../../config-snapshot";
 import { runClaimedRun } from "../../orchestrator";
 import { STAGE_REGISTRY, type StageName } from "../../registry";
 import type { StageImplementation } from "../../outcomes";
-import { stubInterviewerVariant } from "../../stages/test-variants";
+import {
+  stubInterviewerVariant,
+  stubLiteratureVariant,
+} from "../../stages/test-variants";
 import { createWorker } from "../../worker";
 import {
   createLocalServiceClient,
@@ -58,9 +61,11 @@ describe("stub run against the local stack", () => {
     StageImplementation
   >;
   const realInterviewer = STAGE_REGISTRY.interviewer;
+  const realLiterature = STAGE_REGISTRY.literature;
   beforeAll(async () => {
-    // The real interviewer calls a model; these tests use the one-question stub.
+    // The real interviewer and literature stages call a model; these tests use the one-question stub.
     registry.interviewer = stubInterviewerVariant();
+    registry.literature = stubLiteratureVariant();
     tmp = writeTempConfigDir(RUNTIME);
     previousConfigDir = process.env.APP_CONFIG_DIR;
     process.env.APP_CONFIG_DIR = tmp.dir;
@@ -80,6 +85,7 @@ describe("stub run against the local stack", () => {
 
   afterAll(async () => {
     registry.interviewer = realInterviewer;
+    registry.literature = realLiterature;
     if (previousConfigDir === undefined) delete process.env.APP_CONFIG_DIR;
     else process.env.APP_CONFIG_DIR = previousConfigDir;
     tmp?.remove();
