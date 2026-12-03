@@ -8,6 +8,10 @@ import "server-only";
  * `stage_results` rows only, never from `resume_state` (Requirement 8.11).
  */
 import { z } from "zod";
+import {
+  interviewBriefSchema,
+  type InterviewBrief,
+} from "@/agents/interviewer/brief-schema";
 
 import { get } from "@/lib/config";
 import { copy, type CopyKeyPath } from "@/lib/copy/copy";
@@ -34,12 +38,17 @@ export type StageAttemptStatus =
 
 export type StageNameKey = `stage_names.${StageName}`;
 
+/** Whether all, some or none of the run's attempts are Stub_Stage attempts. */
+export type StubCoverage = "all" | "some" | "none";
+
 export interface RunView {
   status: RunStatus;
   currentStage: StageName | null;
   loopRound: number;
   loopCounts: Record<LoopReason, number>;
-  isStubRun: boolean;
+  stubCoverage: StubCoverage;
+  /** Interview_Brief, set when the latest interviewer attempt succeeded and its output parses. */
+  brief: InterviewBrief | null;
   requestText: string | null;
   stages: Array<{
     name: StageName;
@@ -98,6 +107,8 @@ export interface RunRows {
   attempts: readonly AttemptRow[];
   /** Unanswered interrupts of the run. */
   openInterrupts: readonly InterruptRow[];
+  /** `metrics.output` of the succeeded interviewer attempts, newest first. */
+  interviewerOutputs?: readonly unknown[];
 }
 
 const STAGE_SET: ReadonlySet<string> = new Set(STAGE_ORDER);
@@ -120,9 +131,15 @@ function isNewer(a: AttemptRow, b: AttemptRow): boolean {
   return (a.started_at ?? "") > (b.started_at ?? "");
 }
 
+function stubCoverageOf(attempts: readonly AttemptRow[]): StubCoverage {
+  const stubs = attempts.filter((a) => a.is_stub).length;
+  if (stubs === 0) return "none";
+  return stubs === attempts.length ? "all" : "some";
+}
+
 /** Pure mapping of the selected rows to the view. */
 export function toRunView(rows: RunRows): RunView {
-  const { run, attempts, openInterrupts } = rows;
+  const { run, attempts, openInterrupts, interviewerOutputs = [] } = rows;
 
   const latest = new Map<StageName, AttemptRow>();
   let loopRound = 0;
@@ -157,11 +174,21 @@ export function toRunView(rows: RunRows): RunView {
     currentStage: isStageName(run.current_stage) ? run.current_stage : null,
     loopRound,
     loopCounts,
-    isStubRun: attempts.some((a) => a.is_stub),
+    stubCoverage: stubCoverageOf(attempts),
+    brief: null,
     requestText: typeof run.request_text === "string" ? run.request_text : null,
     stages,
   };
 
+  if (latest.get("interviewer")?.status === "succeeded") {
+    for (const output of interviewerOutputs) {
+      const parsed = interviewBriefSchema.safeParse(output);
+      if (parsed.success) {
+        view.brief = parsed.data;
+        break;
+      }
+    }
+  }
   if (run.status === "awaiting_input") {
     const q = openInterrupts.find((i) => isStageName(i.stage));
     if (q) {
@@ -268,7 +295,21 @@ export async function getRunView(runId: string): Promise<RunView | null> {
     throw new Error(`Interrupt read failed: ${interruptsRes.error.message}`);
   }
 
+  const outputsRes = await supabase
+    .from("stage_results")
+    .select("output:metrics->output")
+    .eq("run_id", runId)
+    .eq("stage_name", "interviewer")
+    .eq("status", "succeeded")
+    .order("loop_round", { ascending: false })
+    .order("attempt", { ascending: false });
+  if (outputsRes.error) {
+    throw new Error(`Interview output read failed: ${outputsRes.error.message}`);
+  }
   return toRunView({
+    interviewerOutputs: (
+      (outputsRes.data ?? []) as unknown as Array<{ output: unknown }>
+    ).map((r) => r.output),
     run: runRes.data as unknown as RunRow,
     attempts: (attemptsRes.data ?? []) as unknown as AttemptRow[],
     openInterrupts: (interruptsRes.data ?? []) as unknown as InterruptRow[],

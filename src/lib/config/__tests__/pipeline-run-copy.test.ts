@@ -50,6 +50,7 @@ const DRAFTED_PIPELINE_RUN: Readonly<Record<string, string>> = {
 
 const OWNER_WORDING_KEYS = [
   "stub_run_notice",
+  "partial_stub_notice",
   "early_end_existing_scale",
   // interviewer-agent Owner_Wording keys, written by the owner
   "answer_refused_too_long",
@@ -137,6 +138,11 @@ describe("pipeline_run copy keys", () => {
   it("stub_run_notice equals the owner's text", () => {
     expect(committed().pipeline_run.stub_run_notice).toBe(
       "This is a test run. Each step is a placeholder that uses no AI model and builds no scale.",
+    );
+  });
+  it("partial_stub_notice equals the owner's text", () => {
+    expect(committed().pipeline_run.partial_stub_notice).toBe(
+      "The interview uses an AI model. The later steps are still placeholders that use no AI model.",
     );
   });
   it("early_end_existing_scale is null (Owner_Wording)", () => {

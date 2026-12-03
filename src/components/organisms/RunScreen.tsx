@@ -8,6 +8,7 @@ import { RunStateChip } from "@/components/atoms/RunStateChip";
 import { RunNotFound } from "@/components/molecules/RunNotFound";
 import { StageList } from "@/components/molecules/StageList";
 import { StubNotice } from "@/components/molecules/StubNotice";
+import { BriefPanel } from "@/components/molecules/BriefPanel";
 import { TerminalPanel } from "@/components/molecules/TerminalPanel";
 import { CancelControl } from "@/components/organisms/CancelControl";
 import { QuestionPanel } from "@/components/organisms/QuestionPanel";
@@ -26,6 +27,8 @@ export type RunScreenProps = {
   initialView: RunScreenView;
   labels: RunScreenLabels;
   pollIntervalSeconds: number;
+  /** `runs.max_answer_chars`, the limit shown beside the free-text answer. */
+  maxAnswerChars: number;
   answerAction: (interruptId: string, answer: unknown) => Promise<AnswerResult>;
   cancelAction: (runId: string) => Promise<CancelRunResult>;
 };
@@ -47,6 +50,7 @@ export function RunScreen({
   initialView,
   labels,
   pollIntervalSeconds,
+  maxAnswerChars,
   answerAction,
   cancelAction,
 }: RunScreenProps) {
@@ -58,6 +62,8 @@ export function RunScreen({
   });
   const [cancelMessage, setCancelMessage] = useState<string | null>(null);
   const [cancelNotFound, setCancelNotFound] = useState(false);
+  const [cancelInFlight, setCancelInFlight] = useState(false);
+  const [cancelRequested, setCancelRequested] = useState(false);
   const [answeredQuestionId, setAnsweredQuestionId] = useState<string | null>(
     null,
   );
@@ -89,10 +95,15 @@ export function RunScreen({
     tone: lookup(STAGE_STATUS_TONE, stage.status, "STAGE_STATUS_TONE"),
     icon: stage.status,
   }));
-  const statusLabel = lookup(labels.runStatus, view.status, "labels.runStatus");
+  const statusLabel = view.preparingNextQuestion
+    ? labels.preparingNextQuestion
+    : lookup(labels.runStatus, view.status, "labels.runStatus");
   const statusTone = lookup(RUN_STATUS_TONE, view.status, "RUN_STATUS_TONE");
+  // A pending cancel request hides the question form (follow-up 6).
+  const cancelPending =
+    cancelInFlight || (cancelRequested && !isTerminalStatus(view.status));
   const question =
-    view.status === "awaiting_input" ? view.openQuestion : null;
+    view.status === "awaiting_input" && !cancelPending ? view.openQuestion : null;
   const cancellable = (CANCELLABLE as readonly string[]).includes(view.status);
 
   function onCancelResult(result: CancelRunResult) {
@@ -100,6 +111,7 @@ export function RunScreen({
       setCancelNotFound(true);
       return;
     }
+    if (result.status === "cancelled") setCancelRequested(true);
     setCancelMessage(result.message);
   }
 
@@ -120,7 +132,11 @@ export function RunScreen({
       <div role="status" aria-live="polite" className="[overflow-wrap:anywhere]">
         {answeredQuestionId !== null ? labels.answerSent : null}
       </div>
-      {view.isStubRun ? <StubNotice text={labels.stubNotice} /> : null}
+      {view.stubCoverage === "all" ? (
+        <StubNotice text={labels.stubNotice} />
+      ) : view.stubCoverage === "some" ? (
+        <StubNotice text={labels.partialStubNotice} />
+      ) : null}
       <div aria-live="polite">
         {poller.pollError ? (
           <p className="text-sm text-muted-foreground">{labels.pollError}</p>
@@ -138,6 +154,7 @@ export function RunScreen({
           question={question.question}
           options={question.options}
           interruptId={question.id}
+          maxAnswerChars={maxAnswerChars}
           answerAction={answerAction}
           onAnswered={setAnsweredQuestionId}
         />
@@ -148,6 +165,7 @@ export function RunScreen({
         currentStage={view.currentStage}
         items={items}
       />
+      {view.brief !== null ? <BriefPanel brief={view.brief} /> : null}
       {view.terminal !== null ? (
         <TerminalPanel
           terminal={view.terminal}
@@ -163,6 +181,7 @@ export function RunScreen({
           runId={runId}
           cancelAction={cancelAction}
           onResult={onCancelResult}
+          onPendingChange={setCancelInFlight}
         />
       ) : null}
       {cancelMessage !== null && !isTerminalStatus(view.status) ? (

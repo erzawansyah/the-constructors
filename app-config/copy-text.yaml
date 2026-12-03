@@ -169,6 +169,7 @@ pipeline_run:
   stub_question: "This is a placeholder question from a test stage. Continue the run?"
   stub_question_option_continue: "Continue"
   stub_run_notice: "This is a test run. Each step is a placeholder that uses no AI model and builds no scale."
+  partial_stub_notice: "The interview uses an AI model. The later steps are still placeholders that use no AI model."
   early_end_existing_scale: null
 
 # Interviewer (interviewer-agent). Owner_Wording stays null until the owner writes it.
@@ -209,6 +210,18 @@ run_page:
   back_to_dashboard: "Back to dashboard"
   # Follow-up chrome (run-screen). Approved by the owner.
   answered_label: "Answered"
+  # Interview-complete chrome (in-app interviewer fixes). Drafted, awaiting owner approval.
+  preparing_next_question: "Preparing the next question"
+  brief_heading: "What the interview found"
+  brief_construct_label: "Construct"
+  brief_construct_definition_label: "Definition"
+  brief_target_population_label: "Who it is for"
+  brief_intended_dimensions_label: "Parts of the construct"
+  brief_time_frame_label: "Time frame"
+  brief_context_of_use_label: "Where it will be used"
+  brief_classification_label: "Type of construct"
+  brief_classification_clinical: "Clinical"
+  brief_classification_non_clinical: "Not clinical"
 
 # Follow-up chrome (run-screen). Approved by the owner.
 nav:

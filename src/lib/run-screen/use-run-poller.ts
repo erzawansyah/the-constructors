@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createPollLoop, type PollOutcome } from "./run-poller";
 import {
   RUN_STATUSES,
+  STUB_COVERAGE_VALUES,
   shouldStopPolling,
   type RunScreenView,
 } from "./view";
@@ -38,7 +39,9 @@ function parsePollBody(body: unknown): PollOutcome {
       typeof v.status === "string" &&
       (RUN_STATUSES as readonly string[]).includes(v.status) &&
       Array.isArray(v.stages) &&
-      typeof v.isStubRun === "boolean"
+      typeof v.stubCoverage === "string" &&
+      (STUB_COVERAGE_VALUES as readonly string[]).includes(v.stubCoverage) &&
+      typeof v.preparingNextQuestion === "boolean"
     ) {
       return { kind: "view", view: v as unknown as RunScreenView };
     }

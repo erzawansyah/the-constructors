@@ -4,6 +4,7 @@ import "server-only";
  * (run-screen design "Projection"). `projectRunView` is pure; the wrappers at
  * the bottom bind the real copy helper, failure renderer and logger.
  */
+import { BRIEF_CHECKLIST_IDS } from "@/agents/interviewer/brief-schema";
 import { copy, type CopyKeyPath } from "@/lib/copy/copy";
 import { STAGE_ORDER, type StageName } from "@/pipeline/registry";
 import {
@@ -18,6 +19,7 @@ import {
   RUN_STATUSES,
   displayStageStatus,
   isTerminalStatus,
+  type BriefDisplay,
   type DisplayAttemptStatus,
   type RunScreenLabels,
   type RunScreenView,
@@ -95,6 +97,37 @@ function projectTerminal(
   }
 }
 
+const BRIEF_ENTRY_KEYS = {
+  construct_definition: "run_page.brief_construct_definition_label",
+  target_population: "run_page.brief_target_population_label",
+  intended_dimensions: "run_page.brief_intended_dimensions_label",
+  time_frame: "run_page.brief_time_frame_label",
+  context_of_use: "run_page.brief_context_of_use_label",
+} as const satisfies Record<(typeof BRIEF_CHECKLIST_IDS)[number], CopyKeyPath>;
+
+function projectBrief(
+  brief: NonNullable<RunView["brief"]>,
+  deps: ProjectionDeps,
+): BriefDisplay {
+  const { text } = deps;
+  return {
+    heading: text("run_page.brief_heading"),
+    constructLabel: text("run_page.brief_construct_label"),
+    constructName: brief.constructName,
+    entries: BRIEF_CHECKLIST_IDS.map((id) => ({
+      id,
+      label: text(BRIEF_ENTRY_KEYS[id]),
+      value: brief.checklist[id],
+    })),
+    classificationLabel: text("run_page.brief_classification_label"),
+    classificationValue: text(
+      brief.clinical.classification === "clinical"
+        ? "run_page.brief_classification_clinical"
+        : "run_page.brief_classification_non_clinical",
+    ),
+  };
+}
+
 export function projectRunView(
   runId: string,
   view: RunView,
@@ -122,7 +155,11 @@ export function projectRunView(
   return {
     status: view.status,
     currentStage: isTerminalStatus(view.status) ? null : view.currentStage,
-    isStubRun: view.isStubRun,
+    stubCoverage: view.stubCoverage,
+    preparingNextQuestion:
+      view.status === "queued" &&
+      view.stages.some((s) => s.name === "interviewer" && s.status === "asked"),
+    brief: view.brief ? projectBrief(view.brief, deps) : null,
     stages,
     openQuestion,
     terminal: projectTerminal(runId, view, deps),
@@ -175,5 +212,7 @@ export function runScreenLabels(): RunScreenLabels {
     notFound: copy("run_page.not_found"),
     backToDashboard: copy("run_page.back_to_dashboard"),
     stubNotice: copy("pipeline_run.stub_run_notice"),
+    partialStubNotice: copy("pipeline_run.partial_stub_notice"),
+    preparingNextQuestion: copy("run_page.preparing_next_question"),
   };
 }

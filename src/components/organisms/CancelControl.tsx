@@ -17,6 +17,7 @@ export function CancelControl({
   runId,
   cancelAction,
   onResult,
+  onPendingChange,
 }: {
   cancelButton: string;
   cancelPrompt: string;
@@ -25,6 +26,8 @@ export function CancelControl({
   runId: string;
   cancelAction: (runId: string) => Promise<CancelRunResult>;
   onResult: (result: CancelRunResult) => void;
+  /** Called with true while the cancel request is in flight, false after. */
+  onPendingChange?: (pending: boolean) => void;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -48,8 +51,14 @@ export function CancelControl({
   }, [confirming, restoreFocus]);
 
   function confirm() {
+    onPendingChange?.(true);
     startTransition(async () => {
-      const result = await cancelAction(runId);
+      let result: CancelRunResult;
+      try {
+        result = await cancelAction(runId);
+      } finally {
+        onPendingChange?.(false);
+      }
       setConfirming(false);
       onResult(result);
     });

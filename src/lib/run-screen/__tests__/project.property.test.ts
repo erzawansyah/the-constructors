@@ -82,7 +82,8 @@ function arbRunView(
       currentStage: fc.option(arbStage, { nil: null }),
       loopRound: fc.integer({ min: 0, max: 5 }),
       loopCounts: arbLoopCounts,
-      isStubRun: fc.boolean(),
+      stubCoverage: fc.constantFrom("all", "some", "none"),
+      brief: fc.constant(null),
       requestText: fc.option(fc.string({ maxLength: 20 }), { nil: null }),
       stages,
       openQuestion: fc.option(
@@ -240,7 +241,9 @@ const CONFIG_FILE_MARKER = "TEST ONLY config-file-marker.yaml"; // TEST ONLY
 const RUN_SCREEN_VIEW_KEYS = [
   "status",
   "currentStage",
-  "isStubRun",
+  "stubCoverage",
+  "preparingNextQuestion",
+  "brief",
   "stages",
   "openQuestion",
   "terminal",

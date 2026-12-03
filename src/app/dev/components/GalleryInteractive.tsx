@@ -80,6 +80,7 @@ export function GalleryInteractive() {
         <QuestionPanel
           {...questionPanel}
           options={["TEST ONLY option A", "TEST ONLY option B"]}
+          maxAnswerChars={2000 /* TEST ONLY */}
           interruptId="TEST-ONLY-interrupt-1"
           answerAction={async () => ({ status: "answered" })}
           onAnswered={() => { }}
@@ -89,6 +90,7 @@ export function GalleryInteractive() {
         <QuestionPanel
           {...questionPanel}
           options={null}
+          maxAnswerChars={2000 /* TEST ONLY */}
           interruptId="TEST-ONLY-interrupt-2"
           answerAction={async () => ({ status: "answered" })}
           onAnswered={() => { }}

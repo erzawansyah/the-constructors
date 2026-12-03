@@ -54,6 +54,8 @@ function labels(): RunScreenLabels {
     notFound: "TEST ONLY not found",
     backToDashboard: "TEST ONLY back",
     stubNotice: "TEST ONLY stub notice",
+    partialStubNotice: "TEST ONLY partial stub notice",
+    preparingNextQuestion: "TEST ONLY preparing",
   } as unknown as RunScreenLabels;
 }
 
@@ -61,7 +63,9 @@ function view(over: Partial<RunScreenView> = {}): RunScreenView {
   return {
     status: "running",
     currentStage: "interviewer",
-    isStubRun: false,
+    stubCoverage: "none",
+    preparingNextQuestion: false,
+    brief: null,
     stages: [{ name: "interviewer", status: "running" }],
     openQuestion: null,
     terminal: null,
@@ -83,6 +87,7 @@ function setup(over: Partial<RunScreenProps> & { initialView?: RunScreenView } =
     initialView: view(),
     labels: labels(),
     pollIntervalSeconds: POLL_SECONDS,
+    maxAnswerChars: 50, // TEST ONLY
     answerAction: vi.fn(async () => ({ status: "answered" as const })),
     cancelAction: vi.fn(),
     ...over,
@@ -137,13 +142,13 @@ describe("RunScreen", () => {
   });
 
   it("shows the Stub_Notice for isStubRun and after a poll flips it", async () => {
-    const first = setup({ initialView: view({ isStubRun: true }) });
+    const first = setup({ initialView: view({ stubCoverage: "all" }) });
     expect(screen.getByText("TEST ONLY stub notice")).toBeTruthy();
     first.unmount();
 
     setup();
     expect(screen.queryByText("TEST ONLY stub notice")).toBeNull();
-    respond(fetchMock, { kind: "view", view: view({ isStubRun: true }) });
+    respond(fetchMock, { kind: "view", view: view({ stubCoverage: "all" }) });
     await tick();
     expect(screen.getByText("TEST ONLY stub notice")).toBeTruthy();
   });
@@ -307,5 +312,95 @@ describe("RunScreen", () => {
     });
     await tick();
     expect(screen.queryByText("TEST ONLY cancel requested")).toBeNull();
+  });
+
+  it("shows the partial notice, not the stub notice, when only some attempts are stubs", () => {
+    setup({ initialView: view({ stubCoverage: "some" }) });
+    expect(screen.getByText("TEST ONLY partial stub notice")).toBeTruthy();
+    expect(screen.queryByText("TEST ONLY stub notice")).toBeNull();
+  });
+
+  it("shows no stub notice when no attempt is a stub", () => {
+    setup({ initialView: view({ stubCoverage: "none" }) });
+    expect(screen.queryByText("TEST ONLY partial stub notice")).toBeNull();
+    expect(screen.queryByText("TEST ONLY stub notice")).toBeNull();
+  });
+
+  it("shows Preparing the next question instead of the queued label", () => {
+    setup({
+      initialView: view({ status: "queued", preparingNextQuestion: true }),
+    });
+    const chip = document.querySelector('[data-slot="run-state-chip"]');
+    expect(chip?.textContent).toBe("TEST ONLY preparing");
+    cleanup();
+    setup({ initialView: view({ status: "queued" }) });
+    expect(
+      document.querySelector('[data-slot="run-state-chip"]')?.textContent,
+    ).toBe("TEST ONLY run queued");
+  });
+
+  it("shows the read-only brief when the view carries one", () => {
+    setup({
+      initialView: view({
+        status: "running",
+        brief: {
+          heading: "TEST ONLY brief heading",
+          constructLabel: "TEST ONLY construct label",
+          constructName: "TEST ONLY construct name",
+          entries: [
+            { id: "construct_definition", label: "TEST ONLY l1", value: "TEST ONLY v1" },
+            { id: "time_frame", label: "TEST ONLY l2", value: "TEST ONLY v2" },
+          ],
+          classificationLabel: "TEST ONLY class label",
+          classificationValue: "TEST ONLY class value",
+        },
+      }),
+    });
+    for (const t of [
+      "TEST ONLY brief heading",
+      "TEST ONLY construct name",
+      "TEST ONLY l1",
+      "TEST ONLY v2",
+      "TEST ONLY class value",
+    ]) {
+      expect(screen.getByText(t)).toBeTruthy();
+    }
+    expect(document.querySelector('[data-slot="brief-panel"] input, [data-slot="brief-panel"] textarea, [data-slot="brief-panel"] button')).toBeNull();
+  });
+
+  it("hides the question form while the cancel request is in flight", async () => {
+    let resolve!: (r: { status: "cancelled"; message: string }) => void;
+    const cancelAction = vi.fn(
+      () => new Promise<{ status: "cancelled"; message: string }>((r) => { resolve = r; }),
+    );
+    setup({
+      initialView: view({ status: "awaiting_input", openQuestion: QUESTION }),
+      cancelAction,
+    });
+    expect(screen.getByRole("button", { name: "TEST ONLY submit" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "TEST ONLY cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "TEST ONLY yes" }));
+    expect(screen.queryByRole("button", { name: "TEST ONLY submit" })).toBeNull();
+    await act(async () => {
+      resolve({ status: "cancelled", message: "TEST ONLY cancel requested" });
+    });
+    // The run is still awaiting_input until the worker acts; the form stays hidden.
+    expect(screen.queryByRole("button", { name: "TEST ONLY submit" })).toBeNull();
+    expect(screen.queryByText("TEST ONLY question?")).toBeNull();
+  });
+
+  it("brings the question form back when the cancel is refused", async () => {
+    const cancelAction = vi.fn(async () => ({
+      status: "refused" as const,
+      message: "TEST ONLY refused",
+    }));
+    setup({
+      initialView: view({ status: "awaiting_input", openQuestion: QUESTION }),
+      cancelAction,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "TEST ONLY cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "TEST ONLY yes" }));
+    await act(async () => {});
+    expect(screen.getByRole("button", { name: "TEST ONLY submit" })).toBeTruthy();
   });
 });

@@ -132,7 +132,9 @@ function viewFor(status: RunStatus): RunScreenView {
   return {
     status,
     currentStage: null,
-    isStubRun: false,
+    stubCoverage: "none",
+    preparingNextQuestion: false,
+    brief: null,
     stages: [],
     openQuestion: null,
     terminal: null,

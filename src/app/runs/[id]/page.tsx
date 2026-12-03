@@ -15,6 +15,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
     // Config and copy are read before the run, so an unset key stops every open (10.2, 6.6).
     const labels = runScreenLabels();
     const pollIntervalSeconds = get("runtime", "ui.poll_interval_seconds");
+    const maxAnswerChars = get("runtime", "runs.max_answer_chars");
     const view = await getRunView(id);
     if (view === null) {
       return (
@@ -32,6 +33,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
           initialView={screen}
           labels={labels}
           pollIntervalSeconds={pollIntervalSeconds}
+          maxAnswerChars={maxAnswerChars}
           answerAction={answerInterrupt}
           cancelAction={cancelRun}
         />

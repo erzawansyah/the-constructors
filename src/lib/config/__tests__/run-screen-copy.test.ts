@@ -41,6 +41,17 @@ const APPROVED_RUN_PAGE: Readonly<Record<string, string>> = {
   failure_config_file_template: "Settings file: {file}",
   back_to_dashboard: "Back to dashboard",
   answered_label: "Answered",
+  preparing_next_question: "Preparing the next question",
+  brief_heading: "What the interview found",
+  brief_construct_label: "Construct",
+  brief_construct_definition_label: "Definition",
+  brief_target_population_label: "Who it is for",
+  brief_intended_dimensions_label: "Parts of the construct",
+  brief_time_frame_label: "Time frame",
+  brief_context_of_use_label: "Where it will be used",
+  brief_classification_label: "Type of construct",
+  brief_classification_clinical: "Clinical",
+  brief_classification_non_clinical: "Not clinical",
 };
 
 const APPROVED_NAV: Readonly<Record<string, string>> = {
@@ -72,6 +83,7 @@ const APPROVED_RESTORED_NOTICE =
 
 const OWNER_WORDING_KEYS = [
   "stub_run_notice",
+  "partial_stub_notice",
   "early_end_existing_scale",
 ] as const;
 
@@ -183,6 +195,11 @@ describe("Owner_Wording keys and retired section", () => {
   it("pipeline_run.stub_run_notice equals the owner's text", () => {
     expect(committed().pipeline_run.stub_run_notice).toBe(
       "This is a test run. Each step is a placeholder that uses no AI model and builds no scale.",
+    );
+  });
+  it("pipeline_run.partial_stub_notice equals the owner's text", () => {
+    expect(committed().pipeline_run.partial_stub_notice).toBe(
+      "The interview uses an AI model. The later steps are still placeholders that use no AI model.",
     );
   });
   it("pipeline_run.early_end_existing_scale is null", () => {

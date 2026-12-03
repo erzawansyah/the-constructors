@@ -25,6 +25,7 @@ interface FakeState {
   runError: { code: string; message: string } | null;
   attempts: unknown[];
   interrupts: unknown[];
+  outputs: unknown[];
   selects: Array<{ table: string; columns: string }>;
 }
 const fake: FakeState = {
@@ -33,12 +34,18 @@ const fake: FakeState = {
   runError: null,
   attempts: [],
   interrupts: [],
+  outputs: [],
   selects: [],
 };
 
 function builder(table: string, columns: string) {
   const result = () => {
-    if (table === "stage_results") return { data: fake.attempts, error: null };
+    if (table === "stage_results") {
+      return {
+        data: columns.startsWith("output:") ? fake.outputs : fake.attempts,
+        error: null,
+      };
+    }
     return { data: fake.interrupts, error: null };
   };
   const b: Record<string, unknown> = {
@@ -101,7 +108,8 @@ describe("toRunView", () => {
     }
     expect(view.loopRound).toBe(0);
     expect(view.loopCounts).toEqual({ panel_revision: 0, too_few_items: 0 });
-    expect(view.isStubRun).toBe(false);
+    expect(view.stubCoverage).toBe("none");
+    expect(view.brief).toBeNull();
   });
 
   it("counts looped_back attempts per reason and takes the highest loop_round", () => {
@@ -136,7 +144,7 @@ describe("toRunView", () => {
     const view = toRunView({ run: run(), attempts, openInterrupts: [] });
     expect(view.loopCounts).toEqual({ panel_revision: 2, too_few_items: 1 });
     expect(view.loopRound).toBe(3);
-    expect(view.isStubRun).toBe(true);
+    expect(view.stubCoverage).toBe("all");
   });
 
   it("shows the latest attempt of a stage", () => {
@@ -289,6 +297,7 @@ describe("getRunView", () => {
     fake.runError = null;
     fake.attempts = [];
     fake.interrupts = [];
+    fake.outputs = [];
     fake.selects = [];
   });
 
@@ -321,6 +330,19 @@ describe("getRunView", () => {
     expect(runSelect?.columns).not.toMatch(/resume_state|worker|error_message/);
   });
 
+  it("reads the interviewer output into the brief once the interview succeeded", async () => {
+    fake.run = { status: "running", current_stage: "literature" };
+    fake.attempts = [
+      { ...attempt({ stage_name: "interviewer", status: "succeeded", is_stub: false }) },
+      { ...attempt({ stage_name: "literature", status: "running", is_stub: true }) },
+    ];
+    fake.outputs = [{ output: BRIEF }];
+    const view = await getRunView("run-1");
+    expect(view?.brief).toEqual(BRIEF);
+    expect(view?.stubCoverage).toBe("some");
+    const outputSelect = fake.selects.find((q) => q.columns.startsWith("output:"));
+    expect(outputSelect?.columns).toBe("output:metrics->output");
+  });
   it("selects no resume_state, worker_state or error_message", async () => {
     const view = await getRunView("run-1");
     expect(view?.status).toBe("running");
@@ -328,6 +350,7 @@ describe("getRunView", () => {
       "pipeline_runs",
       "stage_results",
       "interrupts",
+      "stage_results",
     ]);
     for (const s of fake.selects) {
       expect(s.columns).not.toMatch(/resume_state|worker|error_message/);
@@ -385,4 +408,95 @@ describe("renderFailureText", () => {
       }
     },
   );
+});
+
+// In-app interviewer fixes 1 and 4. All values are TEST ONLY.
+const BRIEF = {
+  requestText: "TEST ONLY request",
+  creatorRole: "business",
+  constructName: "TEST ONLY construct",
+  checklist: {
+    construct_definition: "TEST ONLY definition",
+    target_population: "TEST ONLY population",
+    intended_dimensions: "TEST ONLY dimensions",
+    time_frame: "TEST ONLY time frame",
+    context_of_use: "TEST ONLY context",
+  },
+  clinical: {
+    classification: "non_clinical",
+    gateChoice: null,
+    constructSource: "request",
+  },
+  interviewTurns: 3,
+};
+
+describe("toRunView stub coverage", () => {
+  const cover = (flags: boolean[]) =>
+    toRunView({
+      run: run(),
+      attempts: flags.map((is_stub, i) =>
+        attempt({ stage_name: STAGE_ORDER[i], is_stub }),
+      ),
+      openInterrupts: [],
+    }).stubCoverage;
+
+  it("is none without attempts", () => expect(cover([])).toBe("none"));
+  it("is none when no attempt is a stub", () =>
+    expect(cover([false, false])).toBe("none"));
+  it("is all when every attempt is a stub", () =>
+    expect(cover([true, true, true])).toBe("all"));
+  it("is some when real and stub attempts mix", () => {
+    expect(cover([false, true])).toBe("some");
+    expect(cover([true, false, true])).toBe("some");
+  });
+});
+
+describe("toRunView brief", () => {
+  const succeeded = [
+    attempt({ stage_name: "interviewer", status: "succeeded", is_stub: false }),
+  ];
+
+  it("returns the brief when the interviewer attempt succeeded", () => {
+    const view = toRunView({
+      run: run(),
+      attempts: succeeded,
+      openInterrupts: [],
+      interviewerOutputs: [BRIEF],
+    });
+    expect(view.brief).toEqual(BRIEF);
+  });
+
+  it("skips an output that does not parse and takes the next one", () => {
+    const view = toRunView({
+      run: run(),
+      attempts: succeeded,
+      openInterrupts: [],
+      interviewerOutputs: [{ nope: true }, BRIEF],
+    });
+    expect(view.brief).toEqual(BRIEF);
+  });
+
+  it("is null when no output parses or none exists", () => {
+    expect(
+      toRunView({
+        run: run(),
+        attempts: succeeded,
+        openInterrupts: [],
+        interviewerOutputs: [null, { nope: true }],
+      }).brief,
+    ).toBeNull();
+    expect(
+      toRunView({ run: run(), attempts: succeeded, openInterrupts: [] }).brief,
+    ).toBeNull();
+  });
+
+  it("is null while the interviewer has not succeeded", () => {
+    const view = toRunView({
+      run: run({ status: "awaiting_input" }),
+      attempts: [attempt({ stage_name: "interviewer", status: "asked" })],
+      openInterrupts: [],
+      interviewerOutputs: [BRIEF],
+    });
+    expect(view.brief).toBeNull();
+  });
 });

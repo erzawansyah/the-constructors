@@ -6,6 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AnswerResult } from "@/app/actions/pipeline-run";
 import { QuestionPanel } from "../QuestionPanel";
 
+const LIMIT = 40; // TEST ONLY
 const labels = {
   questionHeading: "T-HEADING",
   answerOptionsLabel: "T-OPTIONS",
@@ -29,6 +30,7 @@ function setup(
       question={over.question ?? "T-QUESTION"}
       options={options}
       interruptId="t-int"
+      maxAnswerChars={LIMIT}
       answerAction={action}
       onAnswered={onAnswered}
     />,
@@ -165,5 +167,39 @@ describe("QuestionPanel", () => {
     expect(screen.getByText("<i>TEST ONLY o</i>")).toBeTruthy();
     expect(container.querySelector("b")).toBeNull();
     expect(container.querySelector("i")).toBeNull();
+  });
+  it("free-text field is a growing textarea with a live n / limit count", () => {
+    setup(vi.fn<Action>());
+    const field = screen.getByLabelText("T-TEXT");
+    expect(field.tagName).toBe("TEXTAREA");
+    expect(screen.getByText("0 / 40")).toBeTruthy();
+    fireEvent.change(field, { target: { value: "line one\nline two" } });
+    expect(screen.getByText("17 / 40")).toBeTruthy();
+  });
+  it("sets the textarea height from its content", () => {
+    setup(vi.fn<Action>());
+    const field = screen.getByLabelText("T-TEXT") as HTMLTextAreaElement;
+    Object.defineProperty(field, "scrollHeight", { configurable: true, value: 123 });
+    fireEvent.change(field, { target: { value: "T-grow\n\n\n\n" } });
+    expect(field.style.height).toBe("123px");
+  });
+  it("marks the textarea invalid and described by the refusal message", async () => {
+    const action = vi
+      .fn<Action>()
+      .mockResolvedValue({ status: "refused", message: "TEST ONLY too long" });
+    setup(action);
+    const field = screen.getByLabelText("T-TEXT");
+    expect(field.getAttribute("aria-invalid")).toBeNull();
+    expect(field.getAttribute("aria-describedby")).toBeNull();
+    fireEvent.change(field, { target: { value: "T-x" } });
+    fireEvent.click(screen.getByRole("button", { name: "T-SUBMIT" }));
+    const message = await screen.findByText("TEST ONLY too long");
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(message.id).not.toBe("");
+    expect(field.getAttribute("aria-describedby")).toBe(message.id);
+  });
+  it("shows no count for an option question", () => {
+    setup(vi.fn<Action>(), { options: ["T-A"] });
+    expect(screen.queryByText(/ \/ 40/)).toBeNull();
   });
 });

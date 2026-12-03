@@ -1,9 +1,14 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+} from "react";
 import type { AnswerResult } from "@/app/actions/pipeline-run";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { buildAnswer } from "@/lib/run-screen/answer";
@@ -24,6 +29,7 @@ export function QuestionPanel({
   question,
   options,
   interruptId,
+  maxAnswerChars,
   answerAction,
   onAnswered,
 }: {
@@ -36,6 +42,8 @@ export function QuestionPanel({
   question: string;
   options: string[] | null;
   interruptId: string;
+  /** `runs.max_answer_chars`; shown as the limit of the live count. */
+  maxAnswerChars: number;
   answerAction: (interruptId: string, answer: unknown) => Promise<AnswerResult>;
   onAnswered: (interruptId: string) => void;
 }) {
@@ -46,6 +54,16 @@ export function QuestionPanel({
   const [pending, startTransition] = useTransition();
 
   const disabled = pending || answered;
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  // Grow with the content: reset, then fit to the scroll height.
+  useLayoutEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [text]);
+  const messageId = `${interruptId}-message`;
+  const countId = `${interruptId}-count`;
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -105,19 +123,27 @@ export function QuestionPanel({
         ) : (
           <div className="flex flex-col gap-2">
             <Label htmlFor={`${interruptId}-answer`}>{answerTextLabel}</Label>
-            <Input
+            <textarea
+              ref={textareaRef}
               id={`${interruptId}-answer`}
+              rows={3}
               value={text}
               onChange={(e) => setText(e.target.value)}
               disabled={disabled}
+              aria-invalid={message !== null ? true : undefined}
+              aria-describedby={message !== null ? messageId : undefined}
+              className="min-h-20 w-full resize-none overflow-hidden rounded-md border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
             />
+            <p id={countId} className="text-xs text-muted-foreground">
+              {text.length} / {maxAnswerChars}
+            </p>
           </div>
         )}
         <Button type="submit" disabled={disabled} className="self-start">
           {answerSubmit}
         </Button>
         {message !== null ? (
-          <p role="status" aria-live="polite" className="text-sm">
+          <p id={messageId} role="status" aria-live="polite" className="text-sm">
             {message}
           </p>
         ) : null}

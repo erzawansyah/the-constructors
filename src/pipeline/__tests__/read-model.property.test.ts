@@ -234,6 +234,7 @@ describe("Run_Read_Model properties", () => {
       "interrupts",
       "pipeline_runs",
       "stage_results",
+      "stage_results",
     ]);
     for (const c of state.calls) {
       for (const forbidden of ["resume_state", "worker_state", "error_message"]) {

@@ -4,7 +4,7 @@
  * no import-graph edge.
  */
 import type { StageName } from "@/pipeline/registry";
-import type { StageAttemptStatus } from "@/pipeline/read-model";
+import type { StageAttemptStatus, StubCoverage } from "@/pipeline/read-model";
 import type { RunStatus } from "@/pipeline/state-machine";
 
 export const TERMINAL_RUN_STATUSES = [
@@ -67,10 +67,29 @@ export type TerminalDisplay =
   | { kind: "failed"; body: string; configFileLine: string | null }
   | { kind: "cancelled" };
 
+/** Read-only Interview_Brief, every text already resolved from copy (run-screen follow-up 4). */
+export type BriefDisplay = {
+  heading: string;
+  constructLabel: string;
+  constructName: string;
+  entries: Array<{ id: string; label: string; value: string }>;
+  classificationLabel: string;
+  classificationValue: string;
+};
+
+export const STUB_COVERAGE_VALUES = [
+  "all",
+  "some",
+  "none",
+] as const satisfies readonly StubCoverage[];
+
 export type RunScreenView = {
   status: RunStatus;
   currentStage: StageName | null;
-  isStubRun: boolean;
+  stubCoverage: StubCoverage;
+  /** True while a queued run waits for the next interviewer question after an answer. */
+  preparingNextQuestion: boolean;
+  brief: BriefDisplay | null;
   stages: Array<{ name: StageName; status: StageDisplayStatus }>;
   openQuestion: {
     id: string;
@@ -108,6 +127,8 @@ export type RunScreenLabels = {
   notFound: string;
   backToDashboard: string;
   stubNotice: string;
+  partialStubNotice: string;
+  preparingNextQuestion: string;
 };
 
 export type Tone = "neutral" | "active" | "waiting" | "kept" | "dropped";
