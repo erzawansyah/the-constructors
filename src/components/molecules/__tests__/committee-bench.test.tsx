@@ -101,7 +101,7 @@ describe("CommitteeBench", () => {
     const { container } = renderBench({ items: long });
     for (const li of container.querySelectorAll("li")) {
       // Every text element may shrink to the column and wraps (even inside a long word).
-      const texts = li.querySelectorAll(":scope > span > span:not([data-slot=bench-chip])");
+      const texts = li.querySelectorAll(":scope > [data-slot=bench-text] > span:not([data-slot=bench-chip])");
       expect(texts.length).toBeGreaterThanOrEqual(2);
       for (const t of texts) {
         expect(t.className).toContain("min-w-0");
