@@ -1,37 +1,28 @@
 import type { Metadata } from "next";
-import {
-  Bricolage_Grotesque,
-  Geist_Mono,
-  Hanken_Grotesk,
-  Newsreader,
-} from "next/font/google";
+import { DM_Mono, Fraunces, Rethink_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { THEME_SCRIPT } from "@/lib/visual/theme-script";
 import "./globals.css";
 
-const hanken = Hanken_Grotesk({
+const rethink = Rethink_Sans({
   subsets: ["latin"],
-  variable: "--font-hanken",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-rethink",
   display: "swap",
 });
 
-const bricolage = Bricolage_Grotesque({
+const fraunces = Fraunces({
   subsets: ["latin"],
   axes: ["opsz"],
-  variable: "--font-bricolage",
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-fraunces",
   display: "swap",
 });
 
-const newsreader = Newsreader({
+const dmMono = DM_Mono({
   subsets: ["latin"],
-  axes: ["opsz"],
-  variable: "--font-newsreader",
-  display: "swap",
-});
-
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
+  weight: ["400", "500"],
+  variable: "--font-dm-mono",
   display: "swap",
 });
 
@@ -44,7 +35,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${hanken.variable} ${bricolage.variable} ${newsreader.variable} ${geistMono.variable}`}
+      className={`${rethink.variable} ${fraunces.variable} ${dmMono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />

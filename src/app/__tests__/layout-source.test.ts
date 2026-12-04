@@ -5,25 +5,19 @@ import { describe, expect, it } from "vitest";
 const src = readFileSync(join(process.cwd(), "src/app/layout.tsx"), "utf8");
 
 describe("root layout source (FR-VIS-09, FR-VIS-10)", () => {
-  it("imports the four families from next/font/google", () => {
+  it("imports the three families from next/font/google", () => {
     const m = /import \{([^}]*)\} from "next\/font\/google"/.exec(src);
     expect(m).not.toBeNull();
-    for (const f of [
-      "Bricolage_Grotesque",
-      "Geist_Mono",
-      "Hanken_Grotesk",
-      "Newsreader",
-    ]) {
+    for (const f of ["DM_Mono", "Fraunces", "Rethink_Sans"]) {
       expect(m![1]).toContain(f);
     }
   });
 
-  it("declares the four font variables", () => {
+  it("declares the three font variables", () => {
     for (const v of [
-      "--font-hanken",
-      "--font-bricolage",
-      "--font-newsreader",
-      "--font-geist-mono",
+      "--font-rethink",
+      "--font-fraunces",
+      "--font-dm-mono",
     ]) {
       expect(src).toContain(`"${v}"`);
     }
@@ -36,6 +30,12 @@ describe("root layout source (FR-VIS-09, FR-VIS-10)", () => {
   it("uses dangerouslySetInnerHTML once, with THEME_SCRIPT", () => {
     expect(src.match(/dangerouslySetInnerHTML/g)).toHaveLength(1);
     expect(src).toContain("dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }}");
+  });
+
+  it("no longer loads the old families", () => {
+    for (const f of ["Hanken_Grotesk", "Bricolage_Grotesque", "Newsreader", "Geist"]) {
+      expect(src).not.toContain(f);
+    }
   });
 
   it("does not load Geist Sans", () => {
