@@ -26,6 +26,15 @@ const HATCHED_FROM_RUNG = 4;
 /** Rungs listed top to bottom (Requirement 3.5). */
 const LISTED_RUNGS = [5, 4, 3, 2, 1] as const;
 
+/** Minimum height of each rung from 600 px, rising from rung 1 to rung 5. */
+const STEP_HEIGHT: Record<(typeof LISTED_RUNGS)[number], string> = {
+  1: "@min-[600px]:min-h-16",
+  2: "@min-[600px]:min-h-24",
+  3: "@min-[600px]:min-h-32",
+  4: "@min-[600px]:min-h-40",
+  5: "@min-[600px]:min-h-48",
+};
+
 /** The human gate sits after this rung, i.e. between rung 4 and rung 3 (Requirement 3.6). */
 const HUMAN_GATE_AFTER: ValidityTier = 4;
 
@@ -46,10 +55,20 @@ export function ValidityLadderFull({
 }: ValidityLadderFullProps) {
   assertValidityTier(tier);
   return (
-    <div data-slot="validity-ladder-full" data-tier={tier} className="flex flex-col gap-3">
-      <ol aria-label={heading} className="flex flex-col gap-1">
+    <div data-slot="validity-ladder-full" data-tier={tier} className="@container flex flex-col gap-3">
+      {/*
+        Below 600 px wide: a vertical list, 5 down to 1, a marker on the left of each row.
+        From a 600 px wide container (container query, so the gallery can show both widths): the same list reversed into steps of rising height (1 to 3 filled,
+        4 and 5 striped), the human gate as a heavy dashed rule between 3 and 4.
+        DOM order never changes, so reading order and aria-current stay the same.
+      */}
+      <ol
+        aria-label={heading}
+        className="flex flex-col gap-1 @min-[600px]:flex-row-reverse @min-[600px]:items-end @min-[600px]:gap-2"
+      >
         {LISTED_RUNGS.flatMap((rung) => {
           const current = rung === tier;
+          const hatched = rung >= HATCHED_FROM_RUNG;
           const row = (
             <li
               key={`rung-${rung}`}
@@ -58,14 +77,26 @@ export function ValidityLadderFull({
               data-current={current ? "true" : undefined}
               aria-current={current ? "step" : undefined}
               className={
+                "flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 rounded-2xl border px-3 py-2 @min-[600px]:flex-1 @min-[600px]:flex-col @min-[600px]:items-start @min-[600px]:rounded-b-md " +
+                STEP_HEIGHT[rung] +
                 (current
-                  ? "flex flex-wrap items-baseline gap-2 rounded-md border border-primary bg-muted px-3 py-2 font-semibold"
-                  : "flex flex-wrap items-baseline gap-2 rounded-md border border-transparent px-3 py-2 text-muted-foreground") +
-                (rung >= HATCHED_FROM_RUNG ? " rung-hatched" : "")
+                  ? " border-2 border-accent-mark bg-accent-mark/10 font-semibold"
+                  : hatched
+                    ? " border-transparent text-muted-foreground"
+                    : " border-transparent bg-muted text-muted-foreground") +
+                (hatched ? " rung-hatched" : "")
               }
             >
+              <span
+                aria-hidden="true"
+                data-slot="rung-marker"
+                className={
+                  "h-4 w-1.5 shrink-0 self-center rounded-full @min-[600px]:hidden " +
+                  (current ? "bg-accent-mark" : "bg-muted-foreground/50")
+                }
+              />
               <MonoNumber value={rung} />
-              <span>{rungLabels[rung]}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{rungLabels[rung]}</span>
               {maxRungNote && rung === NOTE_RUNG ? (
                 <span data-slot="validity-max-rung-note" className="text-sm font-normal italic">
                   {maxRungNote}
@@ -82,7 +113,7 @@ export function ValidityLadderFull({
               key="human-gate"
               role="separator"
               data-slot="validity-human-gate"
-              className="border-y-2 border-solid border-foreground px-3 py-1 text-sm italic text-muted-foreground"
+              className="border-y-4 border-solid border-foreground px-3 py-1 text-sm italic text-muted-foreground @min-[600px]:w-28 @min-[600px]:shrink-0 @min-[600px]:self-stretch @min-[600px]:border-y-0 @min-[600px]:border-l-4 @min-[600px]:border-dashed @min-[600px]:py-0 @min-[600px]:pr-0 @min-[600px]:[overflow-wrap:anywhere]"
             >
               {humanGate}
             </li>,

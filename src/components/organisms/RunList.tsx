@@ -25,18 +25,18 @@ export type RunListProps = {
 export function RunList({ heading, emptyText, runs }: RunListProps) {
   return (
     <section data-slot="run-list" className="flex min-w-0 flex-col gap-3">
-      <h2 className="text-lg font-semibold">{heading}</h2>
+      <h2 className="font-heading text-lg font-semibold">{heading}</h2>
       {runs.length === 0 ? (
         <p data-slot="run-list-empty" className="text-sm text-muted-foreground">
           {emptyText}
         </p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col divide-y overflow-hidden rounded-[1.5rem] border bg-card shadow-card">
           {runs.map((run) => (
             <li key={run.id} className="min-w-0">
               <Link
                 href={`/runs/${encodeURIComponent(run.id)}`}
-                className="flex min-w-0 flex-col gap-2 rounded-lg border p-3 hover:bg-muted/50"
+                className="flex min-w-0 flex-col gap-2 p-3 hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-mark"
               >
                 {run.requestText === null ? null : (
                   <span className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">

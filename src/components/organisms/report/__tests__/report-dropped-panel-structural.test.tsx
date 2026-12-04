@@ -32,6 +32,24 @@ describe("ReportDropped", () => {
     expect(screen.getByText("0.25")).toBeTruthy();
   });
 
+  it("shows the stage as a chip with a decorative portrait and the member name when the name is known", () => {
+    const r = report();
+    const stage = r.dropped[0].stage;
+    const { container } = render(
+      <ReportDropped dropped={r.dropped} decimals={2} labels={labels} memberNames={{ [stage]: "T-MEMBER" }} />,
+    );
+    const chip = container.querySelector('[data-slot="stage-chip"]');
+    expect(chip?.textContent).toBe("T-MEMBER");
+    expect(chip?.querySelector('[data-slot="member-portrait"]')?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("keeps the raw stage code when no member name is given", () => {
+    const r = report();
+    const { container } = render(<ReportDropped dropped={r.dropped} decimals={2} labels={labels} />);
+    expect(container.querySelector('[data-slot="stage-chip"]')).toBeNull();
+    expect(screen.getAllByText(r.dropped[0].stage).length).toBeGreaterThan(0);
+  });
+
   it("shows the none text for no dropped items and not-computed for a null threshold", () => {
     const r = report();
     render(<ReportDropped dropped={[]} decimals={2} labels={labels} />);

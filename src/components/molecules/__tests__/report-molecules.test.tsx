@@ -47,3 +47,14 @@ describe("PrintButton", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("ReportTable scroll box", () => {
+  it("scrolls inside its own focusable box and keeps the table", async () => {
+    const { ReportTable } = await import("../ReportTable");
+    const { container } = render(<ReportTable columns={["TEST ONLY a"]} rows={[["TEST ONLY b"]]} />);
+    const box = container.querySelector("[data-slot=report-table-scroll]") as HTMLElement;
+    expect(box.className).toContain("overflow-x-auto");
+    expect(box.getAttribute("tabindex")).toBe("0");
+    expect(box.querySelector("table[data-slot=report-table]")).not.toBeNull();
+  });
+});

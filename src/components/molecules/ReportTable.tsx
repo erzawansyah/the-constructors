@@ -10,7 +10,12 @@ export type ReportTableProps = {
 /** A plain data table. Cell content is React text or nodes, never HTML strings. */
 export function ReportTable({ columns, rows }: ReportTableProps) {
   return (
-    <div className="min-w-0 overflow-x-auto">
+    // Wide tables scroll inside this box, never the page; the right-edge fade is the scroll hint.
+    <div
+      data-slot="report-table-scroll"
+      tabIndex={0}
+      className="report-scroll min-w-0 overflow-x-auto rounded-2xl border"
+    >
       <table data-slot="report-table" className="w-full border-collapse text-left text-sm">
         <thead>
           <tr>

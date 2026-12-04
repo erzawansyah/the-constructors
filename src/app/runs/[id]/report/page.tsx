@@ -17,6 +17,7 @@ import { PageShell } from "@/components/templates/PageShell";
 import { get } from "@/lib/config";
 import { withConfigErrorSurfaced } from "@/lib/config/surface-config-error";
 import { copy } from "@/lib/copy/copy";
+import { committeeLabels } from "@/lib/run-screen/committee-labels";
 import { reportLabels } from "@/lib/report/labels";
 import { getReportView } from "@/lib/report/read-model";
 import { classifyEdits } from "@/lib/review/edited";
@@ -58,6 +59,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
     const { report, edits, scaleExists, scaleId } = view;
     const { edited, added } = classifyEdits(edits);
     const t = labels.table;
+    const { memberNames } = committeeLabels();
     return (
       <PageShell>
         <main className="flex min-w-0 flex-col gap-8 p-4">
@@ -127,6 +129,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           <ReportDropped
             dropped={report.dropped}
             decimals={decimals}
+            memberNames={memberNames}
             labels={{
               section: labels.text.section_dropped,
               none: labels.text.no_dropped_items,

@@ -45,11 +45,11 @@ export function DashboardList({
     );
   }
   return (
-    <ul data-slot="dashboard-list" className="flex flex-col gap-3">
+    <ul data-slot="dashboard-list" className="flex flex-col divide-y overflow-hidden rounded-[1.5rem] border bg-card shadow-card">
       {scales.map((scale) => (
         <li
           key={scale.id}
-          className="flex min-w-0 flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"
+          className="flex min-w-0 flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between"
         >
           <Link
             href={`/dashboard/scales/${encodeURIComponent(scale.id)}`}

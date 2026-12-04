@@ -116,7 +116,12 @@ export function CatalogCard(props: CatalogCardProps) {
       : `/s/${encodeURIComponent(linkToken)}`;
 
   return (
-    <Card data-slot="catalog-card" data-source-type={props.sourceType} size="sm">
+    <Card
+      data-slot="catalog-card"
+      data-source-type={props.sourceType}
+      size="sm"
+      className={props.sourceType === "app_built" ? "bg-muted" : undefined}
+    >
       <CardHeader>
         <CardTitle>
           {href === null ? (
