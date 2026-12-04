@@ -157,12 +157,12 @@ The order:
     - Use `helpers.R` (`assert_true`, `assert_equal`). Cases: `tokens_equal` equal, different, different length, empty vs non-empty, multibyte; `is_authorized` with no header, `Basic x`, `Bearer ` with an empty value, wrong token, right token, extra spaces; the filter with no token header returns status 401, header `WWW-Authenticate`, and the fixed body; wrong token 401; non-Bearer scheme 401; right token forwards (test style chosen in 10.1: `withRestarts` or a router-level check of the registered filters); `/health` forwards with a token set and no header; `build_router(token = "")` registers no auth filter; the CORS `OPTIONS` preflight answers 204 without a token when CORS is on; the 401 body and captured stdout and stderr do not contain the test token (`TEST ONLY token`). Run `Rscript tests/run_all.R` from `r-service/`; all existing tests must still pass.
     - _Requirements: FR-RAUTH-09, FR-RAUTH-05_
 
-- [ ] 11. R_Client header
-  - [ ] 11.1 Check the client file (structural-and-rehearsal task 5.1 owns creating it and runs before this spec; this task only adds the token header)
+- [x] 11. R_Client header
+  - [x] 11.1 Check the client file (structural-and-rehearsal task 5.1 owns creating it and runs before this spec; this task only adds the token header)
     - Check that `src/lib/r-service/client.ts` exists and exports `buildHeaders`. If it does not (structural-and-rehearsal task 5 not built), stop this task, report `src/lib/r-service/client.ts is missing; the header change waits for structural-and-rehearsal task 5`, and note in the report the exact change of design "R_Client header" for that spec to include. Do not create the client here.
     - _Requirements: FR-RAUTH-07_
 
-  - [ ] 11.2 Change and test `buildHeaders`
+  - [x] 11.2 Change and test `buildHeaders`
     - Apply the design change: `buildHeaders(env = process.env)` adds `Authorization: Bearer <token>` when `R_SERVICE_TOKEN` is non-empty. Check that the client's logger and error paths do not log headers. Write `src/lib/r-service/__tests__/client-auth.test.ts`: `no header when R_SERVICE_TOKEN is unset`; `no header when it is empty`; `adds the Bearer header when set`; `a failed call's error text does not contain the token`.
     - _Requirements: FR-RAUTH-07, FR-RAUTH-05_
 

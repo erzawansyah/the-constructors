@@ -1,7 +1,7 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createRClient, type RCallLog } from "../client";
 import { RServiceError } from "../errors";
@@ -256,10 +256,16 @@ describe("R client", () => {
   });
 
   it("no auth header is sent", async () => {
-    const baseUrl = await start(json(200, cfaSuccess));
-    await createRClient({ baseUrl, timeoutMs: 5000 }).cfa(cfaRequest);
-    expect(seen[0].headers.authorization).toBeUndefined();
-    expect(seen[0].headers["content-type"]).toBe("application/json");
+    // Explicit empty env: do not read the real R_SERVICE_TOKEN of the machine.
+    vi.stubEnv("R_SERVICE_TOKEN", "");
+    try {
+      const baseUrl = await start(json(200, cfaSuccess));
+      await createRClient({ baseUrl, timeoutMs: 5000 }).cfa(cfaRequest);
+      expect(seen[0].headers.authorization).toBeUndefined();
+      expect(seen[0].headers["content-type"]).toBe("application/json");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("logger never receives embeddings or responses", async () => {

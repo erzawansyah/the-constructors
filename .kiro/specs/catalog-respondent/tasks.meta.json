@@ -1,0 +1,41 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "11.1 Check the client file (structural-and-rehearsal task 5.1 owns creating it and runs before this spec; this task only adds the token header)": [
+      {
+        "executionId": "f90b641d-b092-4d1d-a6a2-e7bc1c7fd953",
+        "chatSessionId": "sess_25486f4e-c41d-4950-a341-8f8d7e30044a",
+        "timestamp": 1796351515097
+      },
+      {
+        "executionId": "f90b641d-b092-4d1d-a6a2-e7bc1c7fd953",
+        "chatSessionId": "sess_25486f4e-c41d-4950-a341-8f8d7e30044a",
+        "timestamp": 1796351533030
+      },
+      {
+        "executionId": "f90b641d-b092-4d1d-a6a2-e7bc1c7fd953",
+        "chatSessionId": "sess_25486f4e-c41d-4950-a341-8f8d7e30044a",
+        "timestamp": 1796351754153
+      }
+    ],
+    "11. R_Client header": [
+      {
+        "executionId": "f90b641d-b092-4d1d-a6a2-e7bc1c7fd953",
+        "chatSessionId": "sess_25486f4e-c41d-4950-a341-8f8d7e30044a",
+        "timestamp": 1796351754305
+      }
+    ],
+    "11.2 Change and test `buildHeaders`": [
+      {
+        "executionId": "f90b641d-b092-4d1d-a6a2-e7bc1c7fd953",
+        "chatSessionId": "sess_25486f4e-c41d-4950-a341-8f8d7e30044a",
+        "timestamp": 1796351754391
+      },
+      {
+        "executionId": "f90b641d-b092-4d1d-a6a2-e7bc1c7fd953",
+        "chatSessionId": "sess_25486f4e-c41d-4950-a341-8f8d7e30044a",
+        "timestamp": 1796351763937
+      }
+    ]
+  }
+}

@@ -51,12 +51,21 @@ export interface RClientDeps {
 }
 
 /**
- * Request headers. Content type only.
- * The R service accepts a bearer token when R_SERVICE_TOKEN is set; no token
- * header is sent in this spec. The catalog-respondent spec (task 11) adds it here.
+ * Request headers. Adds `Authorization: Bearer <token>` when R_SERVICE_TOKEN
+ * is non-empty. The token is a deploy secret: never log headers or the token.
+ * `env` is a parameter for tests.
  */
-export function buildHeaders(): Record<string, string> {
-  return { "content-type": "application/json" };
+export function buildHeaders(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    "content-type": "application/json",
+  };
+  const token = env.R_SERVICE_TOKEN;
+  if (token !== undefined && token !== "") {
+    headers.authorization = `Bearer ${token}`;
+  }
+  return headers;
 }
 
 function pathOf(issuePath: ReadonlyArray<PropertyKey>): string {
