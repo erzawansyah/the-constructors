@@ -5,10 +5,15 @@ export type ReportTableProps = {
   columns: readonly string[];
   /** One array of cells per row; each row has one cell per column. */
   rows: readonly (readonly ReactNode[])[];
+  /**
+   * Column indexes that hold running text (item text, decisions, rationales). They keep a
+   * minimum width so a wide neighbour column cannot squeeze them into one word per line.
+   */
+  textColumns?: readonly number[];
 };
 
 /** A plain data table. Cell content is React text or nodes, never HTML strings. */
-export function ReportTable({ columns, rows }: ReportTableProps) {
+export function ReportTable({ columns, rows, textColumns = [] }: ReportTableProps) {
   return (
     // Wide tables scroll inside this box, never the page; the right-edge fade is the scroll hint.
     <div
@@ -38,7 +43,14 @@ export function ReportTable({ columns, rows }: ReportTableProps) {
           {rows.map((row, r) => (
             <tr key={r} className="align-top">
               {row.map((cell, c) => (
-                <td key={c} className="border-t border-border px-[18px] py-3 break-words">
+                <td
+                  key={c}
+                  data-text-column={textColumns.includes(c) ? "true" : undefined}
+                  className={
+                    "border-t border-border px-[18px] py-3 break-words [&_[data-slot=mono-number]]:inline-block [&_[data-slot=mono-number]]:max-w-[22rem] [&_[data-slot=mono-number]]:[overflow-wrap:anywhere]" +
+                    (textColumns.includes(c) ? " min-w-[16rem]" : "")
+                  }
+                >
                   {cell}
                 </td>
               ))}

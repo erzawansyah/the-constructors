@@ -28,10 +28,10 @@ export function MemberChip({ stage, name }: MemberChipProps) {
       data-stage={stage}
       title={stage}
       style={{ "--member-color": look.color, "--member-tint": look.tint } as CSSProperties}
-      className="member-tint inline-flex max-w-full items-center gap-1.5 rounded-full border py-0.5 pr-3 pl-0.5 text-[13px] font-[650]"
+      className="member-tint inline-flex shrink-0 items-center gap-1.5 rounded-full border py-0.5 pr-3 pl-0.5 text-[13px] font-[650] whitespace-nowrap"
     >
-      <MemberPortrait stage={stage} state="answered" className="size-6" />
-      <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
+      <MemberPortrait stage={stage} state="answered" className="size-6" hideProp />
+      <span>{name}</span>
     </span>
   );
 }
