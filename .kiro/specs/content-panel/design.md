@@ -84,7 +84,7 @@ export function attainableICviValues(judgeCount: number): number[];        // [0
 
 ```ts
 // shortcut: n <= 50 keeps C(n, a) below 2^53; a Panel is a handful of Judges. Upgrade to BigInt if a panel ever exceeds 50.
-// Source of the formula: Polit, Beck & Owen (2007) as cited by Almanasreh et al. (2019); owner verifies it (OD-CP-2b).
+// Source of the formula: Polit, Beck & Owen (2007) as cited by Almanasreh et al. (2019); owner verified it 4 Dec 2026 (OD-CP-2b, closed).
 ```
 
 The factor `0.5` belongs to the formula. It gets a comment, not a config key, and the prompt literal scan does not cover `.ts` files. `exclude_from_denominator` with every Judge uncertain gives n = 0, so I-CVI and k* are `null` and the verdict is `fail: no_valid_ratings`.

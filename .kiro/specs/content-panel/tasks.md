@@ -91,7 +91,7 @@ Order:
 - [x] 5. Checkpoint: pure core, config, prompts
   - Run `npm test` and `npm run typecheck`; both must pass. Ask the user if questions arise.
 
-- [~] 6. The core
+- [x] 6. The core
   - [x] 6.1 Create `src/agents/content-panel/pool-port.ts`
     - `PanelPoolPort`: `load(runId)` (wraps `PoolStore.load`) returning the Pool_Record, with the `panel_rating` entries by subject; `appendRating`, `appendVerdict`, `appendRevisionRequest`, `appendDropped` (an `item_status` entry), `appendEntries` (for the entries a coverage plan returns), each calling `PoolStore.append(runId, stageResultId, [entry])` and idempotent (a second append of the same subject is a no-op for this port, built on `DuplicatePoolEntryError`). Also a `MemoryPanelPoolPort` for tests, built on item-pool's `MemoryPoolStore`. This file is the only importer of `src/agents/pool/*`. Put the task 1.1 findings in the header comment.
     - _Requirements: FR-PANEL-02, FR-PANEL-13, FR-PANEL-32, FR-PANEL-33_
@@ -110,10 +110,10 @@ Order:
   - [x] 6.5 Source scan: `content-panel-source-scan.test.ts`
     - Over `src/agents/content-panel/**` (without tests and `live/`) and the two templates: no import from `src/pipeline/`, no vendor or model name outside config, no `??` or `||` on a `content_panel.*` read, no network or Supabase client creation at import time, no phrase "content validity". Register `src/agents/content-panel/` in `agents-source-scan.test.ts` if that test keeps a folder list.
     - _Requirements: FR-PANEL-02, FR-PANEL-38_
-  - [~] 6.6 **Owner gate (can wait, blocks only 6.7):** the owner verifies the k* formula (OD-CP-2b) (deferred by the owner; OD-CP-2b stays open)
+  - [x] 6.6 **Owner gate (can wait, blocks only 6.7):** the owner verifies the k* formula (OD-CP-2b) (verified by Erza on 4 Dec 2026; OD-CP-2b closed)
     - Show the owner the formula as written in `chanceAgreement` and `modifiedKappa`, ask for the Polit, Beck & Owen (2007) check and one worked row (A, N, Pc, k*). Write nothing until the owner replies.
     - _Requirements: FR-PANEL-22_
-  - [~] 6.7 Un-skip the worked-value test (deferred by the owner with 6.6; OD-CP-2b stays open)
+  - [x] 6.7 Un-skip the worked-value test (done: Almanasreh et al. 2019, p. 5 row, N = 7, A = 6, I-CVI 0.86, k* 0.85; Pc = 7/128 asserted as derived; OD-CP-2b closed)
     - Replace the `it.skip` case from task 1.6 with the owner's row, copied verbatim and labeled with its source. If the owner's value disagrees with the formula, report both and stop; change no formula.
     - _Requirements: FR-PANEL-22_
 

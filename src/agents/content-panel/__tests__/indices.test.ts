@@ -69,10 +69,17 @@ describe("content-panel indices", () => {
     expect(() => attainableICviValues(0)).toThrow(RangeError);
   });
 
-  // TODO(OD-CP-2b): the owner supplies one worked row (A, N, Pc, k*) from the
-  // source table (Polit, Beck & Owen 2007). Copy it here verbatim with its
-  // source and un-skip (task 6.7). No value is typed before then.
-  it.skip("worked value from owner source (OD-CP-2b)", () => {
-    // intentionally empty
+  // Worked row from Almanasreh et al. (2019, p. 5): N = 7 experts, A = 6 rated
+  // the item relevant, I-CVI = 6/7 = 0.86, k* = 0.85 ("Excellent").
+  // The source prints no Pc value. Formula verified by the owner (OD-CP-2b, 4 Dec 2026).
+  it("worked value from owner source (OD-CP-2b)", () => {
+    const t = { a: 6, n: 7, uncertain: 0 };
+    const i = iCvi(t) as number;
+    const pc = chanceAgreement(7, 6);
+    const kappa = modifiedKappa(i, pc) as number;
+    expect(i).toBeCloseTo(0.86, 2);
+    expect(kappa).toBeCloseTo(0.85, 2);
+    // Derived from the formula C(7, 6) * 0.5^7 = 7/128, not printed in the source.
+    expect(pc).toBeCloseTo(7 / 128, 12);
   });
 });

@@ -38,7 +38,7 @@ export function iCvi(t: Tally): number | null {
 }
 
 // shortcut: n <= 50 keeps C(n, a) below 2^53; a Panel is a handful of Judges. Upgrade to BigInt if a panel ever exceeds 50.
-// Source of the formula: Polit, Beck & Owen (2007) as cited by Almanasreh et al. (2019); owner verifies it (OD-CP-2b).
+// Source of the formula: Polit, Beck & Owen (2007) as cited by Almanasreh et al. (2019); owner verified it 4 Dec 2026 (OD-CP-2b, closed).
 export function chanceAgreement(n: number, a: number): number {
   if (!Number.isInteger(n) || !Number.isInteger(a)) {
     throw new RangeError(`chanceAgreement: n and a must be integers (n=${n}, a=${a})`);

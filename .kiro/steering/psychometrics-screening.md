@@ -17,7 +17,7 @@ How the three screening stages work, what their results mean, and what they must
 - **`Uncertain` ratings** are recorded as `Uncertain` and never coerced into another option. How they enter the indices is an owner decision; do not choose a rule.
 - **Revision loops are bounded** by config, and pre-revision versions are kept, because LLM-suggested revisions can make items worse.
 
-**Transition note (content-panel):** the panel is built in `src/agents/content-panel/`: I-CVI, S-CVI/Ave and k* are computed in pure functions, and `Uncertain` handling, the relevant options and the comparison directions are config keys, still `null` until the owner decides them. The stage output holds `c` and `d` as `null`. The `distinctiveness_mode` key accepts `off` and `record` only, and `record` stores the ratings without computing c or d. The c and d formulas stay open (OD-CP-3). The k* formula awaits the owner's check against a worked row (OD-CP-2b).
+**Transition note (content-panel):** the panel is built in `src/agents/content-panel/`: I-CVI, S-CVI/Ave and k* are computed in pure functions, and `Uncertain` handling, the relevant options and the comparison directions are config keys, still `null` until the owner decides them. The stage output holds `c` and `d` as `null`. The `distinctiveness_mode` key accepts `off` and `record` only, and `record` stores the ratings without computing c or d. The c and d formulas stay open (OD-CP-3). The k* formula was verified by the owner on 4 Dec 2026 against a worked row (OD-CP-2b, closed).
 
 **c/d formulas are an open question.** Implement them only after the owner verifies the exact formulas against Colquitt et al. (2019). Do not use an approximate or "similar" formula from another source.
 
