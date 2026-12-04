@@ -48,6 +48,7 @@ import {
   cancelledStageTemplate,
   minutesSample,
   runPageLayout,
+  runPageFinished,
   stepProgressFloorCard,
   stepProgressTemplate,
   atomSamples,
@@ -299,7 +300,7 @@ export default function ComponentGalleryPage() {
                   }
                 />
               </Block>
-              <Block title={`CommitteeBench stacked (${isDark ? "dark" : "light"})`}>
+              <Block title={`CommitteeBench one row (${isDark ? "dark" : "light"})`}>
                 <CommitteeBench {...runPageLayout.bench} />
               </Block>
               <Block title={`Run page layout: bench, floor card and Minutes (${isDark ? "dark" : "light"})`}>
@@ -323,6 +324,12 @@ export default function ComponentGalleryPage() {
                     </div>
                     <MinutesList {...runPageLayout.minutes} />
                   </div>
+                </div>
+              </Block>
+              <Block title={`Run page layout, finished: bench and full-width Minutes (${isDark ? "dark" : "light"})`}>
+                <div data-slot="gallery-finished-layout" className="flex min-w-0 flex-col gap-6">
+                  <CommitteeBench {...runPageFinished.bench} />
+                  <MinutesList {...runPageFinished.minutes} />
                 </div>
               </Block>
             </div>
