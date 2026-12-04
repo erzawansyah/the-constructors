@@ -205,7 +205,7 @@ describe("visual-committee Tier B run-page gallery samples", () => {
       samples.runPageLayout.bench.heading,
     ];
     for (const s of strings) expect(s).toContain("TEST ONLY");
-    expect(samples.runPageLayout.bench.compact).toBe(true);
+    expect(samples.runPageLayout.bench.moreStepsTemplate).toContain("TEST ONLY");
   });
 });
 

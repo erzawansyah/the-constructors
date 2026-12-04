@@ -10,6 +10,7 @@ const base = {
   responseCount: 3,
   normsTarget: 10,
   countTemplate: "TEST ONLY {count} of {target}",
+  takeLabel: "TEST ONLY take",
 };
 
 const external: CatalogCardProps = {
@@ -71,6 +72,69 @@ describe("CatalogCard citation line", () => {
   it("no link to take the scale when linkToken is null", () => {
     render(<CatalogCard {...external} doi={null} linkToken={null} />);
     expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("the source chip comes before the title, and the citation label before the citation text", () => {
+    render(<CatalogCard {...external} />);
+    const chip = document.querySelector('[data-slot="external-label"]')!;
+    const title = document.querySelector('[data-slot="card-title"]')!;
+    expect(chip.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const label = screen.getByText("TEST ONLY cite");
+    expect(label.tagName).toBe("DT");
+    expect(label.nextElementSibling?.textContent).toContain("TEST ONLY citation text");
+  });
+
+  it("clamps the citation to three lines and offers a native details disclosure when a label is given", () => {
+    const { rerender } = render(
+      <CatalogCard {...external} citationExpandLabel="TEST ONLY show full" />,
+    );
+    const text = document.querySelector('[data-slot="citation-text"]')!;
+    expect(text.className).toContain("line-clamp-3");
+    const summary = screen.getByText("TEST ONLY show full");
+    expect(summary.tagName).toBe("SUMMARY");
+    expect(summary.parentElement?.tagName).toBe("DETAILS");
+    rerender(<CatalogCard {...external} />);
+    expect(document.querySelector("details")).toBeNull();
+  });
+
+  it("the DOI is a mono link and the license is a chip", () => {
+    render(<CatalogCard {...external} />);
+    const doi = screen.getByRole("link", { name: "10.0000/test-only-1" });
+    expect(doi.parentElement?.className).toContain("font-mono");
+    const license = screen.getByText("TEST ONLY license open");
+    expect(license.parentElement?.className).toContain("rounded-full");
+  });
+
+  it("the call to take the scale links to /s/{token} and is the only scale link", () => {
+    render(<CatalogCard {...external} doi={null} linkToken="tok" />);
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]!.getAttribute("href")).toBe("/s/tok");
+    expect(links[0]!.textContent).toBe("TEST ONLY take");
+    expect(links[0]!.className).toContain("rounded-full");
+  });
+
+  it("pins the take call and the response count in a footer at the card bottom", () => {
+    render(<CatalogCard {...external} linkToken="tok" />);
+    const footer = document.querySelector('[data-slot="catalog-card-footer"]')!;
+    expect(footer.className).toContain("mt-auto");
+    expect(footer.textContent).toContain("TEST ONLY take");
+    expect(footer.textContent).toContain("TEST ONLY 3 of 10");
+  });
+
+  it("an app-built card shows its response count as a progress bar in the footer", () => {
+    render(
+      <CatalogCard
+        {...base}
+        sourceType="app_built"
+        tier={1}
+        tierLabel="TEST ONLY tier"
+        badgeTemplate="TEST ONLY {rung}"
+      />,
+    );
+    const footer = document.querySelector('[data-slot="catalog-card-footer"]')!;
+    expect(footer.querySelector('[data-slot="progress-bar"]')).not.toBeNull();
+    expect(footer.textContent).toContain("TEST ONLY 3 of 10");
   });
 
   it("the card text never contains the verification note", () => {

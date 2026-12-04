@@ -63,6 +63,7 @@ export default async function LandingPage({
     const countTemplate = get("copy", "catalog.response_count_template");
     const externalLabel = copy("catalog.external_label");
     const errorText = copy("catalog.error");
+    const takeLabel = copy("catalog.take_button");
     const searchTexts = {
       label: copy("catalog.search_label"),
       placeholder: copy("catalog.search_placeholder"),
@@ -96,6 +97,7 @@ export default async function LandingPage({
           citationLabel: copy("catalog.citation_label"),
           doiLabel: copy("catalog.doi_label"),
           licenseLabel: copy("catalog.license_label"),
+          citationExpandLabel: copy("catalog.citation_expand"),
         }
         : null;
     const noRows = catalog.ok && catalog.rows.length === 0;
@@ -108,6 +110,7 @@ export default async function LandingPage({
           normsTarget,
           countTemplate,
           linkToken: row.catalog_link_token,
+          takeLabel,
         };
         if (row.source_type === "external") {
           return {

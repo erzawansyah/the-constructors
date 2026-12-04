@@ -401,6 +401,8 @@ const COPY_LEAVES = table([
   ["catalog.citation_label", "openText"],
   ["catalog.doi_label", "openText"],
   ["catalog.license_label", "openText"],
+  ["catalog.citation_expand", "text"],
+  ["catalog.take_button", "text"],
   ["catalog.license_status.open", "openText"],
   ["catalog.license_status.closed", "openText"],
   ["catalog.license_status.unknown", "openText"],
@@ -769,6 +771,10 @@ const COPY_LEAVES = table([
   [
     "run_page.cancelled_stage_template",
     { category: "openTemplate", requiredPlaceholders: ["{stage}"] },
+  ],
+  [
+    "run_page.steps_not_started_template",
+    { category: "template", requiredPlaceholders: ["{n}"] },
   ],
   ["nav.dashboard_link", "text"],
   ["nav.new_run_link", "text"],

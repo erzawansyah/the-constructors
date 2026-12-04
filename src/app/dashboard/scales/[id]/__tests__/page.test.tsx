@@ -23,7 +23,6 @@ vi.mock("@/lib/copy/copy", () => ({
 vi.mock("@/lib/config/surface-config-error", () => ({
   withConfigErrorSurfaced: <T,>(fn: () => Promise<T>) => fn(),
 }));
-vi.mock("../../../_lib/sign-out-header", () => ({ SignOutHeader: () => null }));
 vi.mock("@/lib/config", () => ({
   get: (_file: string, key: string) => {
     const values: Record<string, unknown> = {

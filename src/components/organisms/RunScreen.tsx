@@ -205,7 +205,7 @@ export function RunScreen({
         currentStepLabel={labels.currentStepLabel}
         currentStage={view.currentStage}
         items={items}
-        compact
+        moreStepsTemplate={committee.stepsNotStartedTemplate}
       />
       <div className="grid min-w-0 gap-6 min-[960px]:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
       <div className="min-w-0">

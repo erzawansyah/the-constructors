@@ -64,7 +64,15 @@ export function RoleToggle({
           <div
             key={role}
             data-slot="role-tile"
-            className="flex min-w-0 flex-[1_1_240px] flex-col gap-1 rounded-[20px] bg-card px-[18px] py-4 shadow-[inset_0_0_0_1.5px_var(--border)] transition-[box-shadow,background-color] duration-150 hover:shadow-[inset_0_0_0_1.5px_var(--input)] has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-[[data-state=checked]]:bg-[color-mix(in_oklch,var(--accent-mark)_8%,var(--card))] has-[[data-state=checked]]:shadow-[inset_0_0_0_2.5px_var(--foreground)]"
+            onClick={(event) => {
+              // The radio button and its label already select the role; a click anywhere else on
+              // the tile (icon, description, padding) selects it and keeps focus on the radio.
+              const target = event.target as HTMLElement;
+              if (target.closest("[data-slot=radio-group-item], label") !== null) return;
+              onChange(role);
+              event.currentTarget.querySelector<HTMLElement>("[data-slot=radio-group-item]")?.focus();
+            }}
+            className="flex min-w-0 cursor-pointer flex-[1_1_240px] flex-col gap-1 rounded-[20px] bg-card px-[18px] py-4 shadow-[inset_0_0_0_1.5px_var(--border)] transition-[box-shadow,background-color] duration-150 hover:shadow-[inset_0_0_0_1.5px_var(--input)] has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-[[data-state=checked]]:bg-[color-mix(in_oklch,var(--accent-mark)_8%,var(--card))] has-[[data-state=checked]]:shadow-[inset_0_0_0_2.5px_var(--foreground)] has-[[data-state=checked]]:hover:shadow-[inset_0_0_0_2.5px_var(--foreground)]"
           >
             <div className="flex items-center gap-2">
               <RadioGroupItem
@@ -73,7 +81,7 @@ export function RoleToggle({
                 aria-describedby={description !== undefined ? descId : undefined}
               />
               <Icon aria-hidden="true" className="size-4 shrink-0" />
-              <Label htmlFor={id} className="font-bold">
+              <Label htmlFor={id} className="cursor-pointer font-bold">
                 {labels[role]}
               </Label>
             </div>

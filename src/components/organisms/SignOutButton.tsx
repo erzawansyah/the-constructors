@@ -10,9 +10,12 @@ import { clearPendingRequest } from "@/lib/pending-request/pending-request";
 export function SignOutButton({
   label,
   action,
+  className,
 }: {
   label: string;
   action: () => void | Promise<void>;
+  /** Extra classes on the button (size in the page header). */
+  className?: string;
 }) {
   return (
     <form
@@ -21,7 +24,7 @@ export function SignOutButton({
         await action();
       }}
     >
-      <Button type="submit" variant="outline" size="sm">
+      <Button type="submit" variant="outline" size="sm" className={className}>
         {label}
       </Button>
     </form>

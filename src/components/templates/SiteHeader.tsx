@@ -1,12 +1,17 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useSyncExternalStore, type ReactNode } from "react";
 
 import { BrandMark } from "@/components/atoms/BrandMark";
+import { NavLink } from "@/components/atoms/NavLink";
 import { ThemeToggle } from "@/components/atoms/ThemeToggle";
+import { SignOutButton } from "@/components/organisms/SignOutButton";
+import { signInHref } from "@/lib/auth/auth-links";
+import type { SiteAccount } from "@/lib/site";
 
 import { SHELL_CONTAINER } from "./shell-layout";
-import { useSiteChrome } from "./SiteChrome";
+import { useSiteAccount, useSiteChrome } from "./SiteChrome";
 
 /** Scroll distance in CSS px after which the header shows its border and shadow (as on the landing site). */
 const SCROLLED_AFTER_PX = 8;
@@ -26,6 +31,55 @@ function serverSnapshot(): boolean {
 
 export type SiteHeaderProps = { nav?: ReactNode };
 
+/** The pages that are themselves the sign-in or sign-up form; the header offers no sign-in link there. */
+const AUTH_PATHS = ["/sign-in", "/sign-up"];
+
+/**
+ * The account in the header. Signed in: a round initial avatar, the email (truncated, visible from
+ * 640 px and read by assistive technology below that) and the sign-out control. Signed out: a
+ * "Sign in" link that returns to the current page.
+ */
+function AccountNav({ account, pathname }: { account: SiteAccount; pathname: string | null }) {
+  if (account.kind === "signed_out") {
+    const next = pathname === null || pathname === "/" ? undefined : pathname;
+    return (
+      <div data-slot="site-account" data-state="signed-out" className="flex items-center">
+        <NavLink href={signInHref(next)}>{account.signInLabel}</NavLink>
+      </div>
+    );
+  }
+  const initial = Array.from(account.email)[0]?.toUpperCase() ?? "";
+  return (
+    <div
+      data-slot="site-account"
+      data-state="signed-in"
+      className="flex min-w-0 items-center gap-2"
+    >
+      {initial !== "" ? (
+        <span
+          data-slot="account-avatar"
+          aria-hidden="true"
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-mark text-sm font-bold text-on-accent"
+        >
+          {initial}
+        </span>
+      ) : null}
+      <span
+        data-slot="account-email"
+        title={account.email}
+        className="sr-only min-[640px]:not-sr-only min-[640px]:max-w-[16rem] min-[640px]:truncate min-[640px]:text-sm min-[640px]:text-muted-foreground"
+      >
+        {account.email}
+      </span>
+      <SignOutButton
+        label={account.signOutLabel}
+        action={account.signOutAction}
+        className="h-11 px-4 text-[15px] font-[650]"
+      />
+    </div>
+  );
+}
+
 /**
  * Sticky, see-through page header (app-shell-design R-HEADER): brand, the
  * page navigation, then the theme toggle. From 640 px one row; below, the
@@ -34,6 +88,13 @@ export type SiteHeaderProps = { nav?: ReactNode };
  */
 export function SiteHeader({ nav }: SiteHeaderProps) {
   const site = useSiteChrome();
+  const pathname = usePathname();
+  const providedAccount = useSiteAccount();
+  // The sign-in link is pointless on the sign-in and sign-up pages themselves.
+  const account =
+    providedAccount?.kind === "signed_out" && pathname !== null && AUTH_PATHS.includes(pathname)
+      ? null
+      : providedAccount;
   const scrolled = useSyncExternalStore(subscribe, isScrolled, serverSnapshot);
   return (
     <header
@@ -44,12 +105,13 @@ export function SiteHeader({ nav }: SiteHeaderProps) {
     >
       <div className={`${SHELL_CONTAINER} flex min-h-[72px] flex-wrap items-center gap-x-3 gap-y-2 py-3`}>
         <BrandMark name={site.brand} href="/" className="mr-auto" />
-        {nav ? (
+        {nav || account ? (
           <div
             data-slot="page-shell-nav"
             className="order-3 flex min-w-0 basis-full flex-wrap items-center gap-2 sm:order-none sm:basis-auto sm:justify-end"
           >
             {nav}
+            {account ? <AccountNav account={account} pathname={pathname} /> : null}
           </div>
         ) : null}
         <ThemeToggle label={site.themeToggle} />

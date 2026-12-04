@@ -34,7 +34,7 @@ export function LikertScale({
   return (
     <RadioGroup
       data-slot="likert-scale"
-      className="gap-3"
+      className="gap-2.5"
       value={selected === null ? "" : String(selected)}
       onValueChange={(next) => {
         // Map back through the options list instead of parsing the string,
@@ -50,12 +50,17 @@ export function LikertScale({
       {options.map((option, index) => {
         const id = `${idPrefix}-${index}`;
         return (
-          <div key={String(option.value)} className="flex items-center gap-3">
+          // The label is the whole tile, so a click anywhere on it selects the option; the radio
+          // button inside keeps the role, the aria-checked state and the arrow-key behaviour.
+          <Label
+            key={String(option.value)}
+            htmlFor={id}
+            data-slot="likert-tile"
+            className="min-h-14 w-full min-w-0 cursor-pointer gap-3 rounded-[18px] bg-card px-4 py-3.5 text-base leading-snug font-normal break-words shadow-[inset_0_0_0_1.5px_var(--input)] transition-[box-shadow,background-color] duration-150 hover:shadow-[inset_0_0_0_1.5px_var(--foreground)] has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-[[data-state=checked]]:bg-[color-mix(in_oklch,var(--accent-mark)_8%,var(--card))] has-[[data-state=checked]]:shadow-[inset_0_0_0_2.5px_var(--foreground)] has-[[data-state=checked]]:hover:shadow-[inset_0_0_0_2.5px_var(--foreground)] has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60"
+          >
             <RadioGroupItem id={id} value={String(option.value)} />
-            <Label htmlFor={id} className="font-normal">
-              {option.label}
-            </Label>
-          </div>
+            <span className="min-w-0">{option.label}</span>
+          </Label>
         );
       })}
     </RadioGroup>

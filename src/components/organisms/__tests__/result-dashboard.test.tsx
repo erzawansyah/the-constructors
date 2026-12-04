@@ -300,6 +300,7 @@ describe("CatalogSection (Requirements 5.1, 5.8, 5.9)", () => {
     normsTarget: 50,
     countTemplate: "{count} / {target}",
     externalLabel: "EXT",
+    takeLabel: "TEST ONLY take",
   };
 
   it("renders the empty text for no cards", () => {

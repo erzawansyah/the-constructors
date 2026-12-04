@@ -4,7 +4,7 @@
  */
 import type { ReactNode } from "react";
 
-import type { SiteChromeTexts } from "@/lib/site";
+import type { SiteAccount, SiteChromeTexts } from "@/lib/site";
 
 import { SiteChromeProvider } from "../SiteChrome";
 
@@ -15,6 +15,14 @@ export const TEST_SITE_CHROME: SiteChromeTexts = {
   footerSource: "TEST ONLY source code",
 };
 
-export function withSiteChrome(node: ReactNode, value: SiteChromeTexts = TEST_SITE_CHROME) {
-  return <SiteChromeProvider value={value}>{node}</SiteChromeProvider>;
+export function withSiteChrome(
+  node: ReactNode,
+  value: SiteChromeTexts = TEST_SITE_CHROME,
+  account: SiteAccount | null = null,
+) {
+  return (
+    <SiteChromeProvider value={value} account={account}>
+      {node}
+    </SiteChromeProvider>
+  );
 }

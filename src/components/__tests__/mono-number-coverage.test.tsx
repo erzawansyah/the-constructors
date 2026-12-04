@@ -115,6 +115,7 @@ describe("render checks: every metric number is inside MonoNumber", () => {
         responseCount={7391}
         normsTarget={8642}
         countTemplate="{count} of {target} responses"
+        takeLabel="TEST ONLY take"
         tier={3}
         tierLabel="TEST ONLY label"
         badgeTemplate="Rung {rung} of 5 · {label}"

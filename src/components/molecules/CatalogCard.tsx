@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { useId } from "react";
 import { DOI_SHAPE } from "@/agents/literature/doi";
 import { MonoNumber } from "@/components/atoms/MonoNumber";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LadderGauge } from "./LadderGauge";
+import { ProgressBar } from "./ProgressBar";
 import { TemplateText } from "./TemplateText";
 import { ValidityBadge } from "./ValidityBadge";
 
@@ -17,6 +19,8 @@ type CatalogCardBase = {
   countTemplate: string;
   /** `catalog_link_token`; when given, the card links to `/s/{token}` (Requirement 5.7). */
   linkToken?: string | null;
+  /** Resolved `catalog.take_button`; the text of the call to take the scale. */
+  takeLabel: string;
 };
 
 export type CatalogCardProps = CatalogCardBase &
@@ -46,6 +50,8 @@ export type CatalogCardProps = CatalogCardBase &
       doiLabel?: string;
       /** Resolved `catalog.license_label`. */
       licenseLabel?: string;
+      /** Resolved `catalog.citation_expand`; the label of the "show full citation" disclosure. */
+      citationExpandLabel?: string;
     }
   );
 
@@ -53,7 +59,13 @@ const COUNT_TEMPLATE_KEY = "catalog.response_count_template";
 
 type ExternalProps = Extract<CatalogCardProps, { sourceType: "external" }>;
 
-/** Citation, DOI and license of an external scale; one pair per non-null part (FR-CAT-21 to 26). */
+const MUTED_LABEL = "text-xs font-medium text-muted-foreground";
+
+/**
+ * Citation, DOI and license of an external scale; one group per non-null part (FR-CAT-21 to 26).
+ * The citation label sits on its own small muted line, the citation is clamped to three lines and
+ * a native `<details>` disclosure lifts the clamp. The DOI is a mono link and the license a chip.
+ */
 function CitationLine({
   citation,
   doi,
@@ -61,29 +73,47 @@ function CitationLine({
   citationLabel,
   doiLabel,
   licenseLabel,
+  citationExpandLabel,
 }: ExternalProps) {
   const hasCitation = citation !== undefined && citation !== null;
   const hasDoi = doi !== undefined && doi !== null;
   const hasLicense = licenseText !== undefined && licenseText !== null;
   if (!hasCitation && !hasDoi && !hasLicense) return null;
   return (
-    <dl data-slot="citation-line" className="text-sm text-muted-foreground">
+    <dl
+      data-slot="citation-line"
+      className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground"
+    >
       {hasCitation ? (
-        <div className="flex gap-1">
-          <dt>{citationLabel}</dt>
-          <dd>{citation}</dd>
+        <div className="group/citation flex min-w-0 basis-full flex-col gap-0.5">
+          <dt className={MUTED_LABEL}>{citationLabel}</dt>
+          <dd className="min-w-0">
+            <p
+              data-slot="citation-text"
+              className="line-clamp-3 break-words group-has-[details[open]]/citation:line-clamp-none"
+            >
+              {citation}
+            </p>
+            {citationExpandLabel !== undefined ? (
+              <details className="mt-1">
+                <summary className="inline-block cursor-pointer rounded-sm text-xs font-medium text-foreground underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                  {citationExpandLabel}
+                </summary>
+              </details>
+            ) : null}
+          </dd>
         </div>
       ) : null}
       {hasDoi ? (
-        <div className="flex gap-1">
-          <dt>{doiLabel}</dt>
-          <dd>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <dt className={MUTED_LABEL}>{doiLabel}</dt>
+          <dd className="min-w-0 font-mono text-xs break-all">
             {DOI_SHAPE.test(doi) ? (
               <a
                 href={`https://doi.org/${encodeURI(doi)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline-offset-4 hover:underline"
+                className="rounded-sm text-foreground underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 {doi}
               </a>
@@ -94,9 +124,9 @@ function CitationLine({
         </div>
       ) : null}
       {hasLicense ? (
-        <div className="flex gap-1">
-          <dt>{licenseLabel}</dt>
-          <dd>{licenseText}</dd>
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs">
+          <dt className="text-muted-foreground">{licenseLabel}</dt>
+          <dd className="font-[650] text-foreground">{licenseText}</dd>
         </div>
       ) : null}
     </dl>
@@ -104,38 +134,27 @@ function CitationLine({
 }
 
 /**
- * One catalog entry (Requirements 5.2–5.7, 3.11): the name, the Badge-size
- * ladder for app-built scales or the external label for external scales, and
- * the response count against the Norms_Target with both numbers in MonoNumber.
+ * One catalog entry (Requirements 5.2–5.7, 3.11): the source chip (the ladder badge for app-built
+ * scales, the external label for external scales) above the name, the citation block of an
+ * external scale, then a bottom group pinned to the card end: the call to take the scale and the
+ * response count against the Norms_Target with both numbers in MonoNumber. An app-built card
+ * shows that count as a progress bar.
  */
 export function CatalogCard(props: CatalogCardProps) {
-  const { name, responseCount, normsTarget, countTemplate, linkToken } = props;
+  const { name, responseCount, normsTarget, countTemplate, linkToken, takeLabel } = props;
   const href =
     linkToken === undefined || linkToken === null || linkToken === ""
       ? null
       : `/s/${encodeURIComponent(linkToken)}`;
+  const titleId = useId();
 
   return (
     <Card
       data-slot="catalog-card"
       data-source-type={props.sourceType}
-      className="w-full min-w-0 gap-2.5 rounded-3xl border ring-0 [--card-spacing:--spacing(6)] motion-safe:transition-[translate,box-shadow] motion-safe:duration-250 motion-safe:hover:-translate-y-[3px]"
+      className="h-full w-full min-w-0 gap-3 rounded-3xl border ring-0 [--card-spacing:--spacing(6)] motion-safe:transition-[translate,box-shadow] motion-safe:duration-250 motion-safe:hover:-translate-y-[3px]"
     >
-      <CardHeader>
-        <CardTitle className="font-display text-[22px] leading-tight font-[750] break-words [font-variation-settings:'SOFT'_100,'WONK'_0]">
-          {href === null ? (
-            name
-          ) : (
-            <Link
-              href={href}
-              className="rounded-sm text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {name}
-            </Link>
-          )}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col items-start gap-2.5">
+      <CardHeader className="gap-3">
         {props.sourceType === "app_built" ? (
           <div className="flex flex-wrap items-center gap-2">
             <ValidityBadge
@@ -146,26 +165,58 @@ export function CatalogCard(props: CatalogCardProps) {
             <LadderGauge tier={props.tier} />
           </div>
         ) : (
-          <>
-            <span
-              data-slot="external-label"
-              className="inline-flex rounded-full bg-muted px-3 py-1 text-[13px] font-[650] text-foreground"
-            >
-              {props.externalLabel}
-            </span>
-            <CitationLine {...props} />
-          </>
+          <span
+            data-slot="external-label"
+            className="inline-flex w-fit rounded-full bg-muted px-3 py-1 text-[13px] font-[650] text-foreground"
+          >
+            {props.externalLabel}
+          </span>
         )}
-        <p className="text-sm text-muted-foreground">
-          <TemplateText
-            templateName={COUNT_TEMPLATE_KEY}
-            template={countTemplate}
-            values={{
-              count: <MonoNumber value={responseCount} />,
-              target: <MonoNumber value={normsTarget} />,
-            }}
-          />
-        </p>
+        <CardTitle
+          id={titleId}
+          className="font-display text-[22px] leading-tight font-[750] break-words [font-variation-settings:'SOFT'_100,'WONK'_0]"
+        >
+          {name}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="flex min-w-0 flex-1 flex-col gap-3">
+        {props.sourceType === "external" ? <CitationLine {...props} /> : null}
+        <div
+          data-slot="catalog-card-footer"
+          className="mt-auto flex flex-col items-start gap-3 pt-1"
+        >
+          {href === null ? null : (
+            <Link
+              href={href}
+              aria-describedby={titleId}
+              className="inline-flex min-h-11 items-center rounded-full border border-foreground/25 bg-transparent px-5 text-sm font-[650] text-foreground no-underline outline-none transition-colors hover:border-accent-mark hover:bg-accent-mark/10 focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              {takeLabel}
+            </Link>
+          )}
+          {props.sourceType === "app_built" && Number.isFinite(normsTarget) && normsTarget > 0 ? (
+            <div className="w-full">
+              <ProgressBar
+                current={responseCount}
+                total={normsTarget}
+                template={countTemplate}
+                templateName={COUNT_TEMPLATE_KEY}
+                placeholders={{ current: "count", total: "target" }}
+              />
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              <TemplateText
+                templateName={COUNT_TEMPLATE_KEY}
+                template={countTemplate}
+                values={{
+                  count: <MonoNumber value={responseCount} />,
+                  target: <MonoNumber value={normsTarget} />,
+                }}
+              />
+            </p>
+          )}
+        </div>
       </CardContent>
     </Card>
   );

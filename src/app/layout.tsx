@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { DM_Mono, Fraunces, Rethink_Sans } from "next/font/google";
 import type { ReactNode } from "react";
+import { signOut } from "@/app/actions/auth";
 import { SiteChromeProvider } from "@/components/templates/SiteChrome";
 import { withConfigErrorSurfaced } from "@/lib/config/surface-config-error";
+import { siteAccount } from "@/lib/copy/site-account";
 import { siteChrome } from "@/lib/copy/site-chrome";
 import { THEME_SCRIPT } from "@/lib/visual/theme-script";
 import "./globals.css";
@@ -36,6 +38,8 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // The site.* texts reach every page header and footer, error pages included.
   const site = await withConfigErrorSurfaced(() => siteChrome());
+  // The signed-in email or the sign-in link, shown in every page header.
+  const account = await withConfigErrorSurfaced(() => siteAccount(signOut));
   return (
     <html
       lang="en"
@@ -46,7 +50,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="font-sans antialiased">
-        <SiteChromeProvider value={site}>{children}</SiteChromeProvider>
+        <SiteChromeProvider value={site} account={account}>
+          {children}
+        </SiteChromeProvider>
       </body>
     </html>
   );

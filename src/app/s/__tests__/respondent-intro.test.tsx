@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Feature: catalog-respondent, task 7.3.
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -80,6 +80,14 @@ describe("respondent intro", () => {
       expect.objectContaining({ scale_name: "<b>TEST ONLY</b>" }),
     );
     expect(document.querySelector("b")).toBeNull();
+  });
+
+  it("shows the scale name as text above the card", async () => {
+    state.row = makeRow({ name: "<b>TEST ONLY</b>" });
+    await renderPage();
+    const name = document.querySelector('[data-slot="scale-name"]')!;
+    expect(name.textContent).toBe("<b>TEST ONLY</b>");
+    expect(name.compareDocumentPosition(screen.getByTestId("intro")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("an external scale gets the same intro as an app-built scale", async () => {

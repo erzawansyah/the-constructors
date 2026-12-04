@@ -55,4 +55,28 @@ describe("MinutesList member tint", () => {
       expect(row.style.getPropertyValue("--member-color")).not.toBe("");
     }
   });
+
+  it("draws the member colour as a 4 px rule inside the left edge, not as a border or shadow on the row", () => {
+    const { container } = render(<MinutesList heading="TEST ONLY h" items={base} />);
+    for (const row of container.querySelectorAll<HTMLElement>("li")) {
+      const rule = row.querySelector('[data-slot="minutes-rule"]') as HTMLElement;
+      expect(rule.getAttribute("aria-hidden")).toBe("true");
+      expect(rule.className).toContain("w-1");
+      expect(rule.className).toContain("bg-[var(--member-color)]");
+      expect(row.className).not.toMatch(/border-l|shadow-\[inset_4px/);
+      expect(row.className).toContain("rounded-[20px]");
+    }
+  });
+
+  it("shows a 44 px portrait without the prop chip, name and role on two lines and the status chip below", () => {
+    const { container } = render(<MinutesList heading="TEST ONLY h" items={base} />);
+    const row = container.querySelector("li")!;
+    const portrait = row.querySelector('[data-slot="member-portrait"]')!;
+    expect(portrait.className).toContain("size-11");
+    expect(row.querySelector('[data-slot="portrait-prop"]')).toBeNull();
+    const text = row.querySelector("div")!;
+    const parts = [...text.children].map((c) => c.textContent);
+    expect(parts.slice(0, 2)).toEqual(["TEST ONLY A", "TEST ONLY role A"]);
+    expect(text.children[2].querySelector('[data-slot="run-state-chip"]')).not.toBeNull();
+  });
 });

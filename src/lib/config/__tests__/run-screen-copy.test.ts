@@ -55,6 +55,7 @@ const APPROVED_RUN_PAGE: Readonly<Record<string, string>> = {
   step_progress_template: "Step {n} of {total}",
   minutes_heading: "Minutes",
   cancelled_stage_template: "Stopped at the {stage} step.",
+  steps_not_started_template: "{n} more steps",
 };
 
 const APPROVED_NAV: Readonly<Record<string, string>> = {

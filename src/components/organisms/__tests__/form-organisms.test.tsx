@@ -143,6 +143,28 @@ describe("ItemRunner (Requirements 8.4, 8.6, 8.10)", () => {
     expect(next.disabled).toBe(false);
   });
 
+  it("shows the item text in the display face, the progress bar in the accent mark and Next on the right", () => {
+    const { container } = render(<ItemRunner {...baseProps} items={items} submitAction={vi.fn()} />);
+    const text = container.querySelector('[data-slot="item-text"]')!;
+    expect(text.textContent).toBe("T-ITEM-A");
+    expect(text.className).toContain("font-display");
+    expect(text.className).toContain("text-[1.5rem]");
+    expect(container.querySelector('[data-slot="progress-bar"]')!.className).toContain(
+      "[&_[data-slot=progress-indicator]]:bg-accent-mark",
+    );
+    expect(screen.getByRole("button", { name: "T-NEXT" }).className).toContain("ml-auto");
+    // One item per screen, the group is still labelled by the item text and the progress text stays.
+    expect(screen.queryByText("T-ITEM-B")).toBeNull();
+    expect(screen.getByRole("radiogroup").getAttribute("aria-labelledby")).toBe(text.id);
+    expect(container.textContent).toContain("1 of 2");
+  });
+
+  it("selects an option when its tile text is clicked", () => {
+    render(<ItemRunner {...baseProps} items={items} submitAction={vi.fn()} />);
+    fireEvent.click(screen.getByText("T-OPT-2"));
+    expect(screen.getByRole("radio", { name: "T-OPT-2" }).getAttribute("aria-checked")).toBe("true");
+  });
+
   it("Back restores the earlier answer", () => {
     render(<ItemRunner {...baseProps} items={items} submitAction={vi.fn()} />);
     choose("T-OPT-2");
