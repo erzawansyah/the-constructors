@@ -44,3 +44,6 @@ notes/
 
 # R plot output
 Rplots.pdf
+
+# landing site build output
+landing/dist/
