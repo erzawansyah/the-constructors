@@ -1,0 +1,23 @@
+# Local test Caddyfile (Docker Desktop). Plain HTTP on port 80, no certificates.
+# Used through deploy/compose.local.yml with ROOT_DOMAIN=localhost and
+# APP_DOMAIN=app.localhost. Browsers resolve *.localhost to the loopback address.
+{
+	auto_https off
+}
+
+http://www.{$ROOT_DOMAIN} {
+	redir http://{$ROOT_DOMAIN}{uri} permanent
+}
+
+# Default: static files from LANDING_DIR. For the landing profile, swap the
+# body for `reverse_proxy landing:80` as described in deploy/Caddyfile.
+http://{$ROOT_DOMAIN} {
+	encode zstd gzip
+	root * /srv/landing
+	file_server
+}
+
+http://{$APP_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:3000
+}

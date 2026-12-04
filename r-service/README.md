@@ -51,6 +51,26 @@ If a required package is missing, the service writes the list to stderr and exit
 
 The Next.js app reads the service address from `R_SERVICE_URL` (default `http://localhost:8000`).
 
+## Container
+
+Build from the repository root (the build context is `r-service/`):
+
+```bash
+docker build -t constructors-r-service r-service
+```
+
+The build installs packages with `install_packages.R` on `rocker/r2u:24.04` (apt binaries, no compilation) and prints each version. Compare them with `PACKAGE_VERSIONS.md`.
+
+The image runs as the non-root user `rservice` with `Rscript r-service/api.R` from `/app`. Nothing is baked in. Set these at run time:
+
+| Variable          | Container value                                                          |
+| ----------------- | ------------------------------------------------------------------------ |
+| `R_SERVICE_HOST`  | `0.0.0.0` (the default `127.0.0.1` is unreachable from other containers) |
+| `R_SERVICE_PORT`  | for example `8000`                                                       |
+| `R_SERVICE_TOKEN` | the shared secret, from the environment                                  |
+
+The port is internal only: do not publish it to the host. Other Compose services reach it by service name, and the Compose healthcheck runs `curl -f http://127.0.0.1:$R_SERVICE_PORT/health` inside the container.
+
 ## Health check
 
 ```bash
@@ -120,6 +140,7 @@ Then update `PROBE_NOTES.md` and its comparison table, and re-run the tests.
 ```
 r-service/
 ├── api.R                      plumber entry point: package check, routes, error handler, CORS, host/port
+├── Dockerfile                 container image (see "Container")
 ├── install_packages.R         installs required and test-only packages, prints versions
 ├── probe.R                    development probe of EGAnet and lavaan (sample values are probe-only)
 ├── probe_output.txt           raw output of the last probe run

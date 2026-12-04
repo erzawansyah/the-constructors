@@ -1,0 +1,20 @@
+# Local test override for Docker Desktop. Use together with docker-compose.yml:
+#   docker compose -f docker-compose.yml -f deploy/compose.local.yml up -d --build
+# Relative paths in this file resolve against the first -f file (the repo root).
+services:
+  caddy:
+    volumes:
+      # Same target as the base file, so this replaces the production Caddyfile.
+      - ./deploy/Caddyfile.local:/etc/caddy/Caddyfile:ro
+    # Port 443 stays published by the base file; nothing listens on it locally
+    # because auto_https is off.
+
+  # NEXT_PUBLIC_SUPABASE_URL (http://host.docker.internal:54321) is set in .env
+  # and is used by the browser, the app and the worker alike.
+  app:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  worker:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

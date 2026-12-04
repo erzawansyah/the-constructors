@@ -1,0 +1,33 @@
+# Installed inside the image by npm ci; host copies may be for another OS/arch.
+node_modules
+# Rebuilt inside the image by next build; a host build would be stale.
+.next
+.git
+# Secrets: no env file may enter any layer. Compose supplies env at runtime.
+# Build args for NEXT_PUBLIC_* come from --build-arg, not from a file.
+.env
+.env.*
+**/.env
+**/.env.*
+# Owner's private PRD and journal (git-ignored, never part of the runtime).
+notes/
+# Test and TypeScript incremental output; not needed to build or run.
+coverage
+*.tsbuildinfo
+# The R service has its own image.
+r-service/
+# Local Supabase state and migrations: the database is Supabase Cloud, and
+# no runtime code reads this folder.
+supabase/
+# Dev-time harness; the running app never reads .kiro/.
+.kiro/
+# Image archives and logs
+*.tar
+*.tar.gz
+npm-debug.log*
+Dockerfile
+.dockerignore
+# Deployment files and a landing site inside the repo are not part of the app image.
+deploy/
+landing/
+docker-compose.yml

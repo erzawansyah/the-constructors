@@ -69,7 +69,7 @@ Choose the HTTP status by condition class (`validation_error` → 400, any other
 
 ## Deployment
 
-The service runs on the owner's VPS next to Next.js and the worker, bound to `127.0.0.1`. Do not change the default bind address or expose the port. The token filter exists (`R_SERVICE_TOKEN`): never log or commit the token, and keep `/health` open.
+The service runs on the owner's VPS next to Next.js and the worker, bound to `127.0.0.1`. Do not change the default bind address or expose the port. In the container (`r-service/Dockerfile`) the same rule holds: Compose sets `R_SERVICE_HOST=0.0.0.0` so other containers can reach it, and the port is never published to the host. The token filter exists (`R_SERVICE_TOKEN`): never log or commit the token, and keep `/health` open.
 
 ## Anti-patterns
 

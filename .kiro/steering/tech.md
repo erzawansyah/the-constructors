@@ -25,9 +25,10 @@ Prefer this stack over alternatives. Package versions are pinned in `package.jso
 
 ## Deployment
 
-- **The owner's VPS runs the Next.js app, the pipeline worker and the R service.**
-- The R service binds to `127.0.0.1`; the app and worker reach it at `R_SERVICE_URL` (localhost). The port is not exposed. A bearer token (`R_SERVICE_TOKEN`) is the second layer: when set, the R service rejects requests without it, except `/health`.
-- Supabase runs as a Supabase Cloud project; there is no database on the VPS. The VPS also runs the keep-alive call to `ping()`.
+- **The owner's VPS runs one Docker Compose stack** (`docker-compose.yml`, Caddyfile in `deploy/`): `caddy`, `app`, `worker`, `r-service`, and an optional `landing` (nginx, Compose profile `landing`). `app` and `worker` share one image built from the root `Dockerfile`; `r-service` is built from `r-service/Dockerfile`. A local override (`deploy/compose.local.yml`) runs the same stack on Docker Desktop over plain HTTP.
+- **Only `caddy` publishes ports (80 and 443).** The R service is never exposed publicly: it listens on `0.0.0.0` inside its container (`R_SERVICE_HOST`, `R_SERVICE_PORT`) and is reachable only on the Compose network at `R_SERVICE_URL=http://r-service:8000`, with no `ports` entry. A bearer token (`R_SERVICE_TOKEN`, same value in the worker and R service env files) is the second layer: when set, the R service rejects requests without it, except `/health`.
+- Compose reads project variables from `.env`. Per-service secrets come from `${ENV_DIR}/app.env`, `worker.env` and `r-service.env`, which live outside the repository; templates are in `deploy/`. Model keys appear only in the worker file.
+- Supabase runs as a Supabase Cloud project; there is no database on the VPS. The keep-alive call to `ping()` runs on the VPS, outside this Compose stack.
 - The pipeline runs as a background job in the worker; the UI polls status (NFR-4).
 - **Pipeline orchestration is a plain worker loop in `src/pipeline/`; there is no Strands Graph for the pipeline.** Mid-pipeline questions use the project's `interrupts` table and the `answer_interrupt` RPC. The Strands SDK is used only inside agent stages, for model calls, decision models and an in-stage interview loop. Runtime limits, intervals and timeouts live in `app-config/pipeline-runtime.yaml`, read through the config loader.
 - **Why:** the Graph's AND-join never ran a loop-back edge, and `Interrupt` is type-only in SDK 1.26.0. Evidence: see "Smoke test evidence" in `.kiro/specs/pipeline-skeleton/design.md`.
