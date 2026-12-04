@@ -127,8 +127,13 @@ export function ItemRunner({
         template={progressTemplate}
         templateName="respondent.progress_template"
         placeholders={{ current: "current", total: "total" }}
+        className="[&_[data-slot=progress-indicator]]:bg-accent-mark [&_[data-slot=progress-indicator]]:motion-reduce:transition-none [&_[data-slot=progress]]:h-1.5"
       />
-      <p id={itemTextId} className="text-lg font-medium">
+      <p
+        id={itemTextId}
+        data-slot="item-text"
+        className="font-display text-[1.5rem] leading-snug font-[650] break-words [font-variation-settings:'SOFT'_60,'WONK'_1]"
+      >
         {item.text}
       </p>
       <LikertScale
@@ -140,24 +145,31 @@ export function ItemRunner({
         disabled={pending}
       />
       <FieldError message={outcome !== null && outcome.status === "invalid" ? errorText : undefined} />
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         {index > 0 ? (
           <Button
             type="button"
             variant="outline"
             disabled={pending}
             onClick={() => setIndex(index - 1)}
+            className="h-12 px-5 text-[15.5px] font-[650]"
           >
             {backLabel}
           </Button>
         ) : null}
         {isLast ? (
-          <SubmitButton label={submitLabel} pending={pending} disabled={selected === null} />
+          <SubmitButton
+            label={submitLabel}
+            pending={pending}
+            disabled={selected === null}
+            className="ml-auto h-12 px-6 text-[15.5px] font-[650]"
+          />
         ) : (
           <Button
             type="button"
             disabled={selected === null || pending}
             onClick={() => setIndex(index + 1)}
+            className="ml-auto h-12 px-6 text-[15.5px] font-[650]"
           >
             {nextLabel}
           </Button>

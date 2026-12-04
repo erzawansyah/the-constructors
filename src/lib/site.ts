@@ -8,3 +8,22 @@ export type SiteChromeTexts = {
   footerLicense: string;
   footerSource: string;
 };
+
+/**
+ * The account shown in the page header, read once by the root layout from the session. Absent
+ * (null) when the session could not be read; the header then shows no account element.
+ */
+export type SiteAccount =
+  | {
+      kind: "signed_in";
+      email: string;
+      /** `auth.sign_out_button`. */
+      signOutLabel: string;
+      /** The sign-out server action. */
+      signOutAction: () => void | Promise<void>;
+    }
+  | {
+      kind: "signed_out";
+      /** `auth.sign_in_button`. */
+      signInLabel: string;
+    };

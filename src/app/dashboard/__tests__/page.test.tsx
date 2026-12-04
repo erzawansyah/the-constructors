@@ -41,7 +41,6 @@ vi.mock("@/lib/config", () => ({ get: () => "TEST ONLY {rung}" }));
 vi.mock("@/lib/run-screen/run-date", () => ({
   formatRunDate: (iso: string) => `TEST ONLY date ${iso}`,
 }));
-vi.mock("../_lib/sign-out-header", () => ({ SignOutHeader: () => null }));
 vi.mock("@/components/templates/PageShell", () => ({
   PageShell: ({ children, header }: { children: ReactNode; header?: ReactNode }) => (
     <div>

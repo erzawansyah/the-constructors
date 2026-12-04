@@ -13,6 +13,8 @@ export type CommitteeLabels = {
   minutesHeading: string;
   /** Raw `run_page.step_progress_template`, placeholders `{n}` and `{total}` unfilled (FR-VIS-51). */
   stepProgressTemplate: string;
+  /** Raw `run_page.steps_not_started_template`, placeholder `{n}` unfilled (UI polish round). */
+  stepsNotStartedTemplate: string;
 };
 
 const MEMBER_NAME_KEYS = {
@@ -37,5 +39,6 @@ export function committeeLabels(): CommitteeLabels {
     cancelledStageTemplate: get("copy", "run_page.cancelled_stage_template"),
     minutesHeading: copy("run_page.minutes_heading"),
     stepProgressTemplate: get("copy", "run_page.step_progress_template"),
+    stepsNotStartedTemplate: get("copy", "run_page.steps_not_started_template"),
   };
 }

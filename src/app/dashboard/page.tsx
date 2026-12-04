@@ -15,7 +15,6 @@ import { copy } from "@/lib/copy/copy";
 import { withConfigErrorSurfaced } from "@/lib/config/surface-config-error";
 import { createClient } from "@/lib/supabase/server";
 import { rungLabelsByString, statusLabels } from "./_lib/copy-maps";
-import { SignOutHeader } from "./_lib/sign-out-header";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +24,6 @@ export default async function DashboardPage() {
     const emptyText = copy("dashboard.empty");
     const rungLabels = rungLabelsByString();
     const badgeTemplate = get("copy", "badge.rung_template");
-    const signOutLabel = copy("auth.sign_out_button");
     const newRunLabel = copy("nav.new_run_link");
 
     // Session_Client: RLS limits the rows to the signed-in Creator's own scales.
@@ -88,12 +86,7 @@ export default async function DashboardPage() {
 
     return (
       <PageShell
-        header={
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <NavLink href="/">{newRunLabel}</NavLink>
-            <SignOutHeader label={signOutLabel} />
-          </div>
-        }
+        header={<NavLink href="/">{newRunLabel}</NavLink>}
       >
         <div className="flex min-w-0 flex-col gap-8">
           <RunList

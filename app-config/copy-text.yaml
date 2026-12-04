@@ -127,6 +127,10 @@ catalog:
   doi_label: "DOI"
   # Owner wording.
   license_label: "License"
+  # UI polish round (owner-approved).
+  citation_expand: "Show full citation"
+  # UI polish round (owner-approved).
+  take_button: "Take this scale"
   license_status:
     # Owner wording.
     open: "Open"
@@ -515,6 +519,8 @@ run_page:
   minutes_heading: "Minutes"
   # Approved by the owner (visual-committee). Placeholder: {stage}.
   cancelled_stage_template: "Stopped at the {stage} step."
+  # UI polish round (owner-approved). Placeholder: {n}.
+  steps_not_started_template: "{n} more steps"
 
 # Follow-up chrome (run-screen). Approved by the owner.
 nav:

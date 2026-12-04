@@ -10,7 +10,6 @@ import { classifyEdits, readScaleEdits, type EditsClient } from "@/lib/review/ed
 import { createClient } from "@/lib/supabase/server";
 import { DraftReview } from "./DraftReview";
 import { rungLabelsByTier, statusLabels } from "../../_lib/copy-maps";
-import { SignOutHeader } from "../../_lib/sign-out-header";
 
 export const dynamic = "force-dynamic";
 
@@ -43,10 +42,8 @@ export default async function ScaleDetailPage({
 }) {
   const { id } = await params;
   return withConfigErrorSurfaced(async () => {
-    const signOutLabel = copy("auth.sign_out_button");
-    const header = <SignOutHeader label={signOutLabel} />;
     const notFound = (
-      <PageShell header={header}>
+      <PageShell>
         <p data-slot="dashboard-not-found">{copy("dashboard.not_found")}</p>
       </PageShell>
     );
@@ -78,7 +75,7 @@ export default async function ScaleDetailPage({
     // A draft has no data_policy yet: it gets the review page (report-and-review FR-REV-01).
     if (status === "draft") {
       return (
-        <PageShell header={header}>
+        <PageShell>
           <DraftReview
             row={{
               id: row.id,
@@ -147,7 +144,7 @@ export default async function ScaleDetailPage({
     }));
 
     return (
-      <PageShell header={header}>
+      <PageShell>
         <div className="flex min-w-0 flex-col gap-8">
           <ScaleDetail
             scale={{

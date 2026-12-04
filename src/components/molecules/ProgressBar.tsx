@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { MonoNumber } from "@/components/atoms/MonoNumber";
 import { Progress } from "@/components/ui/progress";
 import { TemplateText } from "./TemplateText";
@@ -14,6 +15,8 @@ export type ProgressBarProps = {
   templateName: string;
   /** Placeholder names of the two numbers inside `template`. */
   placeholders: { current: string; total: string };
+  /** Extra classes on the root, for example to recolour the indicator. */
+  className?: string;
 };
 
 /**
@@ -27,6 +30,7 @@ export function ProgressBar({
   template,
   templateName,
   placeholders,
+  className,
 }: ProgressBarProps) {
   if (!Number.isFinite(total) || total <= 0) {
     throw new Error(`ProgressBar total must be a positive number; received ${String(total)}.`);
@@ -36,7 +40,7 @@ export function ProgressBar({
   }
   const percent = Math.min(100, (current / total) * 100);
   return (
-    <div data-slot="progress-bar" className="flex flex-col gap-2">
+    <div data-slot="progress-bar" className={cn("flex flex-col gap-2", className)}>
       <p className="text-sm text-muted-foreground">
         <TemplateText
           templateName={templateName}

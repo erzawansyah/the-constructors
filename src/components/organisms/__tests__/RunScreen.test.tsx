@@ -68,6 +68,7 @@ function committee(): CommitteeLabels {
     cancelledStageTemplate: "TEST ONLY stopped at {stage}",
     minutesHeading: "TEST ONLY minutes",
     stepProgressTemplate: "TEST ONLY step {n} of {total}",
+    stepsNotStartedTemplate: "TEST ONLY {n} more steps",
   };
 }
 
@@ -546,8 +547,25 @@ describe("RunScreen terminal outcome, Minutes and step progress (visual-committe
     );
   });
 
-  it("passes compact to the bench", () => {
-    const { container } = setup();
-    expect(container.querySelector('[data-slot="bench-text"]')?.className).toContain("sr-only");
+  it("shows the steps that have not started as one compact row with the approved count template", () => {
+    const { container } = setup({
+      initialView: view({
+        stages: [
+          { name: "interviewer", status: "succeeded" },
+          { name: "literature", status: "running" },
+          { name: "item_writer", status: "not_started" },
+          { name: "language_reviewer", status: "not_started" },
+        ],
+        currentStage: "literature",
+      }),
+    });
+    const bench = container.querySelector('[data-slot="committee-bench"]')!;
+    const collapsed = bench.querySelectorAll('li[data-collapsed="true"]');
+    expect(collapsed).toHaveLength(2);
+    for (const li of collapsed) {
+      expect(li.querySelector('[data-slot="bench-text"]')?.className).toContain("sr-only");
+    }
+    expect(bench.querySelector('[data-slot="bench-more"]')?.textContent).toBe("TEST ONLY 2 more steps");
+    expect(bench.querySelectorAll('li[aria-current="step"]')).toHaveLength(1);
   });
 });

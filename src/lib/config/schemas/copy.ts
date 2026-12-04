@@ -158,6 +158,9 @@ export const copySchema = z.strictObject({
     citation_label: openText(),
     doi_label: openText(),
     license_label: openText(),
+    // UI polish round 2, approved by the owner (4 Dec 2026): required text.
+    citation_expand: text(),
+    take_button: text(),
     license_status: z.strictObject({
       open: openText(),
       closed: openText(),
@@ -492,6 +495,8 @@ export const copySchema = z.strictObject({
     step_progress_template: openTemplate("{n}", "{total}"),
     minutes_heading: openText(),
     cancelled_stage_template: openTemplate("{stage}"),
+    // UI polish round 2, approved by the owner (4 Dec 2026): required template.
+    steps_not_started_template: template("{n}"),
   }),
   nav: z.strictObject({
     dashboard_link: text(),

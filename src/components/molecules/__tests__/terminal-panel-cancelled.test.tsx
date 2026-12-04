@@ -40,26 +40,29 @@ describe("TerminalPanel cancelledBody (visual-committee FR-VIS-50)", () => {
   });
 });
 
-describe("CommitteeBench compact (visual-committee FR-VIS-47)", () => {
+describe("CommitteeBench collapsed steps (replaces the compact bench, UI polish round)", () => {
   const items: CommitteeBenchItem[] = [
     { key: "interviewer", memberName: "TEST ONLY name", roleName: "TEST ONLY role", statusLabel: "TEST ONLY status", tone: "active", status: "running" },
+    { key: "literature", memberName: "TEST ONLY name two", roleName: "TEST ONLY role two", statusLabel: "TEST ONLY status two", tone: "neutral", status: "not_started" },
   ];
 
-  it("keeps every text and the seat in the DOM and marks the text sr-only", () => {
+  it("keeps every text and the seat of a step that has not started in the DOM, marked sr-only", () => {
     const { container } = render(
-      <CommitteeBench heading="TEST ONLY h" currentStepLabel="TEST ONLY cur" currentStage="interviewer" items={items} compact />,
+      <CommitteeBench heading="TEST ONLY h" currentStepLabel="TEST ONLY cur" currentStage="interviewer" items={items} moreStepsTemplate="TEST ONLY {n} more" />,
     );
-    expect(container.querySelector("[data-slot=bench-text]")?.className).toContain("sr-only");
-    for (const t of ["TEST ONLY name", "TEST ONLY role", "TEST ONLY status"]) {
+    const collapsed = container.querySelector('li[data-stage="literature"]')!;
+    expect(collapsed.querySelector("[data-slot=bench-text]")?.className).toContain("sr-only");
+    for (const t of ["TEST ONLY name two", "TEST ONLY role two", "TEST ONLY status two"]) {
       expect(container.textContent).toContain(t);
     }
-    expect(container.querySelector("[data-slot=member-portrait]")).not.toBeNull();
+    expect(collapsed.querySelector("[data-slot=member-portrait]")).not.toBeNull();
   });
 
-  it("is not sr-only without compact", () => {
+  it("is not sr-only for a step that has started", () => {
     const { container } = render(
-      <CommitteeBench heading="TEST ONLY h" currentStepLabel="TEST ONLY cur" currentStage={null} items={items} />,
+      <CommitteeBench heading="TEST ONLY h" currentStepLabel="TEST ONLY cur" currentStage={null} items={items} moreStepsTemplate="TEST ONLY {n} more" />,
     );
-    expect(container.querySelector("[data-slot=bench-text]")?.className).not.toContain("sr-only");
+    const started = container.querySelector('li[data-stage="interviewer"]')!;
+    expect(started.querySelector("[data-slot=bench-text]")?.className).not.toContain("sr-only");
   });
 });

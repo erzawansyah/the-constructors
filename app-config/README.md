@@ -156,6 +156,10 @@ Committed as `null` until the owner approves the text (OD-VIS-8): `run_page.step
 
 `copy-text.yaml` holds `site.brand`, `site.theme_toggle`, `site.footer_license` and `site.footer_source` (the header, theme toggle and footer on every page), plus `measure.eyebrow` and `measure.committee_note` (the home hero eyebrow and the committee note under the form). All six are required non-empty texts, approved by the owner on 4 Dec 2026. The root layout reads the `site.*` keys, so an empty value stops every page with a `ConfigError` naming the key.
 
+## UI polish keys (round two)
+
+Required text, owner-approved: `catalog.citation_expand` (the "show full citation" disclosure on an external catalog card), `catalog.take_button` (the call to take a scale on a catalog card) and `run_page.steps_not_started_template` (placeholder `{n}`, the count of steps that have not started on the run screen).
+
 ## How the owner decides a value
 
 1. Find the key. The `ConfigError` message names it, for example `content_panel.i_cvi_threshold` in `psychometric-procedure.yaml`.

@@ -3,11 +3,14 @@
  * PageShell frame (app-shell-design R-SHELL, R-HEADER, R-FOOTER, R-OTHER-PAGES).
  * All texts are TEST ONLY.
  */
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { SOURCE_URL } from "@/lib/site";
+const nav = vi.hoisted(() => ({ pathname: null as string | null }));
+vi.mock("next/navigation", () => ({ usePathname: () => nav.pathname }));
+
+import { SOURCE_URL, type SiteAccount } from "@/lib/site";
 
 import { PageErrorView } from "../PageErrorView";
 import { PageShell } from "../PageShell";
@@ -109,5 +112,86 @@ describe("PageErrorView in the page frame", () => {
     expect(screen.getByRole("banner")).toBeTruthy();
     expect(screen.getByRole("contentinfo")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+  });
+});
+
+describe("PageShell header account", () => {
+  const signedIn = (action = vi.fn()): SiteAccount => ({
+    kind: "signed_in",
+    email: "test-only@example.test",
+    signOutLabel: "TEST ONLY sign out",
+    signOutAction: action,
+  });
+  const signedOut: SiteAccount = { kind: "signed_out", signInLabel: "TEST ONLY sign in" };
+
+  function renderWith(account: SiteAccount | null, header?: React.ReactNode) {
+    return render(
+      withSiteChrome(
+        <PageShell header={header}>
+          <p>TEST ONLY content</p>
+        </PageShell>,
+        TEST_SITE_CHROME,
+        account,
+      ),
+    );
+  }
+
+  it("shows no account element when the provider has no account", () => {
+    const { container } = renderWith(null);
+    expect(container.querySelector('[data-slot="site-account"]')).toBeNull();
+  });
+
+  it("signed in: a round initial avatar, the truncated email, then the sign-out control, after the page navigation and before the theme toggle", () => {
+    const { container } = renderWith(signedIn(), <a href="/dashboard">TEST ONLY nav</a>);
+    const header = screen.getByRole("banner");
+    const account = container.querySelector('[data-slot="site-account"]') as HTMLElement;
+    expect(account.getAttribute("data-state")).toBe("signed-in");
+    const avatar = account.querySelector('[data-slot="account-avatar"]') as HTMLElement;
+    expect(avatar.textContent).toBe("T");
+    expect(avatar.getAttribute("aria-hidden")).toBe("true");
+    expect(avatar.className).toContain("rounded-full");
+    const email = account.querySelector('[data-slot="account-email"]') as HTMLElement;
+    expect(email.textContent).toBe("test-only@example.test");
+    // Hidden below 640 px for sighted users but still read by assistive technology; truncated above.
+    expect(email.className).toContain("sr-only");
+    expect(email.className).toContain("min-[640px]:not-sr-only");
+    expect(email.className).toContain("min-[640px]:truncate");
+    const out = within(header).getByRole("button", { name: "TEST ONLY sign out" });
+    const navLink = within(header).getByRole("link", { name: "TEST ONLY nav" });
+    const toggle = within(header).getByRole("button", { name: TEST_SITE_CHROME.themeToggle });
+    const order = [navLink, avatar, email, out, toggle];
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
+  it("the sign-out control runs the sign-out action once", async () => {
+    const action = vi.fn();
+    renderWith(signedIn(action));
+    fireEvent.click(screen.getByRole("button", { name: "TEST ONLY sign out" }));
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
+  });
+
+  it("signed out: a sign-in link and no sign-out control", () => {
+    renderWith(signedOut);
+    const header = screen.getByRole("banner");
+    const link = within(header).getByRole("link", { name: "TEST ONLY sign in" });
+    expect(link.getAttribute("href")).toBe("/sign-in");
+    expect(within(header).queryByRole("button", { name: "TEST ONLY sign out" })).toBeNull();
+  });
+
+  it("the sign-in link returns to the current page", () => {
+    nav.pathname = "/runs/abc";
+    renderWith(signedOut);
+    expect(screen.getByRole("link", { name: "TEST ONLY sign in" }).getAttribute("href")).toBe(
+      "/sign-in?next=%2Fruns%2Fabc",
+    );
+  });
+
+  it.each(["/sign-in", "/sign-up"])("no sign-in link on %s, and no empty navigation slot", (path) => {
+    nav.pathname = path;
+    const { container } = renderWith(signedOut);
+    expect(screen.queryByRole("link", { name: "TEST ONLY sign in" })).toBeNull();
+    expect(container.querySelector('[data-slot="page-shell-nav"]')).toBeNull();
   });
 });

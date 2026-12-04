@@ -299,7 +299,7 @@ export default function ComponentGalleryPage() {
                   }
                 />
               </Block>
-              <Block title={`CommitteeBench compact (${isDark ? "dark" : "light"})`}>
+              <Block title={`CommitteeBench stacked (${isDark ? "dark" : "light"})`}>
                 <CommitteeBench {...runPageLayout.bench} />
               </Block>
               <Block title={`Run page layout: bench, floor card and Minutes (${isDark ? "dark" : "light"})`}>

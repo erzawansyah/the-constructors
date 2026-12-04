@@ -78,6 +78,8 @@ export const catalogCards: CatalogCardProps[] = [
     tier: 3,
     tierLabel: rungLabels[3],
     badgeTemplate,
+    linkToken: "TEST-ONLY-token-a",
+    takeLabel: "TEST ONLY take",
   },
   {
     sourceType: "external",
@@ -86,6 +88,16 @@ export const catalogCards: CatalogCardProps[] = [
     normsTarget: 100,
     countTemplate,
     externalLabel: "TEST ONLY external label",
+    linkToken: "TEST-ONLY-token-b",
+    takeLabel: "TEST ONLY take",
+    citation:
+      "TEST ONLY citation text that is long enough to run past three lines on a narrow card, so the clamp and the disclosure can be checked by eye. It repeats itself on purpose: TEST ONLY citation text that is long enough to run past three lines on a narrow card.",
+    doi: "TEST ONLY doi value",
+    licenseText: "TEST ONLY open",
+    citationLabel: "TEST ONLY citation",
+    doiLabel: "TEST ONLY doi",
+    licenseLabel: "TEST ONLY license",
+    citationExpandLabel: "TEST ONLY show full citation",
   },
 ];
 
@@ -500,6 +512,8 @@ function benchItems(statuses: StageDisplayStatus[]): BenchItem[] {
   }));
 }
 
+const benchMoreSteps = "TEST ONLY {n} more steps";
+
 /** Two benches together cover all ten displayed stage statuses. */
 export const committeeBenches: BenchProps[] = [
   {
@@ -507,18 +521,21 @@ export const committeeBenches: BenchProps[] = [
     currentStepLabel: "TEST ONLY current step",
     currentStage: "item_writer",
     items: benchItems(benchStatuses.slice(0, 8)),
+    moreStepsTemplate: benchMoreSteps,
   },
   {
     heading: "TEST ONLY bench heading, rest",
     currentStepLabel: "TEST ONLY current step",
     currentStage: null,
     items: benchItems(benchStatuses.slice(8)),
+    moreStepsTemplate: benchMoreSteps,
   },
   {
     // Texts of real length (names about 110 to 125 px, roles up to 185 px at 1280 px).
     heading: "TEST ONLY bench heading, long texts",
     currentStepLabel: "TEST ONLY current step",
     currentStage: "structural_screening",
+    moreStepsTemplate: benchMoreSteps,
     items: benchItems(benchStatuses.slice(0, 8)).map((item, i) => ({
       ...item,
       memberName: `TEST ONLY The ${["Interviewer", "Librarian", "Writer", "Editor", "Panel", "Analyst", "Rehearser", "Reporter"][i]}`,
@@ -606,7 +623,7 @@ export const cancelledOutcome = {
   stageRoleName: "TEST ONLY role item_writer",
 };
 
-/** Run-page layout: compact bench, floor card and Minutes side by side from 960 px. */
+/** Run-page layout: stacked bench, floor card and Minutes side by side from 960 px. */
 export const runPageLayout: {
   bench: BenchProps;
   minutes: typeof minutesSample;
@@ -625,7 +642,7 @@ export const runPageLayout: {
       "not_started",
       "not_started",
     ]),
-    compact: true,
+    moreStepsTemplate: benchMoreSteps,
   },
   minutes: minutesSample,
 };

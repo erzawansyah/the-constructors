@@ -40,17 +40,28 @@ export function MinutesList({ heading, items }: MinutesListProps) {
                 "--member-tint": AGENT_COLORS[item.key].tint,
               } as CSSProperties
             }
-            className="member-tint flex min-w-0 items-start gap-3 rounded-2xl border px-3 py-2 shadow-[inset_4px_0_0_var(--member-color)]"
+            className="member-tint relative flex min-w-0 items-start gap-3 rounded-[20px] border py-3 pr-3 pl-[22px] min-[480px]:py-3.5 min-[480px]:pr-3.5"
           >
-            <MemberPortrait stage={item.key} state={seatStateFor(item.status)} className="size-9 shrink-0" />
+            {/* The member colour as a 4 px rule inside the left edge, not a border on the rounded corner. */}
+            <span
+              data-slot="minutes-rule"
+              aria-hidden="true"
+              className="absolute top-3 bottom-3 left-2 w-1 rounded-full bg-[var(--member-color)]"
+            />
+            <MemberPortrait
+              stage={item.key}
+              state={seatStateFor(item.status)}
+              hideProp
+              className="size-11 shrink-0"
+            />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <span className="font-display font-semibold [overflow-wrap:anywhere]">
+              <span className="font-display leading-snug font-semibold [overflow-wrap:anywhere]">
                 {item.memberName}
               </span>
-              <span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+              <span className="text-sm leading-snug text-muted-foreground [overflow-wrap:anywhere]">
                 {item.roleName}
               </span>
-              <span className="flex min-w-0">
+              <span className="mt-0.5 flex min-w-0">
                 <RunStateChip label={item.statusLabel} tone={item.tone} icon={iconFor(item.status)} />
               </span>
               {item.summary ? (

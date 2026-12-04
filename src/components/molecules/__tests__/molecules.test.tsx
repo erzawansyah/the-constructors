@@ -53,6 +53,7 @@ describe("CatalogCard (Requirements 3.11, 5.4)", () => {
     responseCount: 7,
     normsTarget: 100,
     countTemplate: "{count} of {target} answers",
+    takeLabel: "TEST ONLY take",
   };
 
   it("external variant shows the external label and no ladder badge", () => {
@@ -108,6 +109,19 @@ describe("LikertScale (Requirement 8.2)", () => {
     expect(onSelect).toHaveBeenCalledWith(5);
   });
 
+  it("makes the whole tile clickable: clicking the label text selects the option once", () => {
+    const onSelect = vi.fn();
+    const { container } = render(<LikertScale options={options} selected={null} onSelect={onSelect} />);
+    const tiles = container.querySelectorAll('[data-slot="likert-tile"]');
+    expect(tiles).toHaveLength(3);
+    fireEvent.click(screen.getByText("Sometimes"));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith(2);
+    // Each tile is the label of exactly one radio, which keeps the option text as its name.
+    expect(tiles[2]!.querySelectorAll('[role="radio"]')).toHaveLength(1);
+    expect(screen.getByRole("radio", { name: "Always" })).toBeTruthy();
+  });
+
   it("shows the selected option as checked and every label", () => {
     render(<LikertScale options={options} selected={2} onSelect={() => { }} />);
     expect(screen.getAllByRole("radio")).toHaveLength(3);
@@ -133,6 +147,31 @@ describe("RoleToggle (Requirements 4.1, 4.2)", () => {
     expect(screen.getAllByRole("radio")).toHaveLength(2);
     fireEvent.click(screen.getByRole("radio", { name: "Biz" }));
     expect(onChange).toHaveBeenCalledWith("business");
+  });
+
+  it("clicking the description or the tile padding selects the role, once, and keeps the radio semantics", () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <RoleToggle
+        value={null}
+        onChange={onChange}
+        labels={{ scientist: "Sci", business: "Biz" }}
+        descriptions={{ scientist: "TEST ONLY sci description", business: "TEST ONLY biz description" }}
+      />,
+    );
+    fireEvent.click(screen.getByText("TEST ONLY biz description"));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith("business");
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "Biz" }));
+    fireEvent.click(container.querySelectorAll('[data-slot="role-tile"]')[0]!);
+    expect(onChange).toHaveBeenCalledTimes(2);
+    expect(onChange).toHaveBeenLastCalledWith("scientist");
+    // The radio and its label still select once each.
+    fireEvent.click(screen.getByText("Biz"));
+    expect(onChange).toHaveBeenCalledTimes(3);
+    fireEvent.click(screen.getByRole("radio", { name: "Sci" }));
+    expect(onChange).toHaveBeenCalledTimes(4);
+    expect(screen.getAllByRole("radio").every((r) => r.getAttribute("aria-checked") === "false")).toBe(true);
   });
 });
 

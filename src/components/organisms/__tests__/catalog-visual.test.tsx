@@ -11,6 +11,7 @@ const base = {
   responseCount: 3,
   normsTarget: 50,
   countTemplate: "{count} / {target}",
+  takeLabel: "TEST ONLY take",
 };
 const appBuilt = {
   ...base,
