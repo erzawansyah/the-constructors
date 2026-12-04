@@ -164,10 +164,12 @@ describe("psychometric-procedure.yaml text", () => {
     for (const key of [
       "content_panel.i_cvi_threshold",
       "content_panel.s_cvi_ave_threshold",
-      "content_panel.kappa_star_threshold",
     ]) {
       expect(commentsFor(text, key), key).toMatch(/polit\s*&\s*beck\s*\(?2006/);
     }
+    expect(commentsFor(text, "content_panel.kappa_star_threshold")).toMatch(
+      /polit,\s*beck\s*&\s*owen\s*\(?2007/i,
+    );
     for (const key of [
       "content_panel.definitional_correspondence_threshold",
       "content_panel.distinctiveness_threshold",
