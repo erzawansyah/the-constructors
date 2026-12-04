@@ -18,18 +18,18 @@ export function PageShell({ children, header, footer }: PageShellProps) {
       className="flex min-h-screen w-full min-w-0 flex-col overflow-x-clip"
     >
       {header ? (
-        <header data-slot="page-shell-header" className="w-full min-w-0 border-b px-4 py-3 sm:px-6">
+        <header data-slot="page-shell-header" className="w-full min-w-0 border-b px-4 py-3 min-[760px]:px-7">
           {header}
         </header>
       ) : null}
       <main
         data-slot="page-shell-main"
-        className="mx-auto w-full min-w-0 max-w-5xl flex-1 break-words px-4 py-6 sm:px-6"
+        className="mx-auto w-full min-w-0 max-w-5xl flex-1 break-words px-4 py-6 min-[760px]:px-7"
       >
         {children}
       </main>
       {footer ? (
-        <footer data-slot="page-shell-footer" className="w-full min-w-0 border-t px-4 py-3 sm:px-6">
+        <footer data-slot="page-shell-footer" className="w-full min-w-0 border-t px-4 py-3 min-[760px]:px-7">
           {footer}
         </footer>
       ) : null}

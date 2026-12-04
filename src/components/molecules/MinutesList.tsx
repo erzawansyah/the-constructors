@@ -1,4 +1,4 @@
-import { MemberSeat } from "@/components/atoms/MemberSeat";
+import { MemberPortrait } from "@/components/atoms/MemberPortrait";
 import { RunStateChip } from "@/components/atoms/RunStateChip";
 import { iconFor } from "@/components/molecules/stage-status-icons";
 import type { StageDisplayStatus, Tone } from "@/lib/run-screen/view";
@@ -33,7 +33,7 @@ export function MinutesList({ heading, items }: MinutesListProps) {
             data-stage={item.key}
             className="flex min-w-0 items-start gap-3 rounded-lg border bg-card px-3 py-2"
           >
-            <MemberSeat stage={item.key} state={seatStateFor(item.status)} className="size-9 shrink-0" />
+            <MemberPortrait stage={item.key} state={seatStateFor(item.status)} className="size-9 shrink-0" />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <span className="font-display font-semibold [overflow-wrap:anywhere]">
                 {item.memberName}

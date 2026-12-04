@@ -9,7 +9,7 @@ import { StatusLabel } from "@/components/atoms/StatusLabel";
 import { TierBadge } from "@/components/atoms/TierBadge";
 import { RunStateChip } from "@/components/atoms/RunStateChip";
 import { RunNotFound } from "@/components/molecules/RunNotFound";
-import { MemberSeat } from "@/components/atoms/MemberSeat";
+import { MemberPortrait } from "@/components/atoms/MemberPortrait";
 import { CommitteeBench } from "@/components/molecules/CommitteeBench";
 import { FloorCard } from "@/components/molecules/FloorCard";
 import { StageList } from "@/components/molecules/StageList";
@@ -196,18 +196,18 @@ export default function ComponentGalleryPage() {
             ))}
           </div>
         </Block>
-        <Block title="MemberSeat (light and dark)">
+        <Block title="MemberPortrait (light and dark)">
           {[false, true].map((isDark) => (
             <div
               key={String(isDark)}
               className={(isDark ? "dark " : "") + "flex flex-wrap gap-3 rounded-lg bg-background p-3"}
             >
               {memberSeatSamples.map((s) => (
-                <MemberSeat
+                <MemberPortrait
                   key={`${s.stage}-${s.state}`}
                   stage={s.stage}
                   state={s.state}
-                  size="lg"
+                  size="md"
                 />
               ))}
             </div>

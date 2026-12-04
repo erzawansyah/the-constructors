@@ -84,7 +84,7 @@ describe("CommitteeBench", () => {
 
   it("puts each seat inside an aria-hidden element and hides the progress line", () => {
     const { container } = renderBench();
-    for (const seat of container.querySelectorAll('[data-slot="member-seat"]')) {
+    for (const seat of container.querySelectorAll('[data-slot="member-portrait"]')) {
       expect(seat.closest('[aria-hidden="true"]')).not.toBeNull();
     }
     const line = container.querySelector(".bg-border");
@@ -101,7 +101,7 @@ describe("CommitteeBench", () => {
     const { container } = renderBench({ items: long });
     for (const li of container.querySelectorAll("li")) {
       // Every text element may shrink to the column and wraps (even inside a long word).
-      const texts = li.querySelectorAll(":scope > span > span:not([data-slot=bench-chip])");
+      const texts = li.querySelectorAll(":scope > [data-slot=bench-text] > span:not([data-slot=bench-chip])");
       expect(texts.length).toBeGreaterThanOrEqual(2);
       for (const t of texts) {
         expect(t.className).toContain("min-w-0");

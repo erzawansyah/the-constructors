@@ -11,7 +11,7 @@ Rules for every component under `src/components/` and every route under `src/app
 
 Every component lives in exactly one layer:
 
-- **tokens** — colours live in `:root` and `.dark` in `src/app/globals.css` and are mapped in `@theme inline`: cool grey-lavender base, `accent-mark` indigo (`oklch(0.47 0.2 276)` light, `oklch(0.7 0.15 276)` dark), green for kept or passed, red for dropped, amber for waiting on the user; radius `0.875rem`. Hanken Grotesk for UI text, Bricolage Grotesque for display, Newsreader for question text, Geist Mono for every metric number. Dark mode follows the system setting (`THEME_SCRIPT` in `layout.tsx` sets `.dark`).
+- **tokens** — colours live in `:root` and `.dark` in `src/app/globals.css` and are mapped in `@theme inline`: "Committee in Color": lavender-tinted base, navy foreground, `accent-mark` indigo (`oklch(0.467 0.233 279.3)` light, `oklch(0.742 0.142 288.9)` dark), green for kept or passed, red-orange for dropped, amber for waiting on the user (amber keeps that one meaning; no member colour is yellow); radius `1.5rem` (cards 24 px, large panels 28 px, buttons pill), soft navy-tinted card shadow. Rethink Sans for UI text, Fraunces for display, headings and question text, DM Mono for every metric number. Dark mode follows the system setting (`THEME_SCRIPT` in `layout.tsx` sets `.dark`).
 - **atoms** — `src/components/atoms/`.
 - **molecules** — `src/components/molecules/`.
 - **organisms** — `src/components/organisms/`.
@@ -60,7 +60,7 @@ Item ids, dimension names, option values, `dimension_scores`, percentiles and se
 
 ## Every metric number through MonoNumber
 
-Rung numbers, response counts, the norms target, progress counts, scores and percentages render through the one `MonoNumber` atom (Geist Mono). Never format a metric number inline.
+Rung numbers, response counts, the norms target, progress counts, scores and percentages render through the one `MonoNumber` atom (DM Mono). Never format a metric number inline.
 
 ## Copy comes from copy-text.yaml, on the server
 

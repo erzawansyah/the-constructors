@@ -166,7 +166,7 @@ describe("visual-committee gallery samples (FR-VIS-34)", () => {
   it("shows each seat sample in light and dark", () => {
     vi.stubEnv("NODE_ENV", "development");
     const { container } = render(<ComponentGalleryPage />);
-    const seats = container.querySelectorAll('[data-slot="member-seat"]');
+    const seats = container.querySelectorAll('[data-slot="member-portrait"]');
     const inDark = [...seats].filter((s) => s.closest(".dark") !== null);
     expect(inDark.length).toBeGreaterThanOrEqual(samples.memberSeatSamples.length);
   });
