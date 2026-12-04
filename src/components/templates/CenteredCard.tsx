@@ -12,7 +12,7 @@ export function CenteredCard({ children }: CenteredCardProps) {
   return (
     <div
       data-slot="centered-card"
-      className="mx-auto w-full min-w-0 max-w-xl break-words rounded-lg border bg-card p-4 text-card-foreground shadow-sm sm:p-6"
+      className="mx-auto w-full min-w-0 max-w-xl break-words panel-lg border bg-card p-4 text-card-foreground shadow-card sm:p-6 min-[760px]:p-8"
     >
       {children}
     </div>

@@ -113,7 +113,7 @@ export function ValidityLadderFull({
               key="human-gate"
               role="separator"
               data-slot="validity-human-gate"
-              className="border-y-4 border-solid border-foreground px-3 py-1 text-sm italic text-muted-foreground @min-[600px]:w-28 @min-[600px]:shrink-0 @min-[600px]:self-stretch @min-[600px]:border-y-0 @min-[600px]:border-l-4 @min-[600px]:border-dashed @min-[600px]:py-0 @min-[600px]:pr-0 @min-[600px]:[overflow-wrap:anywhere]"
+              className="border-y-4 border-solid border-foreground px-3 py-1 text-sm italic text-muted-foreground @min-[600px]:w-28 @min-[600px]:shrink-0 @min-[600px]:self-stretch @min-[600px]:border-y-0 @min-[600px]:border-l-4 @min-[600px]:border-dashed @min-[600px]:py-0 @min-[600px]:pr-0 @min-[600px]:break-words"
             >
               {humanGate}
             </li>,

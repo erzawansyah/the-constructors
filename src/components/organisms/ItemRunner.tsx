@@ -113,7 +113,7 @@ export function ItemRunner({
   return (
     <form
       data-slot="item-runner"
-      className="panel-lg flex w-full flex-col gap-6 border bg-card p-5 shadow-card min-[760px]:p-8"
+      className="flex w-full flex-col gap-6"
       onSubmit={(event) => {
         event.preventDefault();
         if (isLast && selected !== null && !pending) {
