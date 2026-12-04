@@ -1,31 +1,31 @@
 # Production Caddyfile. ROOT_DOMAIN and APP_DOMAIN come from the Caddy
 # container environment (set from the project .env by docker-compose.yml).
-# Caddy obtains and renews certificates for these names automatically; DNS for
-# ROOT_DOMAIN, www.ROOT_DOMAIN and APP_DOMAIN must point at this host.
-
-www.{$ROOT_DOMAIN} {
+# Cloudflare terminates TLS. The cloudflared container forwards each public
+# hostname of the tunnel to http://caddy:80, so Caddy serves plain HTTP and
+# requests no certificates. No port is published on the host.
+{
+	auto_https off
+}
+http://www.{$ROOT_DOMAIN} {
 	redir https://{$ROOT_DOMAIN}{uri} permanent
 }
-
 # --- Root domain: pick ONE of the two blocks (default: static files) -------
 # Default: static files from LANDING_DIR, mounted at /srv/landing (read-only).
-{$ROOT_DOMAIN} {
+http://{$ROOT_DOMAIN} {
 	encode zstd gzip
 	root * /srv/landing
 	file_server
 }
-
-# With the landing profile on (docker compose --profile landing up -d), comment
-# out the static block above and uncomment this one, then reload Caddy:
+# With the landing profile on (docker compose --profile tunnel --profile landing up -d),
+# comment out the static block above and uncomment this one, then reload Caddy:
 #   docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
 #
-# {$ROOT_DOMAIN} {
+# http://{$ROOT_DOMAIN} {
 # 	encode zstd gzip
 # 	reverse_proxy landing:80
 # }
-
 # --- App ------------------------------------------------------------------
-{$APP_DOMAIN} {
+http://{$APP_DOMAIN} {
 	encode zstd gzip
 	reverse_proxy app:3000
 }

@@ -6,8 +6,11 @@ services:
     volumes:
       # Same target as the base file, so this replaces the production Caddyfile.
       - ./deploy/Caddyfile.local:/etc/caddy/Caddyfile:ro
-    # Port 443 stays published by the base file; nothing listens on it locally
-    # because auto_https is off.
+    # The base file publishes no ports (production uses a Cloudflare Tunnel).
+    # Locally the host reaches Caddy directly. cloudflared is in the "tunnel"
+    # profile, which this setup never enables.
+    ports:
+      - "80:80"
 
   # NEXT_PUBLIC_SUPABASE_URL (http://host.docker.internal:54321) is set in .env
   # and is used by the browser, the app and the worker alike.

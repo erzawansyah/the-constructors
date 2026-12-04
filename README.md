@@ -14,18 +14,32 @@ Docker Compose runs the stack on one VPS. The database and auth stay in Supabase
 
 | Service     | Image                | Reachable from | Notes                                                                 |
 | ----------- | -------------------- | -------------- | --------------------------------------------------------------------- |
-| `caddy`     | `caddy:2`            | internet       | Only service with published ports (80, 443). Automatic HTTPS.         |
+| `cloudflared` | `cloudflare/cloudflared` | internet (outbound tunnel) | Production ingress, Compose profile `tunnel`. No ports. |
+| `caddy`     | `caddy:2`            | `cloudflared`  | Routing only. Plain HTTP on 80, no published ports, no certificates.  |
 | `app`       | built from `Dockerfile` | `caddy`     | Next.js on port 3000, no published port.                              |
 | `worker`    | same image as `app`  | none           | Pipeline worker; waits for a healthy `r-service`.                     |
 | `r-service` | built from `r-service/Dockerfile` | `worker` | Exposes 8000 on the Compose network only, never published. |
 | `landing`   | `nginx:alpine`       | `caddy`        | Optional, Compose profile `landing`.                                  |
 
+Ingress is a Cloudflare Tunnel. `cloudflared` opens an outbound connection to Cloudflare, which terminates TLS and forwards requests to `http://caddy:80` on the Compose network. The VPS publishes no ports, and the only inbound port that stays open is SSH.
+
 Caddy routes `ROOT_DOMAIN` to the landing files, `APP_DOMAIN` to `app:3000`, and redirects `www.ROOT_DOMAIN` to `ROOT_DOMAIN`.
+
+### Cloudflare Tunnel setup
+
+1. In the Cloudflare dashboard open Zero Trust > Networks > Tunnels > Create a tunnel, choose Cloudflared, and name it. Copy the token from the install command shown (the value after `--token`).
+2. In the tunnel's Public Hostname tab add two hostnames, each with service type `HTTP` and URL `caddy:80`:
+   - `ROOT_DOMAIN` (for example `example.com`)
+   - `APP_DOMAIN` (for example `app.example.com`)
+3. Optional: add `www.ROOT_DOMAIN` as a third public hostname with URL `caddy:80`. Caddy redirects it to `https://ROOT_DOMAIN`.
+4. Cloudflare creates proxied DNS records for these hostnames. Delete existing A or AAAA records for the same names first.
+5. Put the token in `${ENV_DIR}/cloudflared.env` as `TUNNEL_TOKEN` (template: `deploy/env/cloudflared.env.example`).
+6. Close ports 80 and 443 in the VPS firewall. Leave SSH open.
 
 ### Configuration
 
 1. Copy `deploy/compose.env.example` to `.env` in the repository root and fill in `ROOT_DOMAIN`, `APP_DOMAIN`, `LANDING_DIR`, `ENV_DIR`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
-2. Create the folder named by `ENV_DIR` **outside the repository**. Copy `deploy/env/app.env.example`, `worker.env.example` and `r-service.env.example` into it as `app.env`, `worker.env` and `r-service.env`, then fill them in. Model keys go only in `worker.env`. `R_SERVICE_TOKEN` must be the same in `worker.env` and `r-service.env`.
+2. Create the folder named by `ENV_DIR` **outside the repository**. Copy `deploy/env/app.env.example`, `worker.env.example`, `r-service.env.example` and `cloudflared.env.example` into it as `app.env`, `worker.env`, `r-service.env` and `cloudflared.env`, then fill them in. Model keys go only in `worker.env`. `R_SERVICE_TOKEN` must be the same in `worker.env` and `r-service.env`.
 3. `LANDING_DIR` is either `./landing` inside this repository or an absolute path to a separate checkout. A relative value must start with `./`.
 
 ### Commands
@@ -33,8 +47,10 @@ Caddy routes `ROOT_DOMAIN` to the landing files, `APP_DOMAIN` to `app:3000`, and
 ```bash
 docker compose build r-service
 docker compose build app
-docker compose up -d
+docker compose --profile tunnel up -d
 ```
+
+Without `--profile tunnel` the stack starts but is not reachable from the internet. Pass the same `--profile` flag to other commands that must include `cloudflared`, such as `down`.
 
 The worker uses the image built for `app`; it is not built twice. Run the one-off scripts inside the worker container:
 
@@ -47,7 +63,7 @@ docker compose exec worker node_modules/.bin/tsx scripts/r-health.ts            
 ### Optional landing service (nginx)
 
 ```bash
-docker compose --profile landing up -d
+docker compose --profile tunnel --profile landing up -d
 ```
 
 Then edit `deploy/Caddyfile`: comment out the static `{$ROOT_DOMAIN}` block, uncomment the `reverse_proxy landing:80` block, and reload with `docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile`. Reverse the edit to go back to static files.
@@ -64,7 +80,7 @@ Runs the same stack on a laptop against the local Supabase stack, over plain HTT
 docker compose -f docker-compose.yml -f deploy/compose.local.yml up -d --build
 ```
 
-Open `http://localhost` (landing files) and `http://app.localhost` (app). Caddy serves HTTP only and requests no certificates. Add `--profile landing` before `up` to include nginx. Stop with:
+Open `http://localhost` (landing files) and `http://app.localhost` (app). Caddy serves HTTP only and requests no certificates. `deploy/compose.local.yml` publishes Caddy's port 80 on the host and does not enable the `tunnel` profile, so `cloudflared` does not start and `cloudflared.env` is not needed. Add `--profile landing` before `up` to include nginx. Stop with:
 
 ```bash
 docker compose -f docker-compose.yml -f deploy/compose.local.yml down

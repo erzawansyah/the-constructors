@@ -1,7 +1,7 @@
 # One-VPS deployment. Topology and commands: README "Deployment".
 # Project variables come from the project .env (template: deploy/compose.env.example).
-# Per-service secrets come from ${ENV_DIR}/app.env, worker.env and r-service.env,
-# which live outside the repository (templates: deploy/env/*.example).
+# Per-service secrets come from ${ENV_DIR}/app.env, worker.env, r-service.env and
+# cloudflared.env (tunnel profile), which live outside the repository (templates: deploy/env/*.example).
 # The database and auth are Supabase Cloud and are not a service here.
 
 x-logging: &default-logging
@@ -14,9 +14,10 @@ services:
   caddy:
     image: caddy:2
     restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
+    # No published ports: Cloudflare Tunnel (cloudflared) reaches caddy:80 on the
+    # Compose network. deploy/compose.local.yml publishes port 80 for local tests.
+    expose:
+      - "80"
     environment:
       ROOT_DOMAIN: ${ROOT_DOMAIN:?set ROOT_DOMAIN in .env}
       APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN in .env}
@@ -36,6 +37,19 @@ services:
         condition: service_started
     logging: *default-logging
 
+  # Production ingress. Profile "tunnel": start with `docker compose --profile tunnel up -d`.
+  # The local override does not enable the profile, so nothing dials Cloudflare locally.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate run
+    restart: unless-stopped
+    env_file:
+      - ${ENV_DIR:?set ENV_DIR in .env}/cloudflared.env
+    depends_on:
+      caddy:
+        condition: service_started
+    logging: *default-logging
   app:
     build:
       context: .
@@ -100,14 +114,18 @@ services:
     expose:
       - "8000"
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$${R_SERVICE_PORT}/health || exit 1"]
+      test:
+        [
+          "CMD-SHELL",
+          "curl -fsS http://127.0.0.1:$${R_SERVICE_PORT}/health || exit 1",
+        ]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 60s
     logging: *default-logging
 
-  # Optional landing site served by nginx. Start with: docker compose --profile landing up -d
+  # Optional landing site served by nginx. Start with: docker compose --profile tunnel --profile landing up -d
   # Then point ROOT_DOMAIN at it in deploy/Caddyfile (see README "Deployment").
   landing:
     image: nginx:alpine
