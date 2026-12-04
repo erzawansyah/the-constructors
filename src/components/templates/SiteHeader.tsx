@@ -90,7 +90,8 @@ function AccountNav({ account, pathname }: { account: SiteAccount; pathname: str
  * from 386 px (brand 214 + link 72 + toggle 44 + two 12 px gaps + 32 px
  * padding, measured in Chromium). If it still does not fit, flex-wrap moves
  * it down; the page never scrolls sideways. Without JavaScript the bar
- * renders without the scrolled border and shadow.
+ * renders without the scrolled background, border and shadow. Before the
+ * page scrolls the bar is clear, so the page backdrop shows through it.
  */
 export function SiteHeader({ nav }: SiteHeaderProps) {
   const site = useSiteChrome();
@@ -109,7 +110,7 @@ export function SiteHeader({ nav }: SiteHeaderProps) {
       data-slot="page-shell-header"
       data-print="hide"
       data-scrolled={scrolled ? "true" : undefined}
-      className="sticky top-0 z-30 w-full min-w-0 border-b border-transparent bg-background/86 backdrop-blur-[14px] backdrop-saturate-140 transition-[border-color,box-shadow] duration-200 data-[scrolled=true]:border-border data-[scrolled=true]:shadow-card"
+      className="sticky top-0 z-30 w-full min-w-0 border-b border-transparent bg-transparent transition-[border-color,box-shadow,background-color] duration-200 data-[scrolled=true]:border-border data-[scrolled=true]:bg-background/86 data-[scrolled=true]:shadow-card data-[scrolled=true]:backdrop-blur-[14px] data-[scrolled=true]:backdrop-saturate-140"
     >
       <div className={`${SHELL_CONTAINER} flex min-h-[72px] flex-wrap items-center gap-x-3 gap-y-2 py-3`}>
         <BrandMark name={site.brand} href="/" className="mr-auto" />

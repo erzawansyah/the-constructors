@@ -16,10 +16,11 @@ export type ReportTableProps = {
 export function ReportTable({ columns, rows, textColumns = [] }: ReportTableProps) {
   return (
     // Wide tables scroll inside this box, never the page; the right-edge fade is the scroll hint.
+    // Long tables also scroll inside it (the heading row stays in view); print shows every row.
     <div
       data-slot="report-table-scroll"
       tabIndex={0}
-      className="report-scroll min-w-0 overflow-x-auto rounded-[20px] bg-card shadow-card outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="report-scroll max-h-[min(72vh,46rem)] min-w-0 overflow-x-auto overflow-y-auto rounded-[20px] bg-card shadow-card outline-none focus-visible:ring-3 focus-visible:ring-ring/50 print:max-h-none print:overflow-visible"
     >
       {/* Codes (item ids, reason and stage codes) render as small mono chips. */}
       <table
@@ -32,7 +33,7 @@ export function ReportTable({ columns, rows, textColumns = [] }: ReportTableProp
               <th
                 key={i}
                 scope="col"
-                className="border-b-[1.5px] border-border px-[18px] py-2.5 text-[12.5px] font-[650] whitespace-nowrap text-muted-foreground"
+                className="sticky top-0 z-10 bg-card px-[18px] py-2.5 text-[12.5px] font-[650] whitespace-nowrap text-muted-foreground shadow-[inset_0_-1.5px_0_var(--border)] print:static"
               >
                 {column}
               </th>

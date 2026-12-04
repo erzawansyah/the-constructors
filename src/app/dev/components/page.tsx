@@ -37,6 +37,11 @@ import { NavLink } from "@/components/atoms/NavLink";
 import { ThemeToggle } from "@/components/atoms/ThemeToggle";
 import { CatalogSearch } from "@/components/molecules/CatalogSearch";
 import { CommitteeStack } from "@/components/molecules/CommitteeStack";
+import { CommitteeStripe } from "@/components/atoms/CommitteeStripe";
+import { CommitteeParade } from "@/components/molecules/CommitteeParade";
+import { CommitteeRoster } from "@/components/molecules/CommitteeRoster";
+import { DimensionBars } from "@/components/molecules/DimensionBars";
+import { ReportTabs } from "@/components/organisms/report/ReportTabs";
 import { MinutesList } from "@/components/molecules/MinutesList";
 import { ReportSection } from "@/components/molecules/ReportSection";
 import { ReportTable } from "@/components/molecules/ReportTable";
@@ -82,6 +87,9 @@ import {
   reportSectionSample,
   reviewSample,
   resultViews,
+  rosterSample,
+  reportTabsSample,
+  dimensionBarsSample,
   rungLabels,
   scaleDetail,
   shareControl,
@@ -514,6 +522,42 @@ export default function ComponentGalleryPage() {
             );
           })}
         </SiteChromeProvider>
+
+        <h2 className="text-lg font-medium">Committee motifs, light and dark</h2>
+        {[false, true].map((isDark) => {
+          const mode = isDark ? "dark" : "light";
+          return (
+            <div
+              key={mode}
+              data-slot={`motif-samples-${mode}`}
+              className={(isDark ? "dark " : "") + "flex min-w-0 flex-col gap-4 rounded-lg bg-background p-3 text-foreground"}
+            >
+              <Block title={`CommitteeStripe (${mode})`}>
+                <CommitteeStripe className="overflow-hidden rounded-full" />
+              </Block>
+              <Block title={`CommitteeParade, colour and idle (${mode})`}>
+                <CommitteeParade />
+                <CommitteeParade tone="idle" size="md" />
+              </Block>
+              <Block title={`CommitteeRoster (${mode})`}>
+                <CommitteeRoster label={rosterSample.label} members={rosterSample.members} />
+              </Block>
+              <Block title={`DimensionBars (${mode})`}>
+                <DimensionBars rows={dimensionBarsSample} />
+              </Block>
+              {isDark ? null : (
+                <Block title="ReportTabs with three sections (one shows at a time)">
+                  <ReportTabs label={reportTabsSample.label} entries={reportTabsSample.entries} />
+                  {reportTabsSample.sections.map((section) => (
+                    <ReportSection key={section.id} id={section.id} heading={section.heading}>
+                      <p>{section.body}</p>
+                    </ReportSection>
+                  ))}
+                </Block>
+              )}
+            </div>
+          );
+        })}
 
         <GalleryInteractive />
       </div>

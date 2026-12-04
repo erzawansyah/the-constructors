@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { signUp } from "@/app/actions/auth";
+import { CommitteeParade } from "@/components/molecules/CommitteeParade";
 import { AuthForm } from "@/components/organisms/AuthForm";
 import { CenteredCard } from "@/components/templates/CenteredCard";
 import { PageShell } from "@/components/templates/PageShell";
@@ -22,6 +23,7 @@ export default async function SignUpPage({ searchParams }: { searchParams: Searc
   return (
     <PageShell>
       <CenteredCard>
+        <CommitteeParade size="md" className="mb-6 [--parade-ring:var(--card)]" />
         <AuthForm
           mode="sign-up"
           labels={{

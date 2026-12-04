@@ -7,6 +7,7 @@ import { ReportEditHistory } from "@/components/organisms/report/ReportEditHisto
 import { ReportExistingScales } from "@/components/organisms/report/ReportExistingScales";
 import { ReportFramework } from "@/components/organisms/report/ReportFramework";
 import { ReportHeader } from "@/components/organisms/report/ReportHeader";
+import { ReportTabs, type ReportTabsEntry } from "@/components/organisms/report/ReportTabs";
 import { ReportItems } from "@/components/organisms/report/ReportItems";
 import { ReportLog } from "@/components/organisms/report/ReportLog";
 import { ReportModels } from "@/components/organisms/report/ReportModels";
@@ -62,21 +63,27 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
     const { memberNames } = committeeLabels();
     const x = labels.text;
     // The report's sections in page order, each with its section_* heading; conditional ones only when shown.
-    const toc: { id: string; label: string }[] = [
-      { id: "framework", label: x.section_framework },
-      ...(report.theoryChoices.length === 0 ? [] : [{ id: "theory", label: x.section_theory }]),
-      { id: "existing-scales", label: x.section_existing_scales },
-      { id: "items", label: x.section_items },
-      ...(report.reserve.length === 0 ? [] : [{ id: "reserve", label: x.section_reserve }]),
-      { id: "dropped", label: x.section_dropped },
-      { id: "panel", label: x.section_panel },
-      { id: "structural", label: x.section_structural },
-      { id: "rehearsal", label: x.section_rehearsal },
-      { id: "decisions", label: x.section_decisions },
-      { id: "questions", label: x.section_questions },
-      { id: "models", label: x.section_models },
-      { id: "config", label: x.section_config },
-      { id: "edits", label: x.section_edits },
+    // A tab shows the member whose work the section holds (none for mixed or human work) and,
+    // for a list, how many rows it has.
+    const toc: ReportTabsEntry[] = [
+      { id: "framework", label: x.section_framework, stage: "literature" },
+      ...(report.theoryChoices.length === 0
+        ? []
+        : [{ id: "theory", label: x.section_theory, stage: "literature" as const }]),
+      { id: "existing-scales", label: x.section_existing_scales, stage: "literature" },
+      { id: "items", label: x.section_items, stage: "item_writer", count: report.items.length },
+      ...(report.reserve.length === 0
+        ? []
+        : [{ id: "reserve", label: x.section_reserve, stage: "item_writer" as const, count: report.reserve.length }]),
+      { id: "dropped", label: x.section_dropped, count: report.dropped.length },
+      { id: "panel", label: x.section_panel, stage: "content_panel" },
+      { id: "structural", label: x.section_structural, stage: "structural_screening" },
+      { id: "rehearsal", label: x.section_rehearsal, stage: "simulation" },
+      { id: "decisions", label: x.section_decisions, stage: "reporter", count: report.decisions.length },
+      { id: "questions", label: x.section_questions, stage: "interviewer", count: report.questions.length },
+      { id: "models", label: x.section_models, stage: "reporter", count: report.models.length },
+      { id: "config", label: x.section_config, stage: "reporter" },
+      { id: "edits", label: x.section_edits, count: edits.length },
     ];
     return (
       <PageShell>
@@ -102,22 +109,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
             exportLink={{ href: `${runHref}/report/export`, label: labels.text.export_link }}
             printLabel={labels.text.print_button}
           />
-          <nav
-            data-slot="report-toc"
-            data-print="hide"
-            aria-label={labels.text.heading}
-            className="flex flex-wrap gap-2"
-          >
-            {toc.map((entry) => (
-              <a
-                key={entry.id}
-                href={`#${entry.id}`}
-                className="inline-flex min-h-[42px] items-center rounded-full bg-card px-[18px] text-[14.5px] font-[650] text-foreground no-underline shadow-[inset_0_0_0_1.5px_var(--border)] outline-none hover:shadow-[inset_0_0_0_2px_var(--foreground)] focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                {entry.label}
-              </a>
-            ))}
-          </nav>
+          <ReportTabs label={labels.text.heading} entries={toc} />
           <ReportFramework
             framework={report.framework}
             works={report.works}

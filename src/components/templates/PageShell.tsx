@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+
+import { AGENT_COLORS } from "@/lib/visual/portrait-geometry";
 
 import { SHELL_CONTAINER } from "./shell-layout";
 import { SiteFooter } from "./SiteFooter";
@@ -12,6 +14,14 @@ export type PageShellProps = {
   footer?: ReactNode;
 };
 
+/** The four member colours of the page backdrop glows (globals.css reads them). */
+const BACKDROP_GLOWS = {
+  "--glow-a": AGENT_COLORS.interviewer.color,
+  "--glow-b": AGENT_COLORS.literature.color,
+  "--glow-c": AGENT_COLORS.structural_screening.color,
+  "--glow-d": AGENT_COLORS.content_panel.color,
+} as CSSProperties;
+
 /**
  * Page frame (Requirements 2.1, 2.5; app-shell-design R-SHELL): the site
  * header, the main region and the site footer on every page, sharing one
@@ -23,6 +33,7 @@ export function PageShell({ children, header, footer }: PageShellProps) {
   return (
     <div
       data-slot="page-shell"
+      style={BACKDROP_GLOWS}
       className="flex min-h-screen w-full min-w-0 flex-col overflow-x-clip"
     >
       <SiteHeader nav={header} />

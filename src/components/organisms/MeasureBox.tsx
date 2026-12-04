@@ -4,6 +4,7 @@ import { useEffect, useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FieldError } from "@/components/atoms/FieldError";
 import { Button } from "@/components/ui/button";
+import { CommitteeParade } from "@/components/molecules/CommitteeParade";
 import { CommitteeStack } from "@/components/molecules/CommitteeStack";
 import { RoleToggle, type CreatorRole } from "@/components/molecules/RoleToggle";
 import {
@@ -146,6 +147,7 @@ export function MeasureBox({
           </p>
         ) : null}
       </div>
+      <CommitteeParade className="rise rise-2 relative z-10 -mb-12 min-[760px]:-mb-14" />
       <form
         data-slot="measure-box"
         aria-labelledby={headingId}
@@ -153,7 +155,7 @@ export function MeasureBox({
           event.preventDefault();
           submit();
         }}
-        className="rise rise-3 panel-lg flex w-full min-w-0 max-w-[50rem] flex-col gap-[18px] border bg-card p-5 shadow-card min-[760px]:p-7"
+        className="rise rise-3 panel-lg relative flex w-full min-w-0 max-w-[50rem] flex-col gap-[18px] border bg-card p-5 pt-9 shadow-[var(--shadow-card),0_30px_80px_-40px_color-mix(in_oklch,var(--accent-mark)_55%,transparent)] min-[760px]:p-7 min-[760px]:pt-11"
       >
         {/* shortcut: field-sizing works only in Chromium; elsewhere the textarea keeps four rows and scrolls. */}
         <textarea

@@ -846,3 +846,40 @@ export const reviewSample = {
     },
   },
 } as const;
+
+/** Committee motifs: the roster members, in committee order. */
+export const rosterSample = {
+  label: "TEST ONLY roster label",
+  members: [
+    { stage: "interviewer", name: "TEST ONLY member one", role: "TEST ONLY role one" },
+    { stage: "literature", name: "TEST ONLY member two", role: "TEST ONLY role two" },
+    { stage: "item_writer", name: "TEST ONLY member three", role: "TEST ONLY role three" },
+    { stage: "language_reviewer", name: "TEST ONLY member four", role: "TEST ONLY role four" },
+    { stage: "content_panel", name: "TEST ONLY member five", role: "TEST ONLY role five" },
+    { stage: "structural_screening", name: "TEST ONLY member six with a long name", role: "TEST ONLY role six, a longer line of text" },
+    { stage: "simulation", name: "TEST ONLY member seven", role: "TEST ONLY role seven" },
+    { stage: "reporter", name: "TEST ONLY member eight", role: "TEST ONLY role eight" },
+  ],
+} as const;
+
+/** Report tabs: the tiles and the three sample sections they open (ids used only in the gallery). */
+export const reportTabsSample = {
+  label: "TEST ONLY report tabs",
+  entries: [
+    { id: "TEST-ONLY-tab-one", label: "TEST ONLY tab one", stage: "literature" },
+    { id: "TEST-ONLY-tab-two", label: "TEST ONLY tab two, a longer name", stage: "item_writer", count: 24 },
+    { id: "TEST-ONLY-tab-three", label: "TEST ONLY tab three", count: 7 },
+  ],
+  sections: [
+    { id: "TEST-ONLY-tab-one", heading: "TEST ONLY section one", body: "TEST ONLY body of section one" },
+    { id: "TEST-ONLY-tab-two", heading: "TEST ONLY section two", body: "TEST ONLY body of section two" },
+    { id: "TEST-ONLY-tab-three", heading: "TEST ONLY section three", body: "TEST ONLY body of section three" },
+  ],
+} as const;
+
+/** Items per dimension, for the coloured bars. */
+export const dimensionBarsSample = [
+  { name: "TEST ONLY dimension one", count: 8 },
+  { name: "TEST ONLY dimension two with a longer name", count: 5 },
+  { name: "TEST ONLY dimension three", count: 3 },
+];
