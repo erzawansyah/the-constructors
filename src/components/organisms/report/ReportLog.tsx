@@ -33,12 +33,14 @@ export function ReportLog({ decisions, questions, memberNames, labels }: ReportL
       <ReportSection id="decisions" heading={labels.sectionDecisions}>
         <ReportTable
           columns={[t.stage, t.decision, t.rationale, t.time]}
+          textColumns={[1, 2]}
           rows={decisions.map((d) => [<StageCell key="s" stage={d.stage} memberNames={memberNames} />, d.decision ?? "", d.rationale, d.createdAt])}
         />
       </ReportSection>
       <ReportSection id="questions" heading={labels.sectionQuestions}>
         <ReportTable
           columns={[t.stage, t.question, t.answer, t.type]}
+          textColumns={[1, 2]}
           rows={questions.map((q) => [<StageCell key="s" stage={q.stage} memberNames={memberNames} />, q.question, json(q.answer), q.purpose ?? ""])}
         />
       </ReportSection>

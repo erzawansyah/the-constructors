@@ -178,3 +178,39 @@ describe("Member chips in the log and models tables", () => {
     if (r.decisions.length > 0) expect(screen.getAllByText(r.decisions[0].stage).length).toBeGreaterThan(0);
   });
 });
+
+describe("Table columns do not collapse (production regression)", () => {
+  it("a member chip never wraps its name and hides the portrait's prop icon", () => {
+    const r = report();
+    const stage = r.dropped[0].stage;
+    const { container } = render(
+      <ReportLog
+        decisions={r.decisions}
+        questions={r.questions}
+        memberNames={{ [stage]: "T-LONG MEMBER NAME", content_panel: "T-PANEL" }}
+        labels={{ sectionDecisions: "T-D", sectionQuestions: "T-Q", table: { stage: "T-s", decision: "T-d", rationale: "T-r", time: "T-t", question: "T-q", answer: "T-a", type: "T-ty" } }}
+      />,
+    );
+    const chip = container.querySelector('[data-slot="stage-chip"]') as HTMLElement;
+    expect(chip.className).toContain("whitespace-nowrap");
+    expect(chip.className).toContain("shrink-0");
+    expect(chip.innerHTML).not.toContain("overflow-wrap:anywhere");
+    expect(chip.querySelector('[data-slot="portrait-prop"]')).toBeNull();
+  });
+
+  it("running-text columns keep a minimum width; other columns do not", () => {
+    const r = report();
+    const { container } = render(
+      <ReportLog
+        decisions={r.decisions}
+        questions={r.questions}
+        labels={{ sectionDecisions: "T-D", sectionQuestions: "T-Q", table: { stage: "T-s", decision: "T-d", rationale: "T-r", time: "T-t", question: "T-q", answer: "T-a", type: "T-ty" } }}
+      />,
+    );
+    const firstRow = container.querySelector("tbody tr") as HTMLElement;
+    const cells = [...firstRow.querySelectorAll("td")];
+    expect(cells.map((td) => td.getAttribute("data-text-column"))).toEqual([null, "true", "true", null]);
+    expect(cells[1].className).toContain("min-w-[16rem]");
+    expect(cells[0].className).not.toContain("min-w-[16rem]");
+  });
+});

@@ -28,7 +28,8 @@ export function ReportEditHistory({ edits, labels }: ReportEditHistoryProps) {
       ) : (
         <ReportTable
           columns={[t.item, t.type, t.previous, t.new, t.time]}
-          rows={edits.map((e) => [e.item_id, <code key="t">{e.edit_type}</code>, e.previous_text ?? "", e.new_text ?? "", e.created_at])}
+          textColumns={[2, 3]}
+          rows={edits.map((e) => [<code key="i">{e.item_id}</code>, <code key="t">{e.edit_type}</code>, e.previous_text ?? "", e.new_text ?? "", e.created_at])}
         />
       )}
     </ReportSection>

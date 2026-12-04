@@ -40,6 +40,7 @@ export function ReportDropped({ dropped, decimals, memberNames, labels }: Report
       ) : (
         <ReportTable
           columns={[t.item, t.text, t.stage, t.reason, t.metrics, t.threshold, t.config_hash]}
+          textColumns={[1]}
           rows={dropped.map((row) => [
             <code key="i">{row.itemRef}</code>,
             row.itemText ?? labels.notComputed,
