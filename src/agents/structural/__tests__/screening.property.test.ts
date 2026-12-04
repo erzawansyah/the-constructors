@@ -64,7 +64,7 @@ const scenarioArb: fc.Arbitrary<Scenario> = fc
   .record({
     // Up to 40 so ids of one and two digits mix (numeric order is not text order).
     ids: fc.uniqueArray(fc.integer({ min: 1, max: 40 }), {
-      minLength: 2,
+      minLength: 3,
       maxLength: 12,
     }),
     dimCount: fc.integer({ min: 1, max: 4 }),
@@ -243,6 +243,7 @@ async function attempt(
             ]),
           ),
           reason: "TEST ONLY",
+          last_pass_discarded: false,
         },
         bootega: {
           removed_items: boot.map((n) => toRItemId(`it-${n}`)),

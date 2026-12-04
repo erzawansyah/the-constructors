@@ -306,10 +306,11 @@ export function createStructuralCore(deps: StructuralDeps): {
     if (storedRaw !== null) {
       stored = structuralResultPayloadSchema.parse(storedRaw);
     } else {
-      if (active.length < 2) {
+      // The minimum mirrors the /ega request minimum of 3 rows (R validator EGA_MIN_ITEMS).
+      if (active.length < 3) {
         throw failure(
           "too_few_active_items",
-          `Structural screening needs at least two active items; the pool has ${active.length}.`,
+          `Structural screening needs at least three active items; the pool has ${active.length}.`,
         );
       }
       const intended = active.map((item) => {

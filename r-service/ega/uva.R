@@ -20,7 +20,14 @@
 #                            list(redundant_with = <item ID>, wto = <number>);
 #                            NA_character_ / NA_real_ (JSON null with
 #                            na = "null") when no partner pair has a wTO row,
-#       retained_data      = matrix of the retained items, colnames intact
+#       retained_data      = matrix of the retained items, colnames intact,
+#       last_pass_discarded = TRUE when a pass would have left fewer than
+#                            UVA_MIN_ITEMS items: that pass is discarded, its
+#                            input is kept, a warning is raised and the loop
+#                            stops; FALSE otherwise (also FALSE when the loop
+#                            stops before a pass because the input already has
+#                            fewer than UVA_MIN_ITEMS items: no UVA call,
+#                            nothing discarded)
 #     )
 #
 # Each pass calls EGAnet::UVA with the fixed arguments reduce = TRUE,
@@ -39,6 +46,9 @@
 # reported. If no partner has a row, both fields are NA and a warning is
 # raised with warning().
 #
+# Minimum number of items EGA and bootEGA accept. This is the EGAnet minimum,
+# a technical floor of the method, not a psychometric threshold and not config.
+UVA_MIN_ITEMS <- EGA_MIN_ITEMS  # defined in validation/request_validator.R (sourced first)
 # Errors here are internal computation errors (HTTP 500), so they use plain
 # stop(), not validation_error().
 
@@ -93,8 +103,11 @@ run_uva_loop <- function(data, config) {
   removed_items <- character(0)
   removed_wto_scores <- list()
   current <- data
+  last_pass_discarded <- FALSE
 
   repeat {
+    # Already below the floor: stop before the pass, nothing is discarded.
+    if (ncol(current) < UVA_MIN_ITEMS) break
     result <- EGAnet::UVA(
       data = current,
       cut.off = config$wto_threshold,
@@ -109,6 +122,19 @@ run_uva_loop <- function(data, config) {
     if (is.null(result$reduced_data)) break
 
     reduced <- as.matrix(result$reduced_data)
+
+    # A pass that would leave fewer than UVA_MIN_ITEMS items is discarded: its
+    # input stays retained, because EGA and bootEGA need at least that many
+    # (a 0-column matrix also crashes the next EGAnet::UVA call).
+    if (ncol(reduced) < UVA_MIN_ITEMS) {
+      warning(sprintf(
+        "run_uva_loop: a UVA pass on %d item(s) would leave %d, fewer than the minimum of %d; the pass is discarded and its input is kept",
+        ncol(current), ncol(reduced), UVA_MIN_ITEMS
+      ), call. = FALSE)
+      last_pass_discarded <- TRUE
+      break
+    }
+
     removed_this_pass <- setdiff(colnames(current), colnames(reduced))
     if (length(removed_this_pass) == 0L) break
 
@@ -123,6 +149,7 @@ run_uva_loop <- function(data, config) {
   list(
     removed_items = removed_items,
     removed_wto_scores = removed_wto_scores,
-    retained_data = current
+    retained_data = current,
+    last_pass_discarded = last_pass_discarded
   )
 }

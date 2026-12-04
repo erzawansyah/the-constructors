@@ -25,7 +25,7 @@ const resultPayload = () => ({
   intendedDimensions: [0, 1],
   response: {
     status: "success" as const,
-    uva: { removed_items: [], removed_wto_scores: {}, reason: "r" },
+    uva: { removed_items: [], removed_wto_scores: {}, reason: "r", last_pass_discarded: false },
     bootega: {
       removed_items: [],
       removed_stability_scores: {},

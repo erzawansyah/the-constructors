@@ -73,7 +73,8 @@ The R statistics service provides EGAnet and lavaan endpoints for structural sem
       "item_003": { "redundant_with": "item_004", "wto": 0.31 },
       "item_007": { "redundant_with": "item_008", "wto": 0.27 }
     },
-    "reason": "weighted topological overlap >= <wto_threshold>"
+    "reason": "weighted topological overlap >= <wto_threshold>",
+    "last_pass_discarded": false
   },
   "bootega": {
     "removed_items": ["item_012"],
@@ -96,6 +97,7 @@ The R statistics service provides EGAnet and lavaan endpoints for structural sem
 **Response notes:**
 
 - `uva.removed_wto_scores`: one entry per removed item, `{ "redundant_with": <item_id>, "wto": <number> }`. EGAnet returns only pairwise wTO values, so the service reads the removed item's redundant partners from `$redundant` and takes the highest wTO among them from `$wto$pairwise`. `redundant_with` is the partner with that highest wTO.
+- `uva.last_pass_discarded`: boolean. `true` when a UVA pass would have left fewer than 3 items (the EGAnet minimum for EGA and bootEGA; a technical floor, not a configurable threshold). That pass is discarded, its input stays retained, a warning is logged and the UVA loop stops. `false` otherwise, including when the loop stops before a pass because its input already has fewer than 3 items (no UVA call, nothing discarded). Request validation rejects fewer than 3 rows (`embeddings must have at least 3 rows (got <n>)`, HTTP 400), so every accepted request has at least 3 items.
 - `bootega.removed_stability_scores`: stability of each removed item in the pass that removed it.
 - `removed_wto_scores` and `removed_stability_scores` are used for traceability logging.
 - `uva.reason` and `bootega.reason` are interpolated from the request `config`; the placeholders stand for the request values.
@@ -227,7 +229,7 @@ The R statistics service provides EGAnet and lavaan endpoints for structural sem
 All endpoints return:
 
 - **HTTP 200** for success or warning (check the `status` field in JSON)
-- **HTTP 400** for a bad request (malformed JSON, null or missing config values, unsupported `uva_method`, dimension mismatch)
+- **HTTP 400** for a bad request (malformed JSON, null or missing config values, unsupported `uva_method`, dimension mismatch, `/ega` with fewer than 3 rows)
 - **HTTP 500** for an internal R error; `message` carries the R error text without a stack trace
 
 The status is chosen by condition class (`validation_error` → 400), never by matching message text. Validation messages are part of the contract, for example `config.<field> is null; owner decision required`, `config.<field> is missing`, `Invalid JSON: <parser message>`, `item_ids length (10) does not match embeddings rows (12)`.

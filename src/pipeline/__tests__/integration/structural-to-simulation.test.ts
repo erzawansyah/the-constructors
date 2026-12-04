@@ -211,6 +211,7 @@ function okEga(
         ]),
       ),
       reason: "TEST ONLY",
+      last_pass_discarded: false,
     },
     bootega: {
       removed_items: [],

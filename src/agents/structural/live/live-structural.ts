@@ -1,24 +1,62 @@
-// BILLABLE, owner-only entry: `npm run structural:live -- --confirm-billable`.
-// Without the flag this prints one line and exits before any config read.
-// With it, the owner's embedding model and the local R service screen a
-// twelve-item TEST ONLY pool held in memory. Nothing is written to Supabase.
+// BILLABLE, owner-only entry:
+//   npm run structural:live -- --confirm-billable [--dump-ega <path>]
+// Without --confirm-billable this prints one line and exits before any config
+// read (--dump-ega is then ignored). With it, the owner's embedding model and
+// the local R service screen a twelve-item TEST ONLY pool held in memory.
+// Nothing is written to Supabase.
+// --dump-ega <path> (or --dump-ega=<path>), off by default: writes the exact
+// /ega request body (embeddings, item_ids, intended_dimensions, config) as
+// JSON to <path> just before the R call, to reproduce a failure in R. Only
+// that one file is written; its directory is created with mkdir -p. The body
+// holds embedding vectors and config values only, no secrets.
 // No test imports this file. It does not import `server-only`.
 export {};
 
 const CONFIRM_FLAG = "--confirm-billable";
+const DUMP_FLAG = "--dump-ega";
 
-if (!process.argv.slice(2).includes(CONFIRM_FLAG)) {
+const cliArgs = process.argv.slice(2);
+
+if (!cliArgs.includes(CONFIRM_FLAG)) {
   console.log(
     `Dry run. Nothing was called. This run is billable (real embedding calls) and calls the local R service; run it with ${CONFIRM_FLAG} to continue.`,
   );
   process.exit(2);
 }
 
+/** Returns the dump path, null when the option is absent; exits with one line when the path is missing. */
+function parseDumpPath(args: readonly string[]): string | null {
+  let found: string | null = null;
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i] as string;
+    let value: string | undefined;
+    if (arg === DUMP_FLAG) {
+      value = args[i + 1];
+      i += 1;
+    } else if (arg.startsWith(`${DUMP_FLAG}=`)) {
+      value = arg.slice(DUMP_FLAG.length + 1);
+    } else {
+      continue;
+    }
+    if (value === undefined || value.trim() === "" || value.startsWith("--")) {
+      console.log(
+        `${DUMP_FLAG} needs a file path, e.g. ${DUMP_FLAG} /tmp/ega-request.json. Nothing was called.`,
+      );
+      process.exit(2);
+    }
+    found = value;
+  }
+  return found;
+}
+
+const dumpPath = parseDumpPath(cliArgs);
+
 async function main(): Promise<number> {
   const { randomUUID } = await import("node:crypto");
   const { ConfigError } = await import("@/lib/config");
   const { createEmbeddingClient } = await import("@/lib/embeddings/client");
-  const { createRClientFromEnv } = await import("@/lib/r-service");
+  const { createRClientFromEnv, RServiceError } =
+    await import("@/lib/r-service");
   const { MemoryDroppedItemWriter } = await import("../../pool/dropped-writer");
   const { itemVersionSubject } = await import("../../pool/subjects");
   const { contentPanelOutputSchema } =
@@ -36,6 +74,27 @@ async function main(): Promise<number> {
   const print = (text: string): void => {
     const secrets = apiKeySecretsForRedaction().map((e) => e.value);
     console.log(redactSecrets(text, secrets));
+  };
+
+  const { mkdir, writeFile } = await import("node:fs/promises");
+  const { dirname, resolve } = await import("node:path");
+  type RClientType = ReturnType<typeof createRClientFromEnv>;
+
+  // Thin wrapper: on the ega call it writes the request the client receives,
+  // then forwards the same object and returns the response untouched.
+  const recordingRClient = (inner: RClientType): RClientType => {
+    if (dumpPath === null) return inner;
+    const target = resolve(dumpPath);
+    return {
+      health: () => inner.health(),
+      cfa: (req) => inner.cfa(req),
+      ega: async (req) => {
+        await mkdir(dirname(target), { recursive: true });
+        await writeFile(target, JSON.stringify(req), "utf8");
+        console.log(`EGA request body written to ${target}`);
+        return inner.ega(req);
+      },
+    };
   };
 
   try {
@@ -164,7 +223,7 @@ async function main(): Promise<number> {
       decisions: { writeCommitteeOnce: () => Promise.resolve() },
       interrupts: { latestAnswered: () => Promise.resolve(null) },
       embeddings: createEmbeddingClient(),
-      rClient: createRClientFromEnv(),
+      rClient: recordingRClient(createRClientFromEnv()),
       planCoverage,
       applyCoverageAnswer,
     });
@@ -218,6 +277,18 @@ async function main(): Promise<number> {
     if (error instanceof ConfigError) {
       print(`Live structural run stopped: ${error.message}`);
       return 3;
+    }
+    // The stage may wrap the R failure, so walk the cause chain.
+    let cursor: unknown = error;
+    for (let depth = 0; depth < 5 && cursor instanceof Error; depth += 1) {
+      if (cursor instanceof RServiceError) {
+        print(
+          `R service error: endpoint ${cursor.endpoint}, HTTP ${String(cursor.httpStatus)}, request_id ${String(cursor.requestId)}`,
+        );
+        print(`R service message: ${String(cursor.serviceMessage)}`);
+        break;
+      }
+      cursor = cursor.cause;
     }
     print(
       `Live structural run failed: ${error instanceof Error ? error.message : String(error)}`,

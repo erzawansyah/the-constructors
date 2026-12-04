@@ -170,14 +170,20 @@
 
 # ---- /ega -------------------------------------------------------------------
 
+# Minimum number of items EGA and bootEGA accept (EGAnet minimum). A technical
+# floor of the method, not a psychometric threshold and not config. Defined
+# once here: this file is sourced before ega/uva.R everywhere, and uva.R sets
+# UVA_MIN_ITEMS from it.
+EGA_MIN_ITEMS <- 3L
+
 validate_ega_request <- function(body) {
   .require_fields(body, c("embeddings", "item_ids", "intended_dimensions", "config"))
 
   emb <- .as_row_matrix(body$embeddings, "embeddings")
   .check_numeric_matrix(emb, "embeddings")
-  if (nrow(emb) < 2L) {
+  if (nrow(emb) < EGA_MIN_ITEMS) {
     stop(validation_error(sprintf(
-      "embeddings must have at least 2 rows (got %d)", nrow(emb)
+      "embeddings must have at least %d rows (got %d)", EGA_MIN_ITEMS, nrow(emb)
     )))
   }
   storage.mode(emb) <- "double"

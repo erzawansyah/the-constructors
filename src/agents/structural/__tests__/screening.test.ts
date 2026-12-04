@@ -96,7 +96,12 @@ function okResponse(
 ): EgaResponse {
   return {
     status: "success",
-    uva: { removed_items: [], removed_wto_scores: {}, reason: "TEST ONLY" },
+    uva: {
+      removed_items: [],
+      removed_wto_scores: {},
+      reason: "TEST ONLY",
+      last_pass_discarded: false,
+    },
     bootega: {
       removed_items: [],
       removed_stability_scores: {},
@@ -519,6 +524,7 @@ describe("structural core", () => {
                 it_2: { redundant_with: "it_1", wto: 0.5 },
               },
               reason: "TEST ONLY",
+              last_pass_discarded: false,
             },
             retained_items: ["it_1", "it_3", "it_4"],
           }),
@@ -584,6 +590,7 @@ describe("structural core", () => {
                 it_2: { redundant_with: "it_1", wto: 0.5 },
               },
               reason: "TEST ONLY",
+              last_pass_discarded: false,
             },
             retained_items: ["it_1", "it_3", "it_4"],
           }),
@@ -644,10 +651,21 @@ describe("structural core", () => {
       expect(await h.entriesOf("structural_result")).toHaveLength(0);
     });
 
-    it("fewer than two active items fail non-retryably", async () => {
+    it("fewer than three active items fail non-retryably", async () => {
       const h = await makeHarness({ items: [SEED_ITEMS[0] as SeedItem] });
       const failure = await failureOf(h.core.run(h.ctx()));
       expect(failure.code).toBe("too_few_active_items");
+      expect(h.embeddings.calls).toHaveLength(0);
+      expect(h.r.calls).toHaveLength(0);
+    });
+
+    it("two active items fail non-retryably before any embedding or R call", async () => {
+      const h = await makeHarness({
+        items: [SEED_ITEMS[0] as SeedItem, SEED_ITEMS[1] as SeedItem],
+      });
+      const failure = await failureOf(h.core.run(h.ctx()));
+      expect(failure.code).toBe("too_few_active_items");
+      expect(failure.message).toContain("at least three");
       expect(h.embeddings.calls).toHaveLength(0);
       expect(h.r.calls).toHaveLength(0);
     });
@@ -877,6 +895,7 @@ describe("structural core", () => {
                     it_2: { redundant_with: "it_1", wto: 0.5 },
                   },
                   reason: "TEST ONLY",
+                  last_pass_discarded: false,
                 },
                 retained_items: ["it_1", "it_3", "it_4"],
               })

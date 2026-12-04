@@ -24,7 +24,8 @@
 #     colnames = item_ids -> run_ega + nmi.initial -> run_uva_loop ->
 #     run_bootega_loop -> run_ega on retained data + nmi.final.
 #     Returns the success response list (design.md Data Models):
-#       status, uva{removed_items, removed_wto_scores, reason},
+#       status, uva{removed_items, removed_wto_scores, reason,
+#                   last_pass_discarded},
 #       bootega{removed_items, removed_stability_scores, reason,
 #               stability_per_item}, retained_items, nmi{initial, final}.
 #     The route handler (api.R) logs it with log_ega_execution().
@@ -94,6 +95,22 @@
   as.list(x)
 }
 
+# Runs one named pipeline stage. A validation_error passes through unchanged
+# (HTTP 400). Any other error is rethrown with the stage name and the item
+# count, so a 500 names the failing step without the R log. (The first live
+# run, 2026-12-04, returned "length of 'dimnames' [2] not equal to array
+# extent" with no stage.)
+.ega_stage <- function(stage, n_items, expr) {
+  tryCatch(
+    expr,
+    error = function(e) {
+      if (inherits(e, "validation_error")) stop(e)
+      stop(sprintf("/ega stage '%s' failed on %d item(s): %s",
+                   stage, n_items, conditionMessage(e)), call. = FALSE)
+    }
+  )
+}
+
 # ---- public -----------------------------------------------------------------
 
 run_ega <- function(data, config) {
@@ -128,17 +145,19 @@ execute_ega_pipeline <- function(body) {
   data <- t(body$embeddings)
   colnames(data) <- item_ids
 
-  ega_initial <- run_ega(data, config)
-  nmi_initial <- compute_nmi(.ega_membership(ega_initial, item_ids), unname(intended[item_ids]))
+  ega_initial <- .ega_stage("initial EGA", ncol(data), run_ega(data, config))
+  nmi_initial <- .ega_stage("initial NMI", ncol(data), compute_nmi(
+    .ega_membership(ega_initial, item_ids), unname(intended[item_ids])))
 
-  uva <- run_uva_loop(data, config)
-  boot <- run_bootega_loop(uva$retained_data, config)
+  uva <- .ega_stage("UVA", ncol(data), run_uva_loop(data, config))
+  boot <- .ega_stage("bootEGA", ncol(uva$retained_data),
+                     run_bootega_loop(uva$retained_data, config))
 
   retained_data <- boot$retained_data
   retained_ids <- colnames(retained_data)
-
-  ega_final <- run_ega(retained_data, config)
-  nmi_final <- compute_nmi(.ega_membership(ega_final, retained_ids), unname(intended[retained_ids]))
+  ega_final <- .ega_stage("final EGA", length(retained_ids), run_ega(retained_data, config))
+  nmi_final <- .ega_stage("final NMI", length(retained_ids), compute_nmi(
+    .ega_membership(ega_final, retained_ids), unname(intended[retained_ids])))
 
   list(
     status = "success",
@@ -146,7 +165,8 @@ execute_ega_pipeline <- function(body) {
       removed_items = as.list(as.character(uva$removed_items)),
       removed_wto_scores = .ega_as_object(uva$removed_wto_scores),
       reason = paste0("weighted topological overlap >= ",
-                      .ega_format_number(config$wto_threshold))
+                      .ega_format_number(config$wto_threshold)),
+      last_pass_discarded = isTRUE(uva$last_pass_discarded)
     ),
     bootega = list(
       removed_items = as.list(as.character(boot$removed_items)),

@@ -29,6 +29,7 @@ describe("item id alias", () => {
           it_5: { redundant_with: null, wto: null },
         },
         reason: "r1",
+        last_pass_discarded: true,
       },
       bootega: {
         removed_items: ["it_3"],
@@ -48,6 +49,7 @@ describe("item id alias", () => {
           "it-5": { redundant_with: null, wto: null },
         },
         reason: "r1",
+        last_pass_discarded: true,
       },
       bootega: {
         removed_items: ["it-3"],
@@ -63,7 +65,7 @@ describe("item id alias", () => {
   it("mapEgaIds throws on an id that is not an R alias", () => {
     const res: EgaResponse = {
       status: "success",
-      uva: { removed_items: ["item_1"], removed_wto_scores: {}, reason: "" },
+      uva: { removed_items: ["item_1"], removed_wto_scores: {}, reason: "", last_pass_discarded: false },
       bootega: {
         removed_items: [],
         removed_stability_scores: {},

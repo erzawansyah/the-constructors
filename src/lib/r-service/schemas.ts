@@ -35,11 +35,13 @@ const egaConfigSchema = z.strictObject({
   bootstrap_type: z.string().min(1),
 });
 
+// The row minimum (3) mirrors EGA_MIN_ITEMS in the R validator
+// (r-service/validation/request_validator.R); the EGAnet minimum for EGA and bootEGA.
 export const egaRequestSchema = z
   .strictObject({
-    embeddings: z.array(z.array(num)).min(2),
-    item_ids: z.array(z.string().min(1)).min(2),
-    intended_dimensions: z.array(z.number().int().nonnegative()).min(2),
+    embeddings: z.array(z.array(num)).min(3),
+    item_ids: z.array(z.string().min(1)).min(3),
+    intended_dimensions: z.array(z.number().int().nonnegative()).min(3),
     config: egaConfigSchema,
   })
   .superRefine((req, ctx) => {
@@ -95,6 +97,8 @@ export const egaResponseSchema = z.strictObject({
       }),
     ),
     reason: z.string(),
+    // true when the last UVA pass would have removed every remaining item and was discarded.
+    last_pass_discarded: z.boolean(),
   }),
   bootega: z.strictObject({
     removed_items: z.array(z.string()),

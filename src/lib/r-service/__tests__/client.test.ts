@@ -46,6 +46,7 @@ const egaResponse = {
     removed_items: ["b"],
     removed_wto_scores: { b: { redundant_with: "a", wto: 0.5 } },
     reason: "r1",
+    last_pass_discarded: false,
   },
   bootega: {
     removed_items: [],

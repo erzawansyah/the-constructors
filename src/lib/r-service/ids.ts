@@ -9,20 +9,26 @@ const R_ITEM_ID = /^it_[1-9]\d*$/;
 
 export function toRItemId(itemId: string): string {
   if (!ITEM_ID.test(itemId)) {
-    throw new Error(`Item id "${itemId}" does not match it-<n>; cannot alias it for the R service`);
+    throw new Error(
+      `Item id "${itemId}" does not match it-<n>; cannot alias it for the R service`,
+    );
   }
   return itemId.replace("-", "_");
 }
 
 export function fromRItemId(rId: string): string {
   if (!R_ITEM_ID.test(rId)) {
-    throw new Error(`R item id "${rId}" does not match it_<n>; cannot map it back to an item id`);
+    throw new Error(
+      `R item id "${rId}" does not match it_<n>; cannot map it back to an item id`,
+    );
   }
   return rId.replace("_", "-");
 }
 
 function mapKeys<T>(rec: Record<string, T>): Record<string, T> {
-  return Object.fromEntries(Object.entries(rec).map(([k, v]) => [fromRItemId(k), v]));
+  return Object.fromEntries(
+    Object.entries(rec).map(([k, v]) => [fromRItemId(k), v]),
+  );
 }
 
 /** Maps every item id of an /ega response back; a null `redundant_with` stays null. */
@@ -35,12 +41,14 @@ export function mapEgaIds(res: EgaResponse): EgaResponse {
         Object.entries(res.uva.removed_wto_scores).map(([k, v]) => [
           fromRItemId(k),
           {
-            redundant_with: v.redundant_with === null ? null : fromRItemId(v.redundant_with),
+            redundant_with:
+              v.redundant_with === null ? null : fromRItemId(v.redundant_with),
             wto: v.wto,
           },
         ]),
       ),
       reason: res.uva.reason,
+      last_pass_discarded: res.uva.last_pass_discarded,
     },
     bootega: {
       removed_items: res.bootega.removed_items.map(fromRItemId),

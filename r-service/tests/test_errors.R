@@ -182,6 +182,13 @@ local({
                r$body$message, "intended_dimensions vs rows message")
   check_error_shape(r, "intended_dimensions vs rows")
 
+  r <- call_handler(ega, ega_json(item_ids = "[\"a\",\"b\"]", dims = "[0,1]",
+                                  embeddings = "[[0.1,0.2],[0.3,0.4]]"))
+  assert_equal(400L, r$status, "ega exactly 2 rows -> 400")
+  assert_equal("embeddings must have at least 3 rows (got 2)", r$body$message,
+               "ega exactly 2 rows message names the minimum")
+  check_error_shape(r, "ega exactly 2 rows")
+
   r <- call_handler(cfa, cfa_json(item_ids = "[\"a\",\"b\"]"))
   assert_equal(400L, r$status, "item_ids vs responses columns -> 400")
   assert_equal("item_ids length (2) does not match responses columns (3)", r$body$message,

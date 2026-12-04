@@ -97,7 +97,7 @@ content_panel:
 # fields in r-service/CONTRACT.md. Any extra key added here
 # is never sent to the R service.
 structural_screening:
-  wto_threshold: 0.20 # 0..1; AI-GENIE default uva.cut.off = 0.20 (AIGENIE R package)
+  wto_threshold: 0.25 # 0..1; EGAnet standard cut-off (Christensen et al.); AI-GENIE lowered it to 0.20 by trial and error on large pools
   stability_threshold: 0.75 # 0..1; AI-GENIE stability cut.off = 0.75 (AIGENIE R package)
   boot_iterations: 100 # positive integer; AI-GENIE default is 500; 100 as in arXiv 2608.23766
   network_method: glasso # AI-GENIE tests tmfg and glasso and keeps the higher NMI; this service runs one

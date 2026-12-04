@@ -47,11 +47,13 @@ const egaResponse = () => ({
     removed_items: ["it_2"],
     removed_wto_scores: { it_2: { redundant_with: "it_1", wto: 0.31 } },
     reason: "weighted topological overlap >= <wto_threshold>",
+    last_pass_discarded: false,
   },
   bootega: {
     removed_items: ["it_3"],
     removed_stability_scores: { it_3: 0.61 },
-    reason: "stability < <stability_threshold> over <boot_iterations> iterations",
+    reason:
+      "stability < <stability_threshold> over <boot_iterations> iterations",
     stability_per_item: { it_1: 0.92, it_3: 0.61 },
   },
   retained_items: ["it_1"],
@@ -80,13 +82,18 @@ const cfaSuccess = () => ({
 describe("r-service schemas: examples", () => {
   it("parses the health body", () => {
     expect(
-      healthResponseSchema.parse({ status: "ok", timestamp: "2026-01-01T00:00:00Z" }),
+      healthResponseSchema.parse({
+        status: "ok",
+        timestamp: "2026-01-01T00:00:00Z",
+      }),
     ).toEqual({ status: "ok", timestamp: "2026-01-01T00:00:00Z" });
   });
 
   it("parses an /ega request and its config keys equal EGA_CONTRACT_FIELDS", () => {
     const parsed = egaRequestSchema.parse(egaRequest());
-    expect(Object.keys(parsed.config).sort()).toEqual([...EGA_CONTRACT_FIELDS].sort());
+    expect(Object.keys(parsed.config).sort()).toEqual(
+      [...EGA_CONTRACT_FIELDS].sort(),
+    );
   });
 
   it("parses an /ega success response", () => {
@@ -128,9 +135,14 @@ describe("r-service schemas: examples", () => {
       message: "Model did not converge",
       lavaan_warnings: ["w1"],
     };
-    expect(cfaResponseSchema.parse({ ...base, partial_fit_indices: {} }).status).toBe("warning");
     expect(
-      cfaResponseSchema.parse({ ...base, partial_fit_indices: { chisq: 1.5, cfi: null } }).status,
+      cfaResponseSchema.parse({ ...base, partial_fit_indices: {} }).status,
+    ).toBe("warning");
+    expect(
+      cfaResponseSchema.parse({
+        ...base,
+        partial_fit_indices: { chisq: 1.5, cfi: null },
+      }).status,
     ).toBe("warning");
   });
 
@@ -141,7 +153,9 @@ describe("r-service schemas: examples", () => {
         [3, 4],
       ],
       item_ids: ["it_1", "it_2"],
-      model_specification: { factors: [{ name: "F1", items: ["it_1", "it_2"] }] },
+      model_specification: {
+        factors: [{ name: "F1", items: ["it_1", "it_2"] }],
+      },
       ordinal: true,
     };
     expect(cfaRequestSchema.parse(req)).toEqual(req);
@@ -154,7 +168,9 @@ describe("r-service schemas: examples", () => {
         [3, 4],
       ],
       item_ids: ["it_1", "it_2"],
-      model_specification: { factors: [{ name: "F1", items: ["it_1", "it_2"] }] },
+      model_specification: {
+        factors: [{ name: "F1", items: ["it_1", "it_2"] }],
+      },
       ordinal: true,
     });
     expect(result.success).toBe(false);
@@ -182,38 +198,71 @@ describe("r-service schemas: failures name the field path", () => {
     }
   });
 
+  it("rejects a missing or non-boolean uva.last_pass_discarded with its path", () => {
+    const { last_pass_discarded: _flag, ...uvaRest } = egaResponse().uva;
+    void _flag;
+    for (const uva of [uvaRest, { ...uvaRest, last_pass_discarded: "true" }]) {
+      const result = egaResponseSchema.safeParse({ ...egaResponse(), uva });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(
+          result.error.issues.some(
+            (i) => i.path.join(".") === "uva.last_pass_discarded",
+          ),
+        ).toBe(true);
+      }
+    }
+  });
   it("rejects a missing status with path [status]", () => {
     const { status: _status, ...rest } = egaResponse();
     void _status;
     const result = egaResponseSchema.safeParse(rest);
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues.some((i) => i.path[0] === "status")).toBe(true);
+      expect(result.error.issues.some((i) => i.path[0] === "status")).toBe(
+        true,
+      );
     }
   });
 
   it("rejects a wrong status with path [status]", () => {
-    const result = egaResponseSchema.safeParse({ ...egaResponse(), status: "warning" });
+    const result = egaResponseSchema.safeParse({
+      ...egaResponse(),
+      status: "warning",
+    });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues.some((i) => i.path[0] === "status")).toBe(true);
+      expect(result.error.issues.some((i) => i.path[0] === "status")).toBe(
+        true,
+      );
     }
   });
 
   it("rejects an unknown cfa status", () => {
-    expect(cfaResponseSchema.safeParse({ ...cfaSuccess(), status: "error" }).success).toBe(false);
+    expect(
+      cfaResponseSchema.safeParse({ ...cfaSuccess(), status: "error" }).success,
+    ).toBe(false);
   });
 
   it("rejects a request with unequal lengths", () => {
     const req = egaRequest();
-    const a = egaRequestSchema.safeParse({ ...req, item_ids: ["it_1", "it_2"] });
+    const a = egaRequestSchema.safeParse({
+      ...req,
+      item_ids: ["it_1", "it_2"],
+    });
     expect(a.success).toBe(false);
-    if (!a.success) expect(a.error.issues.some((i) => i.path[0] === "item_ids")).toBe(true);
+    if (!a.success)
+      expect(a.error.issues.some((i) => i.path[0] === "item_ids")).toBe(true);
 
-    const b = egaRequestSchema.safeParse({ ...req, intended_dimensions: [0, 1] });
+    const b = egaRequestSchema.safeParse({
+      ...req,
+      intended_dimensions: [0, 1],
+    });
     expect(b.success).toBe(false);
     if (!b.success) {
-      expect(b.error.issues.some((i) => i.path[0] === "intended_dimensions")).toBe(true);
+      expect(
+        b.error.issues.some((i) => i.path[0] === "intended_dimensions"),
+      ).toBe(true);
     }
   });
 
@@ -221,20 +270,55 @@ describe("r-service schemas: failures name the field path", () => {
     const req = egaRequest();
     const result = egaRequestSchema.safeParse({
       ...req,
-      embeddings: [[0.1, 0.2, 0.3], [0.1, 0.2], [0.1, 0.2, 0.3]],
+      embeddings: [
+        [0.1, 0.2, 0.3],
+        [0.1, 0.2],
+        [0.1, 0.2, 0.3],
+      ],
     });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues.some((i) => i.path[0] === "embeddings" && i.path[1] === 1)).toBe(
-        true,
-      );
+      expect(
+        result.error.issues.some(
+          (i) => i.path[0] === "embeddings" && i.path[1] === 1,
+        ),
+      ).toBe(true);
     }
   });
 
   it("rejects a request with duplicate ids", () => {
     const req = egaRequest();
-    const result = egaRequestSchema.safeParse({ ...req, item_ids: ["it_1", "it_1", "it_3"] });
+    const result = egaRequestSchema.safeParse({
+      ...req,
+      item_ids: ["it_1", "it_1", "it_3"],
+    });
     expect(result.success).toBe(false);
+  });
+});
+
+describe("r-service schemas: /ega minimum rows", () => {
+  // The minimum of 3 mirrors EGA_MIN_ITEMS in the R validator, which rejects
+  // fewer than 3 rows with HTTP 400.
+  it("rejects a 2-row request with the field path and accepts a 3-row request", () => {
+    const req = egaRequest();
+    const two = egaRequestSchema.safeParse({
+      ...req,
+      embeddings: req.embeddings.slice(0, 2),
+      item_ids: req.item_ids.slice(0, 2),
+      intended_dimensions: req.intended_dimensions.slice(0, 2),
+    });
+    expect(two.success).toBe(false);
+    if (!two.success) {
+      const paths = two.error.issues.map((i) => i.path[0]);
+      expect(paths).toEqual(
+        expect.arrayContaining([
+          "embeddings",
+          "item_ids",
+          "intended_dimensions",
+        ]),
+      );
+    }
+    expect(egaRequestSchema.safeParse(req).success).toBe(true);
   });
 });
 
@@ -244,8 +328,10 @@ describe("r-service schemas: client-side request checks", () => {
     const req = egaRequest();
     for (const bad of [0, -1, 1.5]) {
       expect(
-        egaRequestSchema.safeParse({ ...req, config: { ...req.config, boot_iterations: bad } })
-          .success,
+        egaRequestSchema.safeParse({
+          ...req,
+          config: { ...req.config, boot_iterations: bad },
+        }).success,
       ).toBe(false);
     }
   });
@@ -254,12 +340,17 @@ describe("r-service schemas: client-side request checks", () => {
     const req = egaRequest();
     for (const bad of [-1, 0.5]) {
       expect(
-        egaRequestSchema.safeParse({ ...req, config: { ...req.config, random_seed: bad } })
-          .success,
+        egaRequestSchema.safeParse({
+          ...req,
+          config: { ...req.config, random_seed: bad },
+        }).success,
       ).toBe(false);
     }
     expect(
-      egaRequestSchema.safeParse({ ...req, config: { ...req.config, random_seed: 0 } }).success,
+      egaRequestSchema.safeParse({
+        ...req,
+        config: { ...req.config, random_seed: 0 },
+      }).success,
     ).toBe(true);
   });
 });
@@ -267,11 +358,17 @@ describe("r-service schemas: client-side request checks", () => {
 describe("rErrorBodySchema", () => {
   it("accepts a body with request_id", () => {
     expect(
-      rErrorBodySchema.parse({ status: "error", message: "m", request_id: "abc" }).request_id,
+      rErrorBodySchema.parse({
+        status: "error",
+        message: "m",
+        request_id: "abc",
+      }).request_id,
     ).toBe("abc");
   });
 
   it("accepts a body without request_id", () => {
-    expect(rErrorBodySchema.parse({ status: "error", message: "m" }).request_id).toBeUndefined();
+    expect(
+      rErrorBodySchema.parse({ status: "error", message: "m" }).request_id,
+    ).toBeUndefined();
   });
 });

@@ -38,6 +38,7 @@ const egaArb = fc.record({
       { maxKeys: 6 },
     ),
     reason: text,
+    last_pass_discarded: fc.boolean(),
   }),
   bootega: fc.record({
     removed_items: ids,
