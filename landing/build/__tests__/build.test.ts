@@ -23,8 +23,8 @@ afterAll(() => {
 });
 
 describe("buildLanding", () => {
-  it("writes the seven pages and the two assets", () => {
-    for (const page of [...PAGES, "assets/landing.css", "assets/nav.js"]) {
+  it("writes the seven pages and the three assets", () => {
+    for (const page of [...PAGES, "assets/landing.css", "assets/nav.js", "assets/theme.js"]) {
       expect(fs.existsSync(path.join(outDir, page)), page).toBe(true);
     }
   });
@@ -41,15 +41,35 @@ describe("buildLanding", () => {
     expect(home).toContain(`<a class="button" href="${APP_URL}"`);
   });
 
-  it("composes the home page: eight portraits in the list, three cards, limits panel", () => {
+  it("composes the home page: pillars, member cards, bench, ladder and card groups", () => {
     const home = read(outDir, "index.html");
-    expect(home.match(/<li class="member">/g)).toHaveLength(8);
-    expect(home.match(/<div class="card">/g)).toHaveLength(3);
-    expect(home).toContain("panel-limits");
-    expect(home).toContain('class="portrait-row" aria-hidden="true"');
+    expect(home).toContain('class="pillars" aria-hidden="true"');
+    expect(home.match(/<div class="pillar" /g)).toHaveLength(8);
+    expect(home.match(/<li class="member" /g)).toHaveLength(8);
+    expect(home.match(/<li class="seat is-/g)).toHaveLength(8);
+    expect(home.match(/<div class="card" /g)).toHaveLength(6);
+    expect(home.match(/<li class="rung[ "]/g)).toHaveLength(5);
+    expect(home).toContain('class="rung-gate"');
+    expect(home).toContain('class="rung-max"');
+    expect(home.match(/<li class="chip" /g)).toHaveLength(4);
     const clipIds = [...home.matchAll(/<clipPath id="([^"]+)"/g)].map((m) => m[1]);
     expect(new Set(clipIds).size).toBe(clipIds.length);
     expect(clipIds.length).toBe(16);
+  });
+
+  it("sets the theme before the first paint and offers a theme toggle", () => {
+    for (const [file, html] of htmlPages(outDir)) {
+      const head = html.slice(0, html.indexOf("</head>"));
+      expect(head, file).toContain('<script src="/assets/theme.js"></script>');
+      expect(html, file).toContain("data-theme-toggle");
+    }
+  });
+
+  it("loads the three fonts of the app", () => {
+    const home = read(outDir, "index.html");
+    expect(home).toContain("family=Fraunces");
+    expect(home).toContain("family=Rethink+Sans");
+    expect(home).toContain("family=DM+Mono");
   });
 
   it("orders the docs side nav by the order front matter and marks the current page", () => {

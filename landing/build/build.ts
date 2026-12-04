@@ -25,7 +25,7 @@ export interface BuildOptions {
 }
 
 const BUILD_DIR = path.dirname(fileURLToPath(import.meta.url));
-const ASSETS = ["landing.css", "nav.js"];
+const ASSETS = ["landing.css", "nav.js", "theme.js"];
 
 function writeFile(outDir: string, relative: string, text: string, written: string[]) {
   const target = path.join(outDir, relative);

@@ -8,8 +8,8 @@ order: 2
 
 # Methods for researchers
 
-Each stage follows a published procedure where one exists. Every threshold below is read from the app's settings at the
-moment you view this page, and every run report records the settings version it used.
+Each stage follows a published procedure where one exists. Every threshold below is read from the app's settings when this
+site is built, and every run report records the settings version it used.
 
 <Figure id="F-06" src="/docs/f06-report-models-config.png" ratio="16:10"
   alt="The 'Models used' and 'Configuration versions' sections of a run report, listing each stage's model, temperature, prompt version and the hash of each settings file."
@@ -65,8 +65,10 @@ target population and the response format, a {derived:response_points}-point agr
 
 ## Language review
 
-Each item is judged on {derived:active_flag_count} closed-choice flags, one flag per decision, never all rules in one
-prompt. The judge quotes the part of the item that triggered a flag.
+The pool is judged on {derived:active_flag_count} closed-choice flags, one flag per decision, never all rules in one
+prompt. Most flags are checked on each item; a few look across a whole dimension or the whole scale, such as repeated
+surface wording within a dimension or a mix of item directions across the scale. The judge quotes the part of the text
+that triggered a flag.
 
 - {derived:defect_flag_count} flags are defects that send the item back or remove it: double-barreled, more than one
   negation, unclear reference, jargon, wording that may disadvantage a group, and a mismatch with the answer scale.
