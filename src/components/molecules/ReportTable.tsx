@@ -20,7 +20,7 @@ export function ReportTable({ columns, rows }: ReportTableProps) {
         <thead>
           <tr>
             {columns.map((column, i) => (
-              <th key={i} scope="col" className="border-b px-2 py-1 font-medium">
+              <th key={i} scope="col" className="border-b px-2 py-1 font-medium first:pl-4 last:pr-4">
                 {column}
               </th>
             ))}
@@ -30,7 +30,7 @@ export function ReportTable({ columns, rows }: ReportTableProps) {
           {rows.map((row, r) => (
             <tr key={r} className="align-top">
               {row.map((cell, c) => (
-                <td key={c} className="border-b px-2 py-1 break-words">
+                <td key={c} className="border-b px-2 py-1 break-words first:pl-4 last:pr-4">
                   {cell}
                 </td>
               ))}
