@@ -38,9 +38,9 @@ Caddy routes `ROOT_DOMAIN` to the landing files, `APP_DOMAIN` to `app:3000`, and
 
 ### Configuration
 
-1. Copy `deploy/compose.env.example` to `.env` in the repository root and fill in `ROOT_DOMAIN`, `APP_DOMAIN`, `LANDING_DIR`, `ENV_DIR`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+1. Copy `deploy/compose.env.example` to `.env` in the repository root and fill in `ROOT_DOMAIN`, `APP_DOMAIN`, `APP_URL`, `LANDING_DIR`, `ENV_DIR`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 2. Create the folder named by `ENV_DIR` **outside the repository**. Copy `deploy/env/app.env.example`, `worker.env.example`, `r-service.env.example` and `cloudflared.env.example` into it as `app.env`, `worker.env`, `r-service.env` and `cloudflared.env`, then fill them in. Model keys go only in `worker.env`. `R_SERVICE_TOKEN` must be the same in `worker.env` and `r-service.env`.
-3. `LANDING_DIR` is either `./landing` inside this repository or an absolute path to a separate checkout. A relative value must start with `./`.
+3. `LANDING_DIR` is `./landing/dist` (the output of the landing build below) or an absolute path. A relative value must start with `./`. `APP_URL` is the public URL of the app (for example `https://app.example.com`); the landing build uses it for the "Open the app" links. Compose requires it, so add it to an existing `.env`.
 
 ### Commands
 
@@ -60,6 +60,18 @@ docker compose exec worker node_modules/.bin/tsx src/catalog-seed/cli.ts --confi
 docker compose exec worker node_modules/.bin/tsx scripts/r-health.ts                      # R service health
 ```
 
+### Build the landing site
+
+The VPS needs no Node. Build the static site inside the app image:
+
+```bash
+docker compose build app && docker compose --profile landing-build run --rm landing-build
+```
+
+It reads `landing/content` and `app-config` and writes `landing/dist`, which Caddy serves through `LANDING_DIR=./landing/dist`. Run it again after content or config changes. Caddy serves the new files without a restart. `landing/dist` must be writable by uid 1000 (the `node` user of the image); set `LANDING_BUILD_USER` in `.env` to use another `uid:gid`. Create `landing/dist` before the first `up`, because Caddy bind-mounts it.
+
+For local use without Docker: `APP_URL=https://app.example.com npm run landing:build`.
+
 ### Optional landing service (nginx)
 
 ```bash
@@ -77,6 +89,8 @@ Runs the same stack on a laptop against the local Supabase stack, over plain HTT
 3. Stop the host worker (`npm run worker`) first. The container worker replaces it, and two workers would claim the same runs.
 
 ```bash
+docker compose build app
+docker compose --profile landing-build run --rm landing-build
 docker compose -f docker-compose.yml -f deploy/compose.local.yml up -d --build
 ```
 
