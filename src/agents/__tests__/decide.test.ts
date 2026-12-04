@@ -32,6 +32,7 @@ import {
   type CallContext,
   type Clock,
 } from "../decision/decide";
+import { runFallback } from "../decision/fallback";
 import {
   isRejectedPair,
   resetRejectedPairsForTests,
@@ -477,6 +478,67 @@ describe("decide", () => {
       expect(result.answer).toBeInstanceOf(Uncertain);
       expect((result.answer as Uncertain).reason).toBe("test-only reason");
       expect(onlyRecord(sink).answer).toBeInstanceOf(Uncertain);
+    });
+
+    it("runFallback returns Uncertain without a reason when the model sends reason: null (6.4)", async () => {
+      const fake = new FakeModel([
+        step.tool({ answer: "uncertain", reason: null }),
+      ]);
+
+      const result = await runFallback({
+        built: builtFor(fake),
+        systemPrompt: PROMPT.text,
+        input: INPUT,
+        criterion: TUPLE_CRITERION,
+        config: configWith(TEST_ATTEMPTS),
+      });
+
+      expect(result.answer).toBeInstanceOf(Uncertain);
+      expect((result.answer as Uncertain).reason).toBeUndefined();
+      expect(fake.streamCount).toBe(1);
+    });
+
+    it("returns Uncertain through the fallback when the reason is null, and records it (6.4)", async () => {
+      const fake = new FakeModel([
+        step.text("test-only prose"),
+        step.tool({ answer: "uncertain", reason: null }),
+      ]);
+      const sink = new MemorySink();
+
+      const result = await decide({
+        built: builtFor(fake),
+        prompt: PROMPT,
+        input: INPUT,
+        criterion: TUPLE_CRITERION,
+        context: CONTEXT,
+        sink,
+        config: configWith(TEST_ATTEMPTS),
+      });
+
+      expect(result.answer).toBeInstanceOf(Uncertain);
+      expect((result.answer as Uncertain).reason).toBeUndefined();
+      expect(result.fallbackUsed).toBe(true);
+      expect(onlyRecord(sink).answer).toBeInstanceOf(Uncertain);
+    });
+
+    it("ignores a null reason on a fallback answer that is not uncertain (6.4)", async () => {
+      const fake = new FakeModel([
+        step.text("test-only prose"),
+        step.tool({ answer: "beta", reason: null }),
+      ]);
+
+      const result = await decide({
+        built: builtFor(fake),
+        prompt: PROMPT,
+        input: INPUT,
+        criterion: TUPLE_CRITERION,
+        context: CONTEXT,
+        sink: new MemorySink(),
+        config: configWith(TEST_ATTEMPTS),
+      });
+
+      expect(result.answer).toBe("beta");
+      expect(result.fallbackUsed).toBe(true);
     });
 
     it("throws DecisionFallbackError naming target and key when the fallback fails (6.6, 17.12)", async () => {

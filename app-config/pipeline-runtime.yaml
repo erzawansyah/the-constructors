@@ -8,6 +8,7 @@ worker:
   shutdown_grace_seconds: 20 # positive number
 stages:
   max_attempts: 3 # positive integer
+  retry_backoff_seconds: 30 # positive number; wait before the next Stage_Attempt after a transient provider error (throttle, server error, overloaded); doubles on each further attempt; owner decision
   attempt_timeout_seconds: 300 # positive number
   literature_attempt_timeout_seconds: 900 # positive number; Stage_Attempt timeout of the literature stage only
   item_writer_attempt_timeout_seconds: 600 # positive number; Stage_Attempt timeout of the item writer stage only; owner decision

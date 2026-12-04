@@ -814,6 +814,7 @@ const RUNTIME_LEAVES = table([
   ["stages.content_panel_attempt_timeout_seconds", "positiveNumber"],
   ["stages.structural_screening_attempt_timeout_seconds", "positiveNumber"],
   ["stages.simulation_attempt_timeout_seconds", "positiveNumber"],
+  ["stages.retry_backoff_seconds", "positiveNumber"],
   ["r_service.request_timeout_seconds", "positiveNumber"],
   ["runs.max_active_per_creator", "positiveInt"],
   ["runs.max_request_chars", "positiveInt"],

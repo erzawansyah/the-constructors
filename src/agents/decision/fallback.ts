@@ -30,17 +30,21 @@ function allowedValues(criterion: Criterion): [string, ...string[]] {
     : [first, ...rest];
 }
 
+/**
+ * `reason` accepts a string, null or a missing key: a model with nothing to
+ * explain often sends `"reason": null` instead of leaving the key out.
+ */
 export function buildFallbackSchema(criterion: Criterion): z.ZodObject<{
   answer: z.ZodEnum<{ [k: string]: string }>;
-  reason: z.ZodOptional<z.ZodString>;
+  reason: z.ZodOptional<z.ZodNullable<z.ZodString>>;
 }> {
   const answer = z.enum(allowedValues(criterion));
   const shape = criterion.allowUncertain
-    ? { answer, reason: z.string().optional() }
+    ? { answer, reason: z.string().nullish() }
     : { answer };
   return z.object(shape).strict() as unknown as z.ZodObject<{
     answer: z.ZodEnum<{ [k: string]: string }>;
-    reason: z.ZodOptional<z.ZodString>;
+    reason: z.ZodOptional<z.ZodNullable<z.ZodString>>;
   }>;
 }
 
@@ -87,7 +91,8 @@ export async function runFallback(args: {
   const { answer, reason } = result.value;
   if (criterion.allowUncertain && answer === UNCERTAIN_VALUE) {
     return {
-      answer: new Uncertain(reason),
+      // A null reason means no reason was given.
+      answer: new Uncertain(reason ?? undefined),
       usage: result.usage,
       retryNotes: result.retryNotes,
     };

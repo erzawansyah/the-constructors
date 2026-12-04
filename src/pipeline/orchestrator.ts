@@ -191,6 +191,63 @@ export function timeoutKeyFor(stage: StageName): string {
 }
 
 const MAX_ATTEMPTS_KEY = "stages.max_attempts";
+const RETRY_BACKOFF_KEY = "stages.retry_backoff_seconds";
+
+/**
+ * HTTP status codes of a provider throttle or outage (protocol constants, not
+ * config values): too many requests, server errors and "overloaded".
+ */
+const TRANSIENT_PROVIDER_STATUSES: ReadonlySet<number> = new Set([
+  429, 500, 502, 503, 504, 529,
+]);
+
+/** `name` of the SDK error class for a throttled provider. */
+const THROTTLED_ERROR_NAME = "ModelThrottledError";
+
+/**
+ * True when `value` or an error in its `cause` chain is a transient provider
+ * error: a numeric `status` or `statusCode` in TRANSIENT_PROVIDER_STATUSES, or
+ * the SDK's throttle error class (matched by `name`, because this module
+ * imports no SDK member). Cycle-safe. Reads no message text.
+ */
+export function isTransientProviderError(value: unknown): boolean {
+  const visited = new Set<object>();
+  let node: unknown = value;
+  while (typeof node === "object" && node !== null && !visited.has(node)) {
+    visited.add(node);
+    const record = node as {
+      status?: unknown;
+      statusCode?: unknown;
+      name?: unknown;
+      cause?: unknown;
+    };
+    for (const code of [record.status, record.statusCode]) {
+      if (typeof code === "number" && TRANSIENT_PROVIDER_STATUSES.has(code)) {
+        return true;
+      }
+    }
+    if (record.name === THROTTLED_ERROR_NAME) return true;
+    node = record.cause;
+  }
+  return false;
+}
+
+/** Resolves after `ms`, or at once when `signal` aborts. */
+function waitOrAbort(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal.aborted) {
+      resolve();
+      return;
+    }
+    const done = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal.addEventListener("abort", done, { once: true });
+  });
+}
 const ITEM_WRITER_INDEX = STAGE_ORDER.indexOf("item_writer");
 
 function applied(result: WriteResult): void {
@@ -458,6 +515,15 @@ export async function runClaimedRun(
             }),
           );
           return;
+        }
+        if (isTransientProviderError(err)) {
+          // A provider throttle or outage: wait before the next attempt, so
+          // the attempts do not all meet the same outage. The wait doubles on
+          // each further failed attempt and ends at once when the run aborts;
+          // the checks at the top of the loop then abandon or cancel as usual.
+          const backoffSeconds = readConfig("runtime", RETRY_BACKOFF_KEY);
+          // seconds to milliseconds is a unit conversion, not a config value
+          await waitOrAbort(backoffSeconds * 2 ** (failed - 1) * 1000, signal);
         }
         continue;
       }

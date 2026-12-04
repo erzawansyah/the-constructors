@@ -27,6 +27,7 @@ All values are owner decisions and `null` until the owner sets them. Reading a `
 | `worker.shutdown_grace_seconds`     | positive number                                                          |
 | `stages.max_attempts`               | positive integer                                                         |
 | `stages.attempt_timeout_seconds`    | positive number                                                          |
+| `stages.retry_backoff_seconds`      | positive number (seconds); wait before the next Stage_Attempt after a transient provider error (HTTP 429, 500, 502, 503, 504, 529); doubles on each further attempt; other errors retry at once |
 | `runs.max_active_per_creator`       | positive integer                                                         |
 | `runs.max_request_chars`            | positive integer                                                         |
 | `runs.max_answer_chars`             | positive integer; longest free-text answer in characters, checked by `answer_interrupt` |

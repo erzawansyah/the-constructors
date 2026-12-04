@@ -327,6 +327,22 @@ describe("agent-foundation decision helper properties", () => {
         PARAMS,
       );
     });
+
+    it("accepts a null reason exactly when allowUncertain is true", () => {
+      fc.assert(
+        fc.property(criterion, (c) => {
+          const schema = buildFallbackSchema(c);
+          // With allowUncertain, `accepted` includes the uncertain value.
+          // Without it the schema is strict and has no `reason` key at all.
+          for (const value of accepted(c)) {
+            expect(
+              schema.safeParse({ answer: value, reason: null }).success,
+            ).toBe(c.allowUncertain);
+          }
+        }),
+        PARAMS,
+      );
+    });
   });
 
   // Feature: interviewer-agent, Property 1: Provider_Rejection is recognised by structure only
