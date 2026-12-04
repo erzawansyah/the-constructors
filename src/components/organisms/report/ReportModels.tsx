@@ -1,4 +1,5 @@
 import { MonoNumber } from "@/components/atoms/MonoNumber";
+import { StageCell } from "@/components/molecules/MemberChip";
 import { ReportSection } from "@/components/molecules/ReportSection";
 import { ReportTable } from "@/components/molecules/ReportTable";
 import type { RunReport } from "@/agents/reporter/schemas";
@@ -6,6 +7,8 @@ import type { RunReport } from "@/agents/reporter/schemas";
 export type ReportModelsProps = {
   models: RunReport["models"];
   config: RunReport["config"];
+  /** Committee member names by stage; a stage without a name keeps its raw code. */
+  memberNames?: Readonly<Partial<Record<string, string>>>;
   labels: {
     sectionModels: string;
     sectionConfig: string;
@@ -27,7 +30,7 @@ export type ReportModelsProps = {
 };
 
 /** Models used per distinct tuple with their call counts, and the config hashes and values. */
-export function ReportModels({ models, config, labels }: ReportModelsProps) {
+export function ReportModels({ models, config, memberNames, labels }: ReportModelsProps) {
   const t = labels.table;
   return (
     <>
@@ -35,7 +38,7 @@ export function ReportModels({ models, config, labels }: ReportModelsProps) {
         <ReportTable
           columns={[t.stage, t.judge, t.prompt, t.prompt_version, t.vendor, t.model, t.temperature, t.calls]}
           rows={models.map((m) => [
-            <code key="s">{m.stage}</code>,
+            <StageCell key="s" stage={m.stage} memberNames={memberNames} />,
             m.judgeId ?? "",
             m.promptStage ?? "",
             m.promptVersion ?? "",
@@ -49,7 +52,7 @@ export function ReportModels({ models, config, labels }: ReportModelsProps) {
       <ReportSection id="config" heading={labels.sectionConfig}>
         <ReportTable
           columns={[t.file, t.hash]}
-          rows={Object.entries(config.hashes).map(([file, hash]) => [file, hash])}
+          rows={Object.entries(config.hashes).map(([file, hash]) => [file, <code key="h">{hash}</code>])}
         />
         <ReportTable
           columns={[t.file, t.method, t.score]}

@@ -285,6 +285,52 @@ describe("Committee in Color part C gallery samples", () => {
   });
 });
 
+describe("report and review restyle gallery samples", () => {
+  it("shows the report header, evidence card, member chip and disclaimer box in light and dark", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const { container } = render(withSiteChrome(<ComponentGalleryPage />));
+    for (const selector of [
+      '[data-slot="report-header"]',
+      '[data-slot="report-ladder-card"]',
+      '[data-slot="evidence-card"]',
+      '[data-slot="disclaimer-box"]',
+      '[data-slot="stage-chip"]',
+    ]) {
+      const found = [...container.querySelectorAll(selector)];
+      expect(found.some((e) => e.closest(".dark") === null), selector).toBe(true);
+      expect(found.some((e) => e.closest(".dark") !== null), selector).toBe(true);
+    }
+  });
+
+  it("shows the review header, dimension cards, item rows and publish form in light and dark", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const { container } = render(withSiteChrome(<ComponentGalleryPage />));
+    for (const selector of [
+      '[data-slot="review-header"]',
+      '[data-slot="dimension-warning"]',
+      '[data-slot="review-dimension"]',
+      '[data-slot="item-edit-row"]',
+      '[data-slot="publish-form"]',
+      '[data-slot="rename-scale-form"]',
+    ]) {
+      const found = [...container.querySelectorAll(selector)];
+      expect(found.some((e) => e.closest(".dark") === null), selector).toBe(true);
+      expect(found.some((e) => e.closest(".dark") !== null), selector).toBe(true);
+    }
+  });
+
+  it("marks the new sample strings TEST ONLY", () => {
+    const h = samples.reportHeaderSample;
+    const strings = [
+      h.heading, h.scaleName, h.humanGate, h.maxRungNote, h.ladderHeading, h.screeningDisclaimer,
+      h.businessDisclaimer, h.tierNote, h.backToRun.label, h.reviewLink.label, h.exportLink.label, h.printLabel,
+      samples.evidenceCardSample.title, samples.evidenceCardSample.memberName, samples.evidenceCardSample.statement,
+      ...samples.evidenceCardSample.facts.map((f) => f.label),
+    ];
+    for (const s of strings) expect(s).toContain("TEST ONLY");
+  });
+});
+
 describe("app shell gallery samples (app-shell-design)", () => {
   it("shows the header, footer, toggle, brand, committee stack and catalog heading row in light and dark", () => {
     vi.stubEnv("NODE_ENV", "development");

@@ -1,4 +1,5 @@
 import { MonoNumber } from "@/components/atoms/MonoNumber";
+import { EvidenceCard, type EvidenceFact } from "@/components/molecules/EvidenceCard";
 import { MetricValue } from "@/components/molecules/MetricValue";
 import { ReportSection } from "@/components/molecules/ReportSection";
 import { ReportTable } from "@/components/molecules/ReportTable";
@@ -7,6 +8,8 @@ import type { RunReport } from "@/agents/reporter/schemas";
 export type ReportPanelProps = {
   panel: RunReport["panel"];
   decimals: number;
+  /** `committee.members.content_panel.name`, shown in the evidence card. */
+  memberName?: string;
   labels: {
     section: string;
     /** `labels.llm_content_screening`. */
@@ -32,15 +35,29 @@ export type ReportPanelProps = {
 };
 
 /** LLM content screening. The c and d indices are never computed and show as such. */
-export function ReportPanel({ panel, decimals, labels }: ReportPanelProps) {
+export function ReportPanel({ panel, decimals, memberName, labels }: ReportPanelProps) {
   const t = labels.table;
   const metric = (value: number | null) => (
     <MetricValue value={value} decimals={decimals} notComputed={labels.notComputed} />
   );
+  // Key numbers only when computed: a missing value stays in the tables as "not computed".
+  const facts: EvidenceFact[] =
+    panel === null
+      ? []
+      : [
+          ...(panel.sCviAve === null ? [] : [{ label: "S-CVI/Ave", value: metric(panel.sCviAve) }]),
+          { label: t.judge, value: <MonoNumber value={panel.judges.length} /> },
+          { label: t.item, value: <MonoNumber value={panel.items.length} /> },
+        ];
   return (
     <ReportSection id="panel" heading={labels.section}>
-      <p className="text-sm font-medium">{labels.screeningLabel}</p>
-      <p className="text-sm">{labels.statement}</p>
+      <EvidenceCard
+        stage="content_panel"
+        title={labels.screeningLabel}
+        {...(memberName === undefined ? {} : { memberName })}
+        statement={labels.statement}
+        facts={facts}
+      />
       {panel === null ? (
         <p>{labels.notComputed}</p>
       ) : (

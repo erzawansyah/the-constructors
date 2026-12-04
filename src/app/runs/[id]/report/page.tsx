@@ -60,9 +60,27 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
     const { edited, added } = classifyEdits(edits);
     const t = labels.table;
     const { memberNames } = committeeLabels();
+    const x = labels.text;
+    // The report's sections in page order, each with its section_* heading; conditional ones only when shown.
+    const toc: { id: string; label: string }[] = [
+      { id: "framework", label: x.section_framework },
+      ...(report.theoryChoices.length === 0 ? [] : [{ id: "theory", label: x.section_theory }]),
+      { id: "existing-scales", label: x.section_existing_scales },
+      { id: "items", label: x.section_items },
+      ...(report.reserve.length === 0 ? [] : [{ id: "reserve", label: x.section_reserve }]),
+      { id: "dropped", label: x.section_dropped },
+      { id: "panel", label: x.section_panel },
+      { id: "structural", label: x.section_structural },
+      { id: "rehearsal", label: x.section_rehearsal },
+      { id: "decisions", label: x.section_decisions },
+      { id: "questions", label: x.section_questions },
+      { id: "models", label: x.section_models },
+      { id: "config", label: x.section_config },
+      { id: "edits", label: x.section_edits },
+    ];
     return (
       <PageShell>
-        <div className="flex min-w-0 flex-col gap-8 p-4">
+        <div className="flex min-w-0 flex-col gap-11">
           <ReportHeader
             heading={labels.text.heading}
             scaleName={report.brief.constructName}
@@ -84,10 +102,27 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
             exportLink={{ href: `${runHref}/report/export`, label: labels.text.export_link }}
             printLabel={labels.text.print_button}
           />
+          <nav
+            data-slot="report-toc"
+            data-print="hide"
+            aria-label={labels.text.heading}
+            className="flex flex-wrap gap-2"
+          >
+            {toc.map((entry) => (
+              <a
+                key={entry.id}
+                href={`#${entry.id}`}
+                className="inline-flex min-h-[42px] items-center rounded-full bg-card px-[18px] text-[14.5px] font-[650] text-foreground no-underline shadow-[inset_0_0_0_1.5px_var(--border)] outline-none hover:shadow-[inset_0_0_0_2px_var(--foreground)] focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                {entry.label}
+              </a>
+            ))}
+          </nav>
           <ReportFramework
             framework={report.framework}
             works={report.works}
             theoryChoices={report.theoryChoices}
+            memberName={memberNames.literature}
             labels={{
               sectionFramework: labels.text.section_framework,
               sectionTheory: labels.text.section_theory,
@@ -143,6 +178,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           <ReportPanel
             panel={report.panel}
             decimals={decimals}
+            memberName={memberNames.content_panel}
             labels={{
               section: labels.text.section_panel,
               screeningLabel: labels.llmContentScreening,
@@ -158,6 +194,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           <ReportStructural
             structural={report.structural}
             decimals={decimals}
+            memberName={memberNames.structural_screening}
             labels={{
               section: labels.text.section_structural,
               screeningLabel: labels.structuralScreening,
@@ -169,6 +206,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           <ReportRehearsal
             rehearsal={report.rehearsal}
             decimals={decimals}
+            memberName={memberNames.simulation}
             labels={{
               section: labels.text.section_rehearsal,
               skipped: labels.text.rehearsal_skipped,
@@ -184,6 +222,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           <ReportLog
             decisions={report.decisions}
             questions={report.questions}
+            memberNames={memberNames}
             labels={{
               sectionDecisions: labels.text.section_decisions,
               sectionQuestions: labels.text.section_questions,
@@ -196,6 +235,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           <ReportModels
             models={report.models}
             config={report.config}
+            memberNames={memberNames}
             labels={{
               sectionModels: labels.text.section_models,
               sectionConfig: labels.text.section_config,

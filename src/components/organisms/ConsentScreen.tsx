@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { NavLink } from "@/components/atoms/NavLink";
+import { PILL_OUTLINE_CLASS, PILL_PRIMARY_CLASS } from "@/components/atoms/pill-classes";
 import { Button } from "@/components/ui/button";
 
 export type ConsentScreenProps = {
@@ -42,16 +43,16 @@ export function ConsentScreen({
   }
   return (
     <section data-slot="consent-screen" className="flex flex-col gap-4">
-      <h1 className="font-heading text-2xl font-semibold">{title}</h1>
+      <h1 className="font-heading text-[28px] leading-tight font-bold">{title}</h1>
       <p data-slot="consent-intro" className="text-sm text-muted-foreground">
         {intro}
       </p>
       <p className="leading-relaxed">{body}</p>
       <div className="flex flex-wrap gap-3">
-        <Button type="button" onClick={onAgree}>
+        <Button type="button" onClick={onAgree} className={PILL_PRIMARY_CLASS}>
           {agreeLabel}
         </Button>
-        <Button type="button" variant="outline" onClick={() => setDeclined(true)}>
+        <Button type="button" variant="outline" onClick={() => setDeclined(true)} className={PILL_OUTLINE_CLASS}>
           {declineLabel}
         </Button>
       </div>

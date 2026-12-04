@@ -57,9 +57,9 @@ export function ShareLinkRow({
     <div
       data-slot="share-link-row"
       data-active={active}
-      className="flex min-w-0 flex-col gap-2 rounded-lg border p-3 text-sm"
+      className="flex min-w-0 flex-col gap-2 rounded-[20px] bg-card p-4 text-sm shadow-card"
     >
-      <code className="break-all font-mono text-xs">{url}</code>
+      <code className="break-all rounded-lg bg-muted px-2 py-1 font-mono text-xs">{url}</code>
       <span className={active ? "text-kept" : "text-muted-foreground"}>
         {active ? labels.active : labels.inactive}
       </span>

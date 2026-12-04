@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { FieldError } from "@/components/atoms/FieldError";
+import { PILL_PRIMARY_CLASS } from "@/components/atoms/pill-classes";
 import { SubmitButton } from "@/components/atoms/SubmitButton";
 import { ShareLinkRow, type ShareLinkRowLabels } from "@/components/molecules/ShareLinkRow";
 
@@ -51,11 +52,11 @@ export function ShareLinkManager({
       {published ? (
         <form action={formAction} className="flex flex-col items-start gap-2">
           <input type="hidden" name="scale_id" value={scaleId} />
-          <SubmitButton label={createLabel} pending={pending} />
+          <SubmitButton label={createLabel} pending={pending} className={PILL_PRIMARY_CLASS} />
           <FieldError message={state.status === "error" ? errorText : undefined} />
         </form>
       ) : (
-        <p className="text-sm text-muted-foreground">{needsPublishedText}</p>
+        <p className="m-0 rounded-[18px] bg-muted px-[18px] py-3.5 text-sm text-muted-foreground">{needsPublishedText}</p>
       )}
       <ul className="flex flex-col gap-3">
         {links.map((link, index) => (
