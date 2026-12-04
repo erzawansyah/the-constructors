@@ -62,7 +62,7 @@ function NormsAndShare({
 /** Respondent result page content (Requirements 9.1–9.22). */
 export function ResultView({ disclaimer, body }: ResultViewProps) {
   return (
-    <div data-slot="result-view" data-kind={body.kind} className="flex flex-col gap-6">
+    <div data-slot="result-view" data-kind={body.kind} className="flex flex-col gap-4">
       <DisclaimerText text={disclaimer} />
       {body.kind === "scores" ? (
         <>

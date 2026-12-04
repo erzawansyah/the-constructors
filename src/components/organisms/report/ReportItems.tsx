@@ -1,3 +1,4 @@
+import { DimensionBars } from "@/components/molecules/DimensionBars";
 import { ItemLabelChip } from "@/components/molecules/ItemLabelChip";
 import { ReportSection } from "@/components/molecules/ReportSection";
 import { ReportTable } from "@/components/molecules/ReportTable";
@@ -37,9 +38,17 @@ export function ReportItems({ items, reserve, editedItemIds, addedItemIds, label
   const edited = new Set(editedItemIds);
   const added = new Set(addedItemIds);
   const t = labels.table;
+  // Items per dimension, in the order the dimensions first appear.
+  const perDimension = new Map<string, number>();
+  for (const item of items) {
+    perDimension.set(item.dimensionName, (perDimension.get(item.dimensionName) ?? 0) + 1);
+  }
   return (
     <>
       <ReportSection id="items" heading={labels.sectionItems}>
+        {perDimension.size === 0 ? null : (
+          <DimensionBars rows={[...perDimension].map(([name, count]) => ({ name, count }))} />
+        )}
         <ReportTable
           columns={[t.item, t.text, t.dimension, t.indicator, t.feature, t.context, t.origin, t.versions, t.label]}
           textColumns={[1]}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { StatusLabel, type ScaleStatus } from "@/components/atoms/StatusLabel";
+import { CommitteeParade } from "@/components/molecules/CommitteeParade";
 import { ValidityBadge } from "@/components/molecules/ValidityBadge";
 
 export type DashboardScale = {
@@ -39,9 +40,15 @@ export function DashboardList({
 }: DashboardListProps) {
   if (scales.length === 0) {
     return (
-      <p data-slot="dashboard-empty" className="text-sm text-muted-foreground">
-        {emptyText}
-      </p>
+      <div
+        data-slot="dashboard-empty-box"
+        className="flex min-w-0 flex-col items-center gap-4 rounded-3xl border-2 border-dashed p-7 text-center"
+      >
+        <CommitteeParade tone="idle" size="md" />
+        <p data-slot="dashboard-empty" className="text-muted-foreground">
+          {emptyText}
+        </p>
+      </div>
     );
   }
   return (
@@ -49,7 +56,7 @@ export function DashboardList({
       {scales.map((scale) => (
         <li
           key={scale.id}
-          className="flex min-w-0 flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between"
+          className="flex min-w-0 flex-col gap-2 px-5 py-4 hover:bg-muted/50 sm:flex-row sm:items-center sm:justify-between"
         >
           <Link
             href={`/dashboard/scales/${encodeURIComponent(scale.id)}`}

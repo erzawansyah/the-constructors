@@ -287,6 +287,20 @@
   [data-slot="button"][data-variant="outline"]:hover:not(:active) {
     translate: 0 -2px;
   }
+  /* Committee parade: each portrait bobs slowly, offset by its place in the row. */
+  .parade-seat {
+    animation: parade-bob 5.2s ease-in-out infinite;
+    animation-delay: calc(var(--seat, 0) * -0.65s);
+  }
+  @keyframes parade-bob {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 -6px;
+    }
+  }
   /* Smooth theme change. */
   body {
     transition:
@@ -369,6 +383,71 @@
   }
 }
 
+/*
+ * Page backdrop: soft glows in four member colours behind the top of every page
+ * and a dot grid that fades out below the header. The colours arrive as custom
+ * properties from PageShell (the member colours have one source). Decorative,
+ * behind all content, and left out of print.
+ */
+[data-slot="page-shell"] {
+  position: relative;
+  isolation: isolate;
+}
+[data-slot="page-shell"]::before,
+[data-slot="page-shell"]::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: -1;
+  pointer-events: none;
+}
+[data-slot="page-shell"]::before {
+  height: 46rem;
+  max-height: 100%;
+  background:
+    radial-gradient(
+      40rem 24rem at 8% -4%,
+      color-mix(in oklch, var(--glow-a, transparent) 26%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      36rem 22rem at 94% -2%,
+      color-mix(in oklch, var(--glow-b, transparent) 22%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      30rem 18rem at 62% 2%,
+      color-mix(in oklch, var(--glow-c, transparent) 14%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      30rem 20rem at 30% 6%,
+      color-mix(in oklch, var(--glow-d, transparent) 13%, transparent),
+      transparent 72%
+    );
+}
+[data-slot="page-shell"]::after {
+  height: 38rem;
+  max-height: 100%;
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    color-mix(in oklch, var(--foreground) 17%, transparent) 1px,
+    transparent 1.6px
+  );
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(64rem 34rem at 50% 0, black, transparent 72%);
+  mask-image: radial-gradient(64rem 34rem at 50% 0, black, transparent 72%);
+}
+.dark [data-slot="page-shell"]::before {
+  opacity: 0.8;
+}
+@media print {
+  [data-slot="page-shell"]::before,
+  [data-slot="page-shell"]::after {
+    display: none;
+  }
+}
+
 /* A table box that scrolls sideways shows soft edge shadows where more content waits. */
 .report-scroll {
   background:
@@ -392,6 +471,16 @@
 .report-scroll:focus-visible {
   outline: 2px solid var(--accent-mark);
   outline-offset: 2px;
+}
+
+/*
+ * Tabs (the report sections, the review dimensions): the parts that are not
+ * open are hidden on screen only, so print keeps every part.
+ */
+@media screen {
+  [data-tab-hidden="true"] {
+    display: none;
+  }
 }
 
 /* Report page print view (report-and-review FR-REP-52). */

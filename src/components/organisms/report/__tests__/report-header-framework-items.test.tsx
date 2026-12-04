@@ -196,7 +196,12 @@ describe("ReportItems", () => {
     const { container } = render(
       <ReportItems items={r.items} reserve={[]} editedItemIds={[]} addedItemIds={[]} labels={labels} />,
     );
-    expect(container.querySelectorAll('[data-slot="mono-number"]').length).toBe(r.items.length);
+    expect(container.querySelectorAll('table [data-slot="mono-number"]').length).toBe(r.items.length);
+    // Above the table: one coloured bar per dimension, its item count also in a mono number.
+    const dimensionNames = new Set(r.items.map((item) => item.dimensionName));
+    const bars = container.querySelector('[data-slot="dimension-bars"]') as HTMLElement;
+    expect(bars.querySelectorAll("li")).toHaveLength(dimensionNames.size);
+    expect(bars.querySelectorAll('[data-slot="mono-number"]')).toHaveLength(dimensionNames.size);
     expect(screen.queryByText("T-RESERVE")).toBeNull();
   });
 });

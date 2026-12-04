@@ -2,6 +2,7 @@ import { NavLink } from "@/components/atoms/NavLink";
 import { generateRun } from "@/app/actions/generate";
 import { signUpHref } from "@/lib/auth/auth-links";
 import { CatalogSearch } from "@/components/molecules/CatalogSearch";
+import { CommitteeRoster } from "@/components/molecules/CommitteeRoster";
 import { CatalogSection } from "@/components/organisms/CatalogSection";
 import { MeasureBox } from "@/components/organisms/MeasureBox";
 import type { CatalogCardProps } from "@/components/molecules/CatalogCard";
@@ -11,6 +12,7 @@ import { withConfigErrorSurfaced } from "@/lib/config/surface-config-error";
 import { searchTerm } from "@/lib/catalog/search-term";
 import { copy } from "@/lib/copy/copy";
 import { createClient } from "@/lib/supabase/server";
+import { COMMITTEE_STAGES } from "@/lib/visual/committee-order";
 
 /** The columns of `catalog_list` this page reads (supabase RPC `catalog_list`). */
 type CatalogRow = {
@@ -70,6 +72,13 @@ export default async function LandingPage({
       buttonLabel: copy("catalog.search_button"),
     };
 
+    const committeeNote = copy("measure.committee_note");
+    // The committee in working order: member name and the work the member does.
+    const roster = COMMITTEE_STAGES.map((stage) => ({
+      stage,
+      name: copy(`committee.members.${stage}.name`),
+      role: copy(`stage_names.${stage}`),
+    }));
     const restoredNotice = copy("measure.restored_notice");
     const signUpHrefs = {
       scientist: signUpHref("/", "scientist"),
@@ -153,7 +162,7 @@ export default async function LandingPage({
             heading={copy("measure.heading")}
             eyebrow={copy("measure.eyebrow")}
             tagline={copy("measure.tagline")}
-            committeeNote={copy("measure.committee_note")}
+            committeeNote={committeeNote}
             roleDescriptions={{
               scientist: copy("measure.role_desc_scientist"),
               business: copy("measure.role_desc_business"),
@@ -169,6 +178,7 @@ export default async function LandingPage({
             signUpHrefs={signUpHrefs}
             generate={generateRun}
           />
+          <CommitteeRoster label={committeeNote} members={roster} />
           <CatalogSection
             heading={copy("catalog.heading")}
             aside={<CatalogSearch {...searchTexts} defaultValue={term} maxLength={maxChars} />}

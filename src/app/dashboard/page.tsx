@@ -88,14 +88,16 @@ export default async function DashboardPage() {
       <PageShell
         header={<NavLink href="/">{newRunLabel}</NavLink>}
       >
-        <div className="flex min-w-0 flex-col gap-8">
+        <div className="flex min-w-0 flex-col gap-10">
           <RunList
             heading={copy("dashboard.runs_heading")}
             emptyText={copy("dashboard.runs_empty")}
             runs={runs}
           />
           <section className="flex min-w-0 flex-col gap-3">
-            <h2 className="text-lg font-semibold">{copy("dashboard.scales_heading")}</h2>
+            <h2 className="font-display text-[clamp(1.5rem,3vw,1.9rem)] leading-[1.1] font-[750] tracking-[-0.015em]">
+              {copy("dashboard.scales_heading")}
+            </h2>
             <DashboardList
               scales={scales}
               statusLabels={labels}
