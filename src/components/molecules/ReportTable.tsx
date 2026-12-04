@@ -14,13 +14,21 @@ export function ReportTable({ columns, rows }: ReportTableProps) {
     <div
       data-slot="report-table-scroll"
       tabIndex={0}
-      className="report-scroll min-w-0 overflow-x-auto rounded-2xl border"
+      className="report-scroll min-w-0 overflow-x-auto rounded-[20px] bg-card shadow-card outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      <table data-slot="report-table" className="w-full border-collapse text-left text-sm">
+      {/* Codes (item ids, reason and stage codes) render as small mono chips. */}
+      <table
+        data-slot="report-table"
+        className="w-full border-collapse text-left text-sm [&_td_code]:rounded-lg [&_td_code]:bg-muted [&_td_code]:px-2 [&_td_code]:py-0.5 [&_td_code]:font-mono [&_td_code]:text-[12.5px] [&_td_code]:whitespace-nowrap"
+      >
         <thead>
           <tr>
             {columns.map((column, i) => (
-              <th key={i} scope="col" className="border-b px-2 py-1 font-medium first:pl-4 last:pr-4">
+              <th
+                key={i}
+                scope="col"
+                className="border-b-[1.5px] border-border px-[18px] py-2.5 text-[12.5px] font-[650] whitespace-nowrap text-muted-foreground"
+              >
                 {column}
               </th>
             ))}
@@ -30,7 +38,7 @@ export function ReportTable({ columns, rows }: ReportTableProps) {
           {rows.map((row, r) => (
             <tr key={r} className="align-top">
               {row.map((cell, c) => (
-                <td key={c} className="border-b px-2 py-1 break-words first:pl-4 last:pr-4">
+                <td key={c} className="border-t border-border px-[18px] py-3 break-words">
                   {cell}
                 </td>
               ))}

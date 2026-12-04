@@ -160,7 +160,9 @@ describe("404 page", () => {
   it("production Caddy serves 404.html with status 404 for unknown root-domain paths", () => {
     const caddyfile = fs.readFileSync(path.join(LANDING_DIR, "..", "deploy", "Caddyfile"), "utf8");
     const root = caddyfile.slice(caddyfile.indexOf("http://{$ROOT_DOMAIN} {"));
-    const block = root.slice(0, root.indexOf("\n}\n") + 2);
+    // The block ends at the first closing brace on its own line (LF or CRLF checkouts).
+    const end = /\r?\n\}\r?\n/.exec(root);
+    const block = end === null ? root : root.slice(0, end.index + end[0].length);
     expect(block).toMatch(/handle_errors 404 \{\s*rewrite \* \/404\.html\s*file_server \{\s*status 404\s*\}\s*\}/);
   });
 });

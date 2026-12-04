@@ -765,3 +765,84 @@ export const shellSample = {
     maxLength: 80, // TEST ONLY
   },
 };
+
+/** ReportHeader (Committee in Color report layout): TEST ONLY props. */
+export const reportHeaderSample = {
+  heading: "TEST ONLY run report",
+  scaleName: "TEST ONLY scale name that is long enough to wrap on a phone",
+  tier: 3,
+  badgeTemplate,
+  rungLabels: [
+    rungLabels[0],
+    rungLabels[1],
+    rungLabels[2],
+    rungLabels[3],
+    rungLabels[4],
+    rungLabels[5],
+  ] as const,
+  humanGate: "TEST ONLY human gate",
+  maxRungNote: "TEST ONLY max rung note",
+  ladderHeading: "TEST ONLY validity ladder",
+  screeningDisclaimer: "TEST ONLY screening draft disclaimer",
+  businessDisclaimer: "TEST ONLY business disclaimer",
+  tierNote: "TEST ONLY tier note",
+  backToRun: { href: "/TEST ONLY run", label: "TEST ONLY back to the run" },
+  reviewLink: { href: "/TEST ONLY scale", label: "TEST ONLY open the scale page" },
+  exportLink: { href: "/TEST ONLY export", label: "TEST ONLY export" },
+  printLabel: "TEST ONLY print",
+} as const;
+
+/** EvidenceCard and MemberChip: TEST ONLY props. */
+export const evidenceCardSample = {
+  title: "TEST ONLY content screening",
+  memberName: "TEST ONLY The Panel",
+  statement: "TEST ONLY statement about LLM judges",
+  facts: [
+    { label: "TEST ONLY judges", value: 2 },
+    { label: "TEST ONLY items", value: 24 },
+    { label: "TEST ONLY S-CVI/Ave", value: 0.93 },
+  ],
+} as const;
+
+/** Scale review page restyle: TEST ONLY props (actions are no-ops in the gallery). */
+export const reviewSample = {
+  scaleId: "TEST ONLY scale review",
+  updatedAt: "TEST ONLY token",
+  name: "TEST ONLY scale name",
+  back: { href: "/TEST ONLY dashboard", label: "TEST ONLY back to dashboard" },
+  statusLabel: "TEST ONLY draft",
+  eyebrow: "TEST ONLY review your draft scale",
+  disclaimers: ["TEST ONLY screening draft disclaimer", "TEST ONLY business disclaimer"],
+  tierNote: "TEST ONLY tier note",
+  report: { href: "/TEST ONLY report", label: "TEST ONLY view the run report" },
+  dimensions: ["TEST ONLY dimension one", "TEST ONLY dimension two"],
+  items: [
+    { id: "TEST ONLY r1", text: "TEST ONLY item text one", dimension: "TEST ONLY dimension one", reverse_keyed: false },
+    { id: "TEST ONLY r2", text: "TEST ONLY item text two", dimension: "TEST ONLY dimension one", reverse_keyed: false },
+    { id: "TEST ONLY r3", text: "TEST ONLY item text three", dimension: "TEST ONLY dimension two", reverse_keyed: false },
+  ],
+  warningTemplate: "TEST ONLY {dimension} has {count} items, minimum {minimum}",
+  labels: {
+    ai: "TEST ONLY AI-written",
+    edited: "TEST ONLY edited",
+    added: "TEST ONLY added",
+    edit: "TEST ONLY edit",
+    save: "TEST ONLY save",
+    cancel: "TEST ONLY cancel",
+    delete: "TEST ONLY delete",
+    deleteConfirm: "TEST ONLY delete this item?",
+    textField: "TEST ONLY item text",
+  },
+  renameLabel: "TEST ONLY scale name label",
+  publish: {
+    heading: "TEST ONLY publish",
+    policySentence: "TEST ONLY policy sentence",
+    confirmLabel: "TEST ONLY confirm",
+    publishLabel: "TEST ONLY publish scale",
+    hideResults: {
+      legend: "TEST ONLY results legend",
+      shown: "TEST ONLY results shown",
+      hidden: "TEST ONLY results hidden",
+    },
+  },
+} as const;

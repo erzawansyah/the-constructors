@@ -2,9 +2,7 @@ import { MonoNumber } from "@/components/atoms/MonoNumber";
 import { MetricValue } from "@/components/molecules/MetricValue";
 import { ReportSection } from "@/components/molecules/ReportSection";
 import { ReportTable } from "@/components/molecules/ReportTable";
-import { MemberPortrait } from "@/components/atoms/MemberPortrait";
-import { AGENT_COLORS } from "@/lib/visual/portrait-geometry";
-import type { StageName } from "@/pipeline/registry";
+import { StageCell } from "@/components/molecules/MemberChip";
 import type { RunReport } from "@/agents/reporter/schemas";
 
 export type ReportDroppedProps = {
@@ -32,24 +30,6 @@ export type ReportDroppedProps = {
   };
 };
 
-function isStageName(stage: string): stage is StageName {
-  return Object.hasOwn(AGENT_COLORS, stage);
-}
-
-/** The stage that dropped an item: a chip with the decorative portrait and the member name. */
-function StageChip({ stage, name }: { stage: StageName; name: string }) {
-  return (
-    <span
-      data-slot="stage-chip"
-      data-stage={stage}
-      className="inline-flex max-w-full items-center gap-1.5 rounded-full border bg-card py-0.5 pr-2.5 pl-0.5"
-    >
-      <MemberPortrait stage={stage} state="answered" className="size-6" />
-      <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
-    </span>
-  );
-}
-
 /** Every dropped item once: reference, text, stage, reason, metric values, threshold, config hash. */
 export function ReportDropped({ dropped, decimals, memberNames, labels }: ReportDroppedProps) {
   const t = labels.table;
@@ -61,13 +41,9 @@ export function ReportDropped({ dropped, decimals, memberNames, labels }: Report
         <ReportTable
           columns={[t.item, t.text, t.stage, t.reason, t.metrics, t.threshold, t.config_hash]}
           rows={dropped.map((row) => [
-            row.itemRef,
+            <code key="i">{row.itemRef}</code>,
             row.itemText ?? labels.notComputed,
-            memberNames?.[row.stage] && isStageName(row.stage) ? (
-              <StageChip key="s" stage={row.stage} name={memberNames[row.stage] as string} />
-            ) : (
-              <code key="s">{row.stage}</code>
-            ),
+            <StageCell key="s" stage={row.stage} memberNames={memberNames} />,
             <code key="r">{row.reason}</code>,
             row.metricValues === null ? (
               labels.notComputed

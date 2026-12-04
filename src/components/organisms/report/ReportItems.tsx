@@ -43,7 +43,7 @@ export function ReportItems({ items, reserve, editedItemIds, addedItemIds, label
         <ReportTable
           columns={[t.item, t.text, t.dimension, t.indicator, t.feature, t.context, t.origin, t.versions, t.label]}
           rows={items.map((item) => [
-            item.itemId,
+            <code key="i">{item.itemId}</code>,
             item.text,
             item.dimensionName,
             item.indicatorId,
@@ -63,7 +63,7 @@ export function ReportItems({ items, reserve, editedItemIds, addedItemIds, label
         <ReportSection id="reserve" heading={labels.sectionReserve}>
           <ReportTable
             columns={[t.item, t.text, t.dimension, t.indicator]}
-            rows={reserve.map((item) => [item.itemId, item.text, item.dimensionName, item.indicatorId])}
+            rows={reserve.map((item) => [<code key="i">{item.itemId}</code>, item.text, item.dimensionName, item.indicatorId])}
           />
         </ReportSection>
       )}

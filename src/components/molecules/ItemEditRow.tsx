@@ -3,8 +3,13 @@
 import { useActionState, useState } from "react";
 
 import { FieldError } from "@/components/atoms/FieldError";
+import { MonoNumber } from "@/components/atoms/MonoNumber";
+import {
+  PILL_DANGER_CLASS,
+  PILL_PRIMARY_CLASS,
+  PILL_SMALL_MUTED_CLASS,
+} from "@/components/atoms/pill-classes";
 import { SubmitButton } from "@/components/atoms/SubmitButton";
-import { Button } from "@/components/ui/button";
 import type { ReviewActionState, ReviewErrorCode } from "@/lib/review/state";
 import { ItemLabelChip } from "./ItemLabelChip";
 
@@ -42,6 +47,8 @@ export type ItemEditRowProps = {
   errorTexts: Readonly<Record<ReviewErrorCode, string>>;
   editAction: ReviewAction;
   deleteAction: ReviewAction;
+  /** Row number in the scale, shown as a two-digit mono number; omitted when absent. */
+  number?: number;
 };
 
 const IDLE: ReviewActionState = { status: "idle" };
@@ -65,8 +72,10 @@ export function ItemEditRow({
   errorTexts,
   editAction,
   deleteAction,
+  number,
 }: ItemEditRowProps) {
   const [editing, setEditing] = useState(false);
+  const [length, setLength] = useState(item.text.length);
   const [confirming, setConfirming] = useState(false);
 
   const [editState, editFormAction, editPending] = useActionState(
@@ -94,57 +103,83 @@ export function ItemEditRow({
     </>
   );
 
+  const chips = (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <ItemLabelChip text={labels.ai} kind="ai" />
+      {isEdited ? <ItemLabelChip text={labels.edited} kind="edited" /> : null}
+      {isAdded ? <ItemLabelChip text={labels.added} kind="added" /> : null}
+    </div>
+  );
+
   return (
-    <div data-slot="item-edit-row" className="flex min-w-0 flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <ItemLabelChip text={labels.ai} kind="ai" />
-        {isEdited ? <ItemLabelChip text={labels.edited} kind="edited" /> : null}
-        {isAdded ? <ItemLabelChip text={labels.added} kind="added" /> : null}
+    <div
+      data-slot="item-edit-row"
+      data-editing={editing ? "true" : undefined}
+      className={
+        "flex min-w-0 flex-wrap items-start gap-x-4 gap-y-2 px-[18px] py-4 min-[760px]:px-[22px] " +
+        (editing ? "bg-[color-mix(in_oklch,var(--accent-mark)_6%,var(--card))]" : "")
+      }
+    >
+      {number === undefined ? null : (
+        <span data-slot="item-number" className="pt-0.5 text-[13px] text-muted-foreground">
+          <MonoNumber value={String(number).padStart(2, "0")} />
+        </span>
+      )}
+      <div className="flex min-w-0 flex-[1_1_16rem] flex-col gap-2">
+        {editing ? (
+          <form action={editFormAction} className="flex min-w-0 flex-col gap-2.5">
+            {hidden}
+            <textarea
+              name="text"
+              defaultValue={item.text}
+              aria-label={labels.textField}
+              maxLength={maxItemChars}
+              rows={3}
+              onChange={(event) => setLength(event.target.value.length)}
+              className="w-full min-w-0 rounded-[18px] border-0 bg-card px-4 py-3.5 text-base text-foreground shadow-[inset_0_0_0_1.5px_var(--input)] outline-none focus-visible:shadow-[inset_0_0_0_2.5px_var(--accent-mark)]"
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <SubmitButton label={labels.save} pending={editPending} className={`${PILL_PRIMARY_CLASS} min-h-10`} />
+              <button type="button" className={PILL_SMALL_MUTED_CLASS} onClick={() => setEditing(false)}>
+                {labels.cancel}
+              </button>
+              <span data-slot="item-char-count" className="ml-auto text-[12.5px] text-muted-foreground">
+                <MonoNumber value={`${String(length)} / ${String(maxItemChars)}`} />
+              </span>
+            </div>
+            <FieldError message={errorText(editState, errorTexts)} />
+          </form>
+        ) : (
+          <p className="m-0 min-w-0 break-words">{item.text}</p>
+        )}
+        {chips}
       </div>
 
-      {editing ? (
-        <form action={editFormAction} className="flex flex-col items-start gap-2">
-          {hidden}
-          <textarea
-            name="text"
-            defaultValue={item.text}
-            aria-label={labels.textField}
-            maxLength={maxItemChars}
-            rows={3}
-            className="w-full rounded-lg border border-border bg-background p-2 text-sm"
-          />
-          <div className="flex gap-2">
-            <SubmitButton label={labels.save} pending={editPending} />
-            <Button type="button" variant="outline" onClick={() => setEditing(false)}>
-              {labels.cancel}
-            </Button>
-          </div>
-          <FieldError message={errorText(editState, errorTexts)} />
-        </form>
-      ) : (
-        <p className="min-w-0 break-words text-sm">{item.text}</p>
-      )}
-
       {editing ? null : confirming ? (
-        <form action={deleteFormAction} className="flex flex-col items-start gap-2">
+        <form action={deleteFormAction} className="flex flex-wrap items-center justify-end gap-2">
           {hidden}
-          <p className="text-sm">{labels.deleteConfirm}</p>
-          <div className="flex gap-2">
-            <SubmitButton label={labels.delete} pending={deletePending} />
-            <Button type="button" variant="outline" onClick={() => setConfirming(false)}>
-              {labels.cancel}
-            </Button>
-          </div>
+          <p className="m-0 text-sm font-[650]">{labels.deleteConfirm}</p>
+          <SubmitButton label={labels.delete} pending={deletePending} className={PILL_DANGER_CLASS} />
+          <button type="button" className={PILL_SMALL_MUTED_CLASS} onClick={() => setConfirming(false)}>
+            {labels.cancel}
+          </button>
           <FieldError message={errorText(deleteState, errorTexts)} />
         </form>
       ) : (
-        <div className="flex gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
+        <div className="flex flex-wrap justify-end gap-2" data-print="hide">
+          <button
+            type="button"
+            className={PILL_SMALL_MUTED_CLASS}
+            onClick={() => {
+              setLength(item.text.length);
+              setEditing(true);
+            }}
+          >
             {labels.edit}
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => setConfirming(true)}>
+          </button>
+          <button type="button" className={PILL_SMALL_MUTED_CLASS} onClick={() => setConfirming(true)}>
             {labels.delete}
-          </Button>
+          </button>
         </div>
       )}
     </div>

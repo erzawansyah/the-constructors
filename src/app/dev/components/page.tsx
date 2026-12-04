@@ -41,6 +41,12 @@ import { MinutesList } from "@/components/molecules/MinutesList";
 import { ReportSection } from "@/components/molecules/ReportSection";
 import { ReportTable } from "@/components/molecules/ReportTable";
 import { ReportDropped } from "@/components/organisms/report/ReportDropped";
+import { ReportHeader } from "@/components/organisms/report/ReportHeader";
+import { ReviewHeader } from "@/components/organisms/ReviewHeader";
+import { DimensionWarning } from "@/components/molecules/DimensionWarning";
+import { DisclaimerBox } from "@/components/molecules/DisclaimerBox";
+import { EvidenceCard } from "@/components/molecules/EvidenceCard";
+import { MemberChip } from "@/components/molecules/MemberChip";
 import { Button } from "@/components/ui/button";
 import { GalleryInteractive } from "./GalleryInteractive";
 import {
@@ -70,8 +76,11 @@ import {
   stubNoticeText,
   terminalPanels,
   progressTemplate,
+  evidenceCardSample,
   reportDroppedSample,
+  reportHeaderSample,
   reportSectionSample,
+  reviewSample,
   resultViews,
   rungLabels,
   scaleDetail,
@@ -392,6 +401,48 @@ export default function ComponentGalleryPage() {
               </Block>
               <Block title={`ReportDropped with stage chips (${mode})`}>
                 <ReportDropped {...reportDroppedSample} />
+              </Block>
+              <Block title={`ReportHeader with the ladder card (${mode})`}>
+                <ReportHeader {...reportHeaderSample} />
+              </Block>
+              <Block title={`ReviewHeader and DimensionWarning (${mode})`}>
+                <div className="flex flex-col gap-4">
+                  <ReviewHeader
+                    name={reviewSample.name}
+                    tier={validity.tier}
+                    badgeLabel={validity.label}
+                    badgeTemplate={validity.template}
+                    disclaimers={reviewSample.disclaimers}
+                    tierNote={reviewSample.tierNote}
+                    report={reviewSample.report}
+                    renameSlot={null}
+                    back={reviewSample.back}
+                    statusLabel={reviewSample.statusLabel}
+                    eyebrow={reviewSample.eyebrow}
+                  />
+                  <DimensionWarning
+                    dimension={reviewSample.dimensions[1]}
+                    count={1}
+                    minimum={3}
+                    template={reviewSample.warningTemplate}
+                  />
+                </div>
+              </Block>
+              <Block title={`EvidenceCard, MemberChip and DisclaimerBox (${mode})`}>
+                <div className="flex flex-col gap-4">
+                  <EvidenceCard
+                    stage="content_panel"
+                    title={evidenceCardSample.title}
+                    memberName={evidenceCardSample.memberName}
+                    statement={evidenceCardSample.statement}
+                    facts={evidenceCardSample.facts.map((f) => ({ label: f.label, value: <MonoNumber value={f.value} /> }))}
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    <MemberChip stage="content_panel" name={evidenceCardSample.memberName} />
+                    <MemberChip stage="structural_screening" name={reportDroppedSample.memberNames.structural_screening} />
+                  </div>
+                  <DisclaimerBox texts={[reportHeaderSample.screeningDisclaimer, reportHeaderSample.businessDisclaimer]} />
+                </div>
               </Block>
               <Block title={`RunList and DashboardList (${mode})`}>
                 <RunList {...runList} />

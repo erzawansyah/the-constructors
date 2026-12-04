@@ -93,6 +93,26 @@ describe("ReportPage", () => {
     expect(html).toContain(`/runs/${TEST_RUN_ID}/report/export`);
   });
 
+  it("links each pill in the table of contents to a section that exists, in page order, hidden in print", async () => {
+    setConfig();
+    viewMock.mockResolvedValue({
+      kind: "ready",
+      report: structuredClone(TEST_ONLY_RUN_REPORT),
+      scaleId: TEST_SCALE_ID,
+      validityTier: 3,
+      edits: [],
+      scaleExists: true,
+    });
+    const html = await render(TEST_RUN_ID);
+    const nav = /<nav data-slot="report-toc" data-print="hide"[^>]*>([\s\S]*?)<\/nav>/.exec(html);
+    expect(nav).not.toBeNull();
+    const targets = [...(nav?.[1] ?? "").matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+    expect(targets.length).toBeGreaterThanOrEqual(12);
+    const positions = targets.map((id) => html.indexOf(`<section id="${id}"`));
+    expect(positions.every((p) => p >= 0), targets.join(",")).toBe(true);
+    expect([...positions].sort((x, y) => x - y)).toEqual(positions);
+  });
+
   it("labels the link to the scale page with report.scale_page_link, not the scale page's report link", async () => {
     setConfig();
     viewMock.mockResolvedValue({

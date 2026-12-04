@@ -11,6 +11,10 @@ import { ConsentScreen } from "@/components/organisms/ConsentScreen";
 import { ItemRunner, type SubmitOutcome } from "@/components/organisms/ItemRunner";
 import { MeasureBox } from "@/components/organisms/MeasureBox";
 import { RespondentFlow } from "@/components/organisms/RespondentFlow";
+import { RenameScaleForm } from "@/components/molecules/RenameScaleForm";
+import { PublishForm } from "@/components/organisms/PublishForm";
+import { ReviewItems } from "@/components/organisms/ReviewItems";
+import type { ReviewActionState, ReviewErrorCode } from "@/lib/review/state";
 import {
   ShareLinkManager,
   type ShareCreateState,
@@ -22,11 +26,21 @@ import {
   questionPanel,
   likertOptions,
   measureBox,
+  reviewSample,
   roleLabels,
   runner,
   shareLinkItems,
   shareLinkRowLabels,
 } from "./samples";
+
+async function sampleReviewAction(): Promise<ReviewActionState> {
+  return { status: "error", code: "save_error" };
+}
+
+/** Every review error code shows the same TEST ONLY text in the gallery. */
+const reviewErrorTexts = new Proxy({} as Record<ReviewErrorCode, string>, {
+  get: () => "TEST ONLY review error",
+});
 
 async function sampleAuthAction(): Promise<AuthFormState> {
   return { error: "TEST ONLY auth error" };
@@ -130,6 +144,54 @@ export function GalleryInteractive() {
           rowLabels={shareLinkRowLabels}
         />
       </GalleryBlock>
+      {[false, true].map((isDark) => (
+        <GalleryBlock key={String(isDark)} title={`Review items, rename and publish (${isDark ? "dark" : "light"})`}>
+          <div
+            data-slot={`review-samples-${isDark ? "dark" : "light"}`}
+            className={(isDark ? "dark " : "") + "flex min-w-0 flex-col gap-6 rounded-lg bg-background p-3 text-foreground"}
+          >
+            <RenameScaleForm
+              scaleId={reviewSample.scaleId}
+              updatedAt={reviewSample.updatedAt}
+              name={reviewSample.name}
+              maxNameChars={80}
+              fieldLabel={reviewSample.renameLabel}
+              saveLabel={reviewSample.labels.save}
+              errorTexts={reviewErrorTexts}
+              action={sampleReviewAction}
+            />
+            <ReviewItems
+              scaleId={reviewSample.scaleId}
+              updatedAt={reviewSample.updatedAt}
+              items={reviewSample.items}
+              dimensions={reviewSample.dimensions}
+              minimum={2}
+              warningTemplate={reviewSample.warningTemplate}
+              editedItemIds={[reviewSample.items[1].id]}
+              addedItemIds={[]}
+              maxItemChars={160}
+              labels={reviewSample.labels}
+              errorTexts={reviewErrorTexts}
+              editAction={sampleReviewAction}
+              deleteAction={sampleReviewAction}
+            />
+            <section className="flex min-w-0 flex-col gap-4 rounded-[28px] bg-[color-mix(in_oklch,var(--accent-mark)_10%,var(--card))] p-5">
+              <h3 className="m-0 font-heading text-[26px] font-bold">{reviewSample.publish.heading}</h3>
+              <PublishForm
+                scaleId={reviewSample.scaleId}
+                updatedAt={reviewSample.updatedAt}
+                role="business"
+                policySentence={reviewSample.publish.policySentence}
+                confirmLabel={reviewSample.publish.confirmLabel}
+                publishLabel={reviewSample.publish.publishLabel}
+                hideResults={reviewSample.publish.hideResults}
+                errorTexts={reviewErrorTexts}
+                action={sampleReviewAction}
+              />
+            </section>
+          </div>
+        </GalleryBlock>
+      ))}
       <GalleryBlock title="ShareLinkManager draft (organism)">
         <ShareLinkManager
           scaleId="TEST ONLY scale 1"

@@ -1,3 +1,4 @@
+import { EvidenceCard } from "@/components/molecules/EvidenceCard";
 import { ReportSection } from "@/components/molecules/ReportSection";
 import type { RunReport } from "@/agents/reporter/schemas";
 
@@ -7,6 +8,8 @@ export type ReportFrameworkProps = {
   framework: RunReport["framework"];
   works: RunReport["works"];
   theoryChoices: RunReport["theoryChoices"];
+  /** `committee.members.literature.name`, shown in the framework card. */
+  memberName?: string;
   labels: {
     sectionFramework: string;
     sectionTheory: string;
@@ -48,7 +51,7 @@ function StatementView({
 }
 
 /** Construct framework with its citations, and the theory choices. */
-export function ReportFramework({ framework, works, theoryChoices, labels }: ReportFrameworkProps) {
+export function ReportFramework({ framework, works, theoryChoices, memberName, labels }: ReportFrameworkProps) {
   const titles = Object.fromEntries(works.map((w) => [w.workKey, w.title]));
   const view = (s: Statement) => (
     <StatementView statement={s} titles={titles} emptySearchNote={labels.emptySearchNote} />
@@ -56,23 +59,32 @@ export function ReportFramework({ framework, works, theoryChoices, labels }: Rep
   return (
     <>
       <ReportSection id="framework" heading={labels.sectionFramework}>
-        {framework.revisedAfterTheory === true ? (
-          <p className="text-sm italic">{labels.frameworkRevisedNote}</p>
-        ) : null}
-        <p>{view(framework.definition)}</p>
-        <ul className="flex flex-col gap-3">
-          {framework.dimensions.map((dimension) => (
-            <li key={dimension.id} className="min-w-0">
-              <h3 className="font-medium">{dimension.name}</h3>
-              <p className="text-sm">{view(dimension.definition)}</p>
-              <ul className="ml-4 list-disc text-sm">
-                {dimension.indicators.map((indicator) => (
-                  <li key={indicator.id}>{view(indicator.description)}</li>
-                ))}
-              </ul>
-            </li>
-          ))}
-        </ul>
+        <EvidenceCard
+          stage="literature"
+          {...(memberName === undefined ? {} : { title: memberName })}
+          statement={
+            <>
+              {framework.revisedAfterTheory === true ? (
+                <p className="m-0 mb-1 text-sm italic">{labels.frameworkRevisedNote}</p>
+              ) : null}
+              <p className="m-0">{view(framework.definition)}</p>
+            </>
+          }
+        >
+          <ul className="flex flex-col gap-3">
+            {framework.dimensions.map((dimension) => (
+              <li key={dimension.id} className="min-w-0 border-t border-border pt-3 first:border-t-0 first:pt-0">
+                <h4 className="font-heading text-[17px] font-bold">{dimension.name}</h4>
+                <p className="text-[14.5px]">{view(dimension.definition)}</p>
+                <ul className="mt-1 ml-4 list-disc text-sm text-muted-foreground">
+                  {dimension.indicators.map((indicator) => (
+                    <li key={indicator.id}>{view(indicator.description)}</li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </EvidenceCard>
       </ReportSection>
       {theoryChoices.length === 0 ? null : (
         <ReportSection id="theory" heading={labels.sectionTheory}>

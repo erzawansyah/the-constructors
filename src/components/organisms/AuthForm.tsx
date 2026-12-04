@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { FieldError } from "@/components/atoms/FieldError";
+import { PILL_PRIMARY_CLASS } from "@/components/atoms/pill-classes";
 import { SubmitButton } from "@/components/atoms/SubmitButton";
 import { RoleToggle, type CreatorRole } from "@/components/molecules/RoleToggle";
 import { Input } from "@/components/ui/input";
@@ -46,7 +47,7 @@ export function AuthForm({ mode, labels, action, presetRole }: AuthFormProps) {
     >
       <div className="flex flex-col gap-2">
         <Label htmlFor="auth-email">{labels.email}</Label>
-        <Input id="auth-email" name="email" type="email" autoComplete="email" required />
+        <Input id="auth-email" name="email" type="email" autoComplete="email" required className="h-12 rounded-full px-[18px] text-base" />
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="auth-password">{labels.password}</Label>
@@ -56,6 +57,7 @@ export function AuthForm({ mode, labels, action, presetRole }: AuthFormProps) {
           type="password"
           autoComplete={mode === "sign-up" ? "new-password" : "current-password"}
           required
+          className="h-12 rounded-full px-[18px] text-base"
         />
       </div>
       {mode === "sign-up" && labels.roleLabels !== undefined ? (
@@ -63,7 +65,7 @@ export function AuthForm({ mode, labels, action, presetRole }: AuthFormProps) {
       ) : null}
       <FieldError message={state.error === null ? undefined : state.error} />
       <div>
-        <SubmitButton label={labels.submit} pending={pending} />
+        <SubmitButton label={labels.submit} pending={pending} className={PILL_PRIMARY_CLASS} />
       </div>
     </form>
   );

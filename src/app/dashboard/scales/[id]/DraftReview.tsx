@@ -83,8 +83,10 @@ export function DraftReview({ row, edits }: DraftReviewProps) {
 
   return (
     <div data-slot="draft-review" className="flex min-w-0 flex-col gap-8">
-      <p className="text-sm text-muted-foreground">{copy("review.heading")}</p>
       <ReviewHeader
+        back={{ href: "/dashboard", label: copy("run_page.back_to_dashboard") }}
+        statusLabel={copy("dashboard.status_draft")}
+        eyebrow={copy("review.heading")}
         name={row.name}
         tier={row.validityTier}
         badgeLabel={rungLabels[row.validityTier as keyof typeof rungLabels]}
@@ -138,8 +140,14 @@ export function DraftReview({ row, edits }: DraftReviewProps) {
         editAction={editItemText}
         deleteAction={deleteItem}
       />
-      <section className="flex min-w-0 flex-col gap-3">
-        <h2 className="text-lg font-semibold">{copy("review.publish_heading")}</h2>
+      <section
+        data-slot="publish-panel"
+        aria-labelledby="publish-heading"
+        className="flex min-w-0 max-w-[820px] flex-col gap-4 rounded-[28px] bg-[color-mix(in_oklch,var(--accent-mark)_10%,var(--card))] p-5 min-[760px]:p-7"
+      >
+        <h2 id="publish-heading" className="m-0 font-heading text-[26px] font-bold min-[760px]:text-[28px]">
+          {copy("review.publish_heading")}
+        </h2>
         <PublishForm
           scaleId={row.id}
           updatedAt={row.updatedAt}

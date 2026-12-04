@@ -1,4 +1,5 @@
 import { MonoNumber } from "@/components/atoms/MonoNumber";
+import { EvidenceCard, type EvidenceFact } from "@/components/molecules/EvidenceCard";
 import { MetricValue } from "@/components/molecules/MetricValue";
 import { ReportSection } from "@/components/molecules/ReportSection";
 import { ReportTable } from "@/components/molecules/ReportTable";
@@ -7,6 +8,8 @@ import type { RunReport } from "@/agents/reporter/schemas";
 export type ReportStructuralProps = {
   structural: RunReport["structural"];
   decimals: number;
+  /** `committee.members.structural_screening.name`, shown in the evidence card. */
+  memberName?: string;
   labels: {
     section: string;
     /** `labels.structural_screening`. */
@@ -25,12 +28,25 @@ export type ReportStructuralProps = {
 };
 
 /** Structural semantic screening: embedding, removals with their scores, NMI before and after. */
-export function ReportStructural({ structural, decimals, labels }: ReportStructuralProps) {
+export function ReportStructural({ structural, decimals, memberName, labels }: ReportStructuralProps) {
   const t = labels.table;
+  // Removal counts per method; the method names are data codes, as in the table below.
+  const facts: EvidenceFact[] =
+    structural === null
+      ? []
+      : [
+          { label: "uva", value: <MonoNumber value={structural.removed.uva.length} /> },
+          { label: "bootega", value: <MonoNumber value={structural.removed.bootega.length} /> },
+        ];
   return (
     <ReportSection id="structural" heading={labels.section}>
-      <p className="text-sm font-medium">{labels.screeningLabel}</p>
-      <p className="text-sm">{labels.statement}</p>
+      <EvidenceCard
+        stage="structural_screening"
+        title={labels.screeningLabel}
+        {...(memberName === undefined ? {} : { memberName })}
+        statement={labels.statement}
+        facts={facts}
+      />
       {structural === null ? (
         <p>{labels.notComputed}</p>
       ) : (
