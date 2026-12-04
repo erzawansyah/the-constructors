@@ -16,6 +16,8 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
 }));
 
+import { withSiteChrome } from "@/components/templates/__tests__/site-chrome-fixture";
+
 import ComponentGalleryPage from "./page";
 import * as samples from "./samples";
 
@@ -44,7 +46,7 @@ describe("component gallery page", () => {
 
   it("renders in development without calling notFound()", () => {
     vi.stubEnv("NODE_ENV", "development");
-    const { container } = render(<ComponentGalleryPage />);
+    const { container } = render(withSiteChrome(<ComponentGalleryPage />));
     expect(notFoundMock).not.toHaveBeenCalled();
     expect(container.textContent).toContain("TEST ONLY");
   });
@@ -53,7 +55,7 @@ describe("component gallery page", () => {
 describe("run-screen gallery samples (Requirements 13.6, 12.1)", () => {
   it("renders every run-screen sample with TEST ONLY text", () => {
     vi.stubEnv("NODE_ENV", "development");
-    const { container } = render(<ComponentGalleryPage />);
+    const { container } = render(withSiteChrome(<ComponentGalleryPage />));
     const text = container.textContent ?? "";
     const expected = [
       ...samples.runStateChips.map((c) => c.label),
@@ -140,7 +142,7 @@ describe("gallery source imports", () => {
 describe("visual-committee gallery samples (FR-VIS-34)", () => {
   it("renders the bench and floor card samples, all marked TEST ONLY", () => {
     vi.stubEnv("NODE_ENV", "development");
-    const { container } = render(<ComponentGalleryPage />);
+    const { container } = render(withSiteChrome(<ComponentGalleryPage />));
     const text = container.textContent ?? "";
     const expected = [
       ...samples.committeeBenches.flatMap((b) => [
@@ -165,7 +167,7 @@ describe("visual-committee gallery samples (FR-VIS-34)", () => {
 
   it("shows each seat sample in light and dark", () => {
     vi.stubEnv("NODE_ENV", "development");
-    const { container } = render(<ComponentGalleryPage />);
+    const { container } = render(withSiteChrome(<ComponentGalleryPage />));
     const seats = container.querySelectorAll('[data-slot="member-portrait"]');
     const inDark = [...seats].filter((s) => s.closest(".dark") !== null);
     expect(inDark.length).toBeGreaterThanOrEqual(samples.memberSeatSamples.length);
@@ -175,7 +177,7 @@ describe("visual-committee gallery samples (FR-VIS-34)", () => {
 describe("visual-committee Tier B run-page gallery samples", () => {
   it("renders Minutes, step progress, the cancelled stage body and the layout, in light and dark", () => {
     vi.stubEnv("NODE_ENV", "development");
-    const { container } = render(<ComponentGalleryPage />);
+    const { container } = render(withSiteChrome(<ComponentGalleryPage />));
     const minutes = [...container.querySelectorAll('[data-slot="minutes-list"]')];
     expect(minutes.length).toBeGreaterThanOrEqual(4);
     expect(minutes.some((m) => m.closest(".dark") !== null)).toBe(true);
@@ -210,7 +212,7 @@ describe("visual-committee Tier B run-page gallery samples", () => {
 describe("Committee in Color part C gallery samples", () => {
   it("shows the restyled components in light and dark, the ladder at both widths and a wide report table", () => {
     vi.stubEnv("NODE_ENV", "development");
-    const { container } = render(<ComponentGalleryPage />);
+    const { container } = render(withSiteChrome(<ComponentGalleryPage />));
     for (const selector of [
       '[data-slot="ladder-narrow"] [data-slot="validity-ladder-full"]',
       '[data-slot="ladder-wide"] [data-slot="validity-ladder-full"]',
@@ -232,6 +234,56 @@ describe("Committee in Color part C gallery samples", () => {
       ...samples.reportSectionSample.columns,
       ...Object.values(samples.reportDroppedSample.memberNames),
       ...Object.values(samples.reportDroppedSample.labels.table),
+    ];
+    for (const s of strings) expect(s).toContain("TEST ONLY");
+  });
+});
+
+describe("app shell gallery samples (app-shell-design)", () => {
+  it("shows the header, footer, toggle, brand, committee stack and catalog heading row in light and dark", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const { container } = render(withSiteChrome(<ComponentGalleryPage />));
+    const samplesRoot = [
+      container.querySelector('[data-slot="shell-samples-light"]'),
+      container.querySelector('[data-slot="shell-samples-dark"]'),
+    ];
+    expect(samplesRoot[0]?.closest(".dark")).toBeNull();
+    expect(samplesRoot[1]?.classList.contains("dark")).toBe(true);
+    for (const root of samplesRoot) {
+      for (const slot of [
+        "page-shell-header",
+        "page-shell-footer",
+        "theme-toggle",
+        "brand-mark",
+        "nav-link",
+        "committee-stack",
+        "catalog-heading-row",
+        "catalog-empty",
+        "catalog-error",
+      ]) {
+        expect(root?.querySelector(`[data-slot="${slot}"]`), slot).not.toBeNull();
+      }
+      // The sample provider's texts, not the real site texts.
+      expect(root?.textContent).toContain(samples.siteChromeSample.brand);
+      expect(root?.textContent).toContain(samples.siteChromeSample.footerSource);
+    }
+    expect(container.querySelectorAll('[data-slot="catalog-search"]').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("marks the new sample strings TEST ONLY", () => {
+    const strings = [
+      ...Object.values(samples.siteChromeSample),
+      samples.shellSample.navLabel,
+      samples.shellSample.footerLink,
+      samples.shellSample.committeeNote,
+      samples.shellSample.catalogHeading,
+      samples.shellSample.catalogEmpty,
+      samples.shellSample.catalogError,
+      samples.shellSample.search.label,
+      samples.shellSample.search.placeholder,
+      samples.shellSample.search.buttonLabel,
+      samples.measureBox.eyebrow,
+      samples.measureBox.committeeNote,
     ];
     for (const s of strings) expect(s).toContain("TEST ONLY");
   });

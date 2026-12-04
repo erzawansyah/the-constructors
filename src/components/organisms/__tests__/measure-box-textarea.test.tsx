@@ -21,9 +21,9 @@ const base = {
 beforeAll(() => {
   if (typeof globalThis.ResizeObserver === "undefined") {
     globalThis.ResizeObserver = class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
+      observe() { }
+      unobserve() { }
+      disconnect() { }
     };
   }
 });
@@ -70,5 +70,54 @@ describe("MeasureBox textarea (FR-VIS-45, FR-VIS-46, FR-VIS-52)", () => {
     render(<MeasureBox {...base} />);
     fireEvent.click(screen.getByRole("radio", { name: "T-BUS" }));
     expect(screen.getByRole("radio", { name: "T-BUS" }).getAttribute("aria-checked")).toBe("true");
+  });
+});
+
+describe("MeasureBox hero (app-shell-design R-HERO, R-STACK)", () => {
+  it("makes the heading the page h1, labelling the form, the textarea and the role group", () => {
+    const { container } = render(<MeasureBox {...base} />);
+    const h1 = screen.getByRole("heading", { level: 1, name: "T-HEAD" });
+    const form = container.querySelector("form[data-slot=measure-box]");
+    expect(form?.getAttribute("aria-labelledby")).toBe(h1.id);
+    expect(screen.getByRole("textbox").getAttribute("aria-labelledby")).toBe(h1.id);
+    expect(screen.getByRole("radiogroup").getAttribute("aria-labelledby")).toBe(h1.id);
+    expect(h1.closest("form")).toBeNull();
+  });
+
+  it("shows the eyebrow above the heading only when given", () => {
+    const { container } = render(<MeasureBox {...base} eyebrow="T-EYEBROW" />);
+    const eyebrow = container.querySelector("[data-slot=measure-eyebrow]");
+    expect(eyebrow?.textContent).toBe("T-EYEBROW");
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(eyebrow!.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    cleanup();
+    expect(render(<MeasureBox {...base} />).container.querySelector("[data-slot=measure-eyebrow]")).toBeNull();
+  });
+
+  it("shows the committee note with eight decorative portraits in committee order, before the Generate button", () => {
+    const { container } = render(<MeasureBox {...base} committeeNote="T-NOTE" />);
+    const note = container.querySelector("[data-slot=committee-note]");
+    expect(note?.textContent).toBe("T-NOTE");
+    const stack = note?.querySelector("[data-slot=committee-stack]");
+    expect(stack?.getAttribute("aria-hidden")).toBe("true");
+    const portraits = [...(stack?.querySelectorAll("[data-slot=member-portrait]") ?? [])];
+    expect(portraits.map((p) => p.getAttribute("data-stage"))).toEqual([
+      "interviewer",
+      "literature",
+      "item_writer",
+      "language_reviewer",
+      "content_panel",
+      "structural_screening",
+      "simulation",
+      "reporter",
+    ]);
+    for (const p of portraits) {
+      expect(p.getAttribute("data-state")).toBe("answered");
+      expect(p.querySelector("[data-slot=portrait-prop]")).toBeNull();
+    }
+    const button = screen.getByRole("button", { name: "T-GO" });
+    expect(note!.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    cleanup();
+    expect(render(<MeasureBox {...base} />).container.querySelector("[data-slot=committee-note]")).toBeNull();
   });
 });

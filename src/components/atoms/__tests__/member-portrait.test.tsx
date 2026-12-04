@@ -85,3 +85,13 @@ describe("MemberPortrait", () => {
     expect(without.container.querySelectorAll("path[stroke]").length).toBe(0);
   });
 });
+
+describe("MemberPortrait prop chip (app-shell-design R-STACK)", () => {
+  it("shows the prop chip by default and leaves it out with hideProp", () => {
+    const { container, rerender } = render(<MemberPortrait stage="reporter" state="answered" size="sm" />);
+    expect(container.querySelector('[data-slot="portrait-prop"]')).not.toBeNull();
+    rerender(<MemberPortrait stage="reporter" state="answered" size="sm" hideProp />);
+    expect(container.querySelector('[data-slot="portrait-prop"]')).toBeNull();
+    expect(container.querySelector('[data-slot="member-portrait"]')?.getAttribute("aria-hidden")).toBe("true");
+  });
+});

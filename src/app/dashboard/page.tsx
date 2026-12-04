@@ -89,7 +89,7 @@ export default async function DashboardPage() {
     return (
       <PageShell
         header={
-          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <NavLink href="/">{newRunLabel}</NavLink>
             <SignOutHeader label={signOutLabel} />
           </div>

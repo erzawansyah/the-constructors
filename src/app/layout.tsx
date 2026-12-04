@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { DM_Mono, Fraunces, Rethink_Sans } from "next/font/google";
 import type { ReactNode } from "react";
+import { SiteChromeProvider } from "@/components/templates/SiteChrome";
+import { withConfigErrorSurfaced } from "@/lib/config/surface-config-error";
+import { siteChrome } from "@/lib/copy/site-chrome";
 import { THEME_SCRIPT } from "@/lib/visual/theme-script";
 import "./globals.css";
 
@@ -13,7 +16,8 @@ const rethink = Rethink_Sans({
 
 const fraunces = Fraunces({
   subsets: ["latin"],
-  axes: ["opsz"],
+  // No `weight` key: next/font rejects `axes` unless the weight is variable.
+  axes: ["opsz", "SOFT", "WONK"],
   variable: "--font-fraunces",
   display: "swap",
 });
@@ -29,7 +33,9 @@ export const metadata: Metadata = {
   title: "The Constructors",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // The site.* texts reach every page header and footer, error pages included.
+  const site = await withConfigErrorSurfaced(() => siteChrome());
   return (
     <html
       lang="en"
@@ -39,7 +45,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="font-sans antialiased">{children}</body>
+      <body className="font-sans antialiased">
+        <SiteChromeProvider value={site}>{children}</SiteChromeProvider>
+      </body>
     </html>
   );
 }

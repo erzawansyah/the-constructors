@@ -40,3 +40,38 @@ describe("CatalogSection and CatalogCard visual changes", () => {
     expect(render(<CatalogSection cards={[]} emptyText="E" />).container.querySelector("h2")).toBeNull();
   });
 });
+
+describe("CatalogSection heading row (app-shell-design R-CATALOG)", () => {
+  it("puts the aside on the heading row after the h2, and the region is named by the heading", () => {
+    const { container, getByRole } = render(
+      <CatalogSection
+        heading="TEST ONLY heading"
+        aside={<form role="search" data-testid="aside" />}
+        cards={[]}
+        emptyText="TEST ONLY empty"
+      />,
+    );
+    const row = container.querySelector("[data-slot=catalog-heading-row]");
+    expect(row?.querySelector("h2")?.textContent).toBe("TEST ONLY heading");
+    const aside = row?.querySelector("[data-testid=aside]");
+    expect(aside).not.toBeNull();
+    expect(row?.querySelector("h2")?.nextElementSibling).toBe(aside);
+    expect(getByRole("region", { name: "TEST ONLY heading" })).toBeTruthy();
+  });
+
+  it("shows the empty state muted and the error in the dropped colour with role alert, both in the dashed box", () => {
+    const { container } = render(<CatalogSection cards={[]} emptyText="TEST ONLY empty" />);
+    const empty = container.querySelector("[data-slot=catalog-empty]");
+    expect(empty?.textContent).toBe("TEST ONLY empty");
+    expect(empty?.className).toContain("text-muted-foreground");
+    expect(empty?.className).toContain("border-dashed");
+    cleanup();
+    const failed = render(
+      <CatalogSection cards={[]} emptyText="TEST ONLY empty" error errorText="TEST ONLY error" />,
+    ).container.querySelector("[data-slot=catalog-error]");
+    expect(failed?.getAttribute("role")).toBe("alert");
+    expect(failed?.textContent).toBe("TEST ONLY error");
+    expect(failed?.className).toContain("text-dropped");
+    expect(failed?.className).toContain("border-dashed");
+  });
+});

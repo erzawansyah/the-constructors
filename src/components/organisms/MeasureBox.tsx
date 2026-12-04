@@ -4,6 +4,7 @@ import { useEffect, useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FieldError } from "@/components/atoms/FieldError";
 import { Button } from "@/components/ui/button";
+import { CommitteeStack } from "@/components/molecules/CommitteeStack";
 import { RoleToggle, type CreatorRole } from "@/components/molecules/RoleToggle";
 import {
   clearPendingRequest,
@@ -13,9 +14,14 @@ import {
 import type { GenerateResult } from "@/app/actions/generate";
 
 export type MeasureBoxProps = {
+  /** `measure.heading`: the page's h1, which also labels the form. */
   heading: string;
+  /** `measure.eyebrow`, shown above the heading when given. */
+  eyebrow?: string;
   /** `measure.tagline`, shown under the heading when given. */
   tagline?: string;
+  /** `measure.committee_note`, shown with the committee portraits beside the Generate button when given. */
+  committeeNote?: string;
   roleLabels: { scientist: string; business: string };
   /** `measure.role_desc_*`, shown in the role tiles when given. */
   roleDescriptions?: { scientist: string; business: string };
@@ -39,7 +45,9 @@ export type MeasureBoxProps = {
  */
 export function MeasureBox({
   heading,
+  eyebrow,
   tagline,
+  committeeNote,
   roleLabels,
   roleDescriptions,
   generateLabel,
@@ -112,53 +120,78 @@ export function MeasureBox({
   }
 
   return (
-    <form
-      data-slot="measure-box"
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
-      className="panel-lg flex w-full flex-col gap-4 border bg-card p-5 shadow-card"
+    <section
+      data-slot="measure-hero"
+      aria-labelledby={headingId}
+      className="flex w-full min-w-0 flex-col items-center gap-6"
     >
-      <h2 id={headingId} className="font-heading text-xl font-semibold">
-        {heading}
-      </h2>
-      {tagline !== undefined ? (
-        <p data-slot="measure-tagline" className="-mt-2 text-muted-foreground">
-          {tagline}
-        </p>
-      ) : null}
-      {/* shortcut: field-sizing works only in Chromium; elsewhere the textarea keeps four rows and scrolls. */}
-      <textarea
-        name="topic"
-        rows={4}
-        value={topic}
-        onChange={(event) => setTopic(event.target.value)}
-        aria-labelledby={headingId}
-        aria-describedby={
-          message !== undefined && message !== "" ? errorId : undefined
-        }
-        className="field-sizing-content max-h-64 min-h-24 w-full resize-y rounded-[1.5rem] border border-input bg-transparent px-4 py-3 text-base outline-none placeholder:text-muted-foreground focus-visible:border-accent-mark focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
-      />
-      <RoleToggle
-        value={role}
-        onChange={setRole}
-        labels={roleLabels}
-        descriptions={roleDescriptions}
-        name="role"
-        labelledBy={headingId}
-      />
-      <div aria-live="polite">
-        {restored ? (
-          <p className="text-sm text-muted-foreground">{restoredNotice}</p>
+      <div className="flex min-w-0 flex-col items-center gap-3 text-center">
+        {eyebrow !== undefined ? (
+          <span
+            data-slot="measure-eyebrow"
+            className="rise inline-flex items-center gap-2 rounded-full bg-[color-mix(in_oklch,var(--accent-mark)_14%,var(--card))] px-3 py-1.5 font-mono text-xs font-medium tracking-[0.06em] text-foreground uppercase before:size-[7px] before:flex-none before:rounded-full before:bg-accent-mark before:content-['']"
+          >
+            {eyebrow}
+          </span>
+        ) : null}
+        <h1
+          id={headingId}
+          className="rise rise-1 display max-w-[16ch] text-[clamp(2.3rem,6vw,4rem)] text-balance"
+        >
+          {heading}
+        </h1>
+        {tagline !== undefined ? (
+          <p data-slot="measure-tagline" className="rise rise-2 text-lg text-muted-foreground">
+            {tagline}
+          </p>
         ) : null}
       </div>
-      <FieldError id={errorId} message={message} />
-      <div>
-        <Button type="submit" disabled={isPending}>
-          {generateLabel}
-        </Button>
-      </div>
-    </form>
+      <form
+        data-slot="measure-box"
+        aria-labelledby={headingId}
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+        className="rise rise-3 panel-lg flex w-full min-w-0 max-w-[50rem] flex-col gap-[18px] border bg-card p-5 shadow-card min-[760px]:p-7"
+      >
+        {/* shortcut: field-sizing works only in Chromium; elsewhere the textarea keeps four rows and scrolls. */}
+        <textarea
+          name="topic"
+          rows={4}
+          value={topic}
+          onChange={(event) => setTopic(event.target.value)}
+          aria-labelledby={headingId}
+          aria-describedby={
+            message !== undefined && message !== "" ? errorId : undefined
+          }
+          className="field-sizing-content max-h-64 min-h-24 w-full resize-y rounded-[18px] border-0 bg-card px-4 py-3.5 text-base text-foreground shadow-[inset_0_0_0_1.5px_var(--input)] outline-none placeholder:text-muted-foreground focus-visible:shadow-[inset_0_0_0_2.5px_var(--accent-mark)]"
+        />
+        <RoleToggle
+          value={role}
+          onChange={setRole}
+          labels={roleLabels}
+          descriptions={roleDescriptions}
+          name="role"
+          labelledBy={headingId}
+        />
+        <div aria-live="polite">
+          {restored ? (
+            <p className="text-sm text-muted-foreground">{restoredNotice}</p>
+          ) : null}
+        </div>
+        <FieldError id={errorId} message={message} />
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          {committeeNote !== undefined ? <CommitteeStack note={committeeNote} /> : null}
+          <Button
+            type="submit"
+            disabled={isPending}
+            className="ml-auto h-12 px-6 text-[15.5px] font-[650]"
+          >
+            {generateLabel}
+          </Button>
+        </div>
+      </form>
+    </section>
   );
 }

@@ -22,31 +22,31 @@ type CatalogCardBase = {
 export type CatalogCardProps = CatalogCardBase &
   (
     | {
-        sourceType: "app_built";
-        /** The scale's `validity_tier`; ValidityBadge validates it (Requirement 3.10). */
-        tier: number;
-        /** Resolved label of rung `tier`. */
-        tierLabel: string;
-        /** Raw `badge.rung_template`. */
-        badgeTemplate: string;
-      }
+      sourceType: "app_built";
+      /** The scale's `validity_tier`; ValidityBadge validates it (Requirement 3.10). */
+      tier: number;
+      /** Resolved label of rung `tier`. */
+      tierLabel: string;
+      /** Raw `badge.rung_template`. */
+      badgeTemplate: string;
+    }
     | {
-        sourceType: "external";
-        /** Resolved `catalog.external_label` (Requirements 3.11, 5.4). */
-        externalLabel: string;
-        /** `catalog_list.citation`; null omits the part. */
-        citation?: string | null;
-        /** `catalog_list.doi`; null omits the part. */
-        doi?: string | null;
-        /** Resolved `catalog.license_status.<status>`; null omits the part. */
-        licenseText?: string | null;
-        /** Resolved `catalog.citation_label`. */
-        citationLabel?: string;
-        /** Resolved `catalog.doi_label`. */
-        doiLabel?: string;
-        /** Resolved `catalog.license_label`. */
-        licenseLabel?: string;
-      }
+      sourceType: "external";
+      /** Resolved `catalog.external_label` (Requirements 3.11, 5.4). */
+      externalLabel: string;
+      /** `catalog_list.citation`; null omits the part. */
+      citation?: string | null;
+      /** `catalog_list.doi`; null omits the part. */
+      doi?: string | null;
+      /** Resolved `catalog.license_status.<status>`; null omits the part. */
+      licenseText?: string | null;
+      /** Resolved `catalog.citation_label`. */
+      citationLabel?: string;
+      /** Resolved `catalog.doi_label`. */
+      doiLabel?: string;
+      /** Resolved `catalog.license_label`. */
+      licenseLabel?: string;
+    }
   );
 
 const COUNT_TEMPLATE_KEY = "catalog.response_count_template";
@@ -119,21 +119,23 @@ export function CatalogCard(props: CatalogCardProps) {
     <Card
       data-slot="catalog-card"
       data-source-type={props.sourceType}
-      size="sm"
-      className={props.sourceType === "app_built" ? "bg-muted" : undefined}
+      className="w-full min-w-0 gap-2.5 rounded-3xl border ring-0 [--card-spacing:--spacing(6)] motion-safe:transition-[translate,box-shadow] motion-safe:duration-250 motion-safe:hover:-translate-y-[3px]"
     >
       <CardHeader>
-        <CardTitle>
+        <CardTitle className="font-display text-[22px] leading-tight font-[750] break-words [font-variation-settings:'SOFT'_100,'WONK'_0]">
           {href === null ? (
             name
           ) : (
-            <Link href={href} className="underline-offset-4 hover:underline">
+            <Link
+              href={href}
+              className="rounded-sm text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
               {name}
             </Link>
           )}
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col items-start gap-2">
+      <CardContent className="flex flex-col items-start gap-2.5">
         {props.sourceType === "app_built" ? (
           <div className="flex flex-wrap items-center gap-2">
             <ValidityBadge
@@ -145,7 +147,10 @@ export function CatalogCard(props: CatalogCardProps) {
           </div>
         ) : (
           <>
-            <span data-slot="external-label" className="text-sm text-muted-foreground">
+            <span
+              data-slot="external-label"
+              className="inline-flex rounded-full bg-muted px-3 py-1 text-[13px] font-[650] text-foreground"
+            >
               {props.externalLabel}
             </span>
             <CitationLine {...props} />

@@ -33,6 +33,8 @@ export type MemberPortraitProps = {
   state: SeatState;
   size?: "sm" | "md" | "lg";
   className?: string;
+  /** Leaves out the prop chip (the home committee stack); shown by default. */
+  hideProp?: boolean;
 };
 
 const SIZE_CLASSES = { sm: "size-9", md: "size-[58px]", lg: "size-[124px]" } as const;
@@ -82,7 +84,13 @@ const BADGES: Partial<
  * state badge. Decorative (aria-hidden, no text): the status text next to it
  * carries the meaning.
  */
-export function MemberPortrait({ stage, state, size = "md", className }: MemberPortraitProps) {
+export function MemberPortrait({
+  stage,
+  state,
+  size = "md",
+  className,
+  hideProp = false,
+}: MemberPortraitProps) {
   const clipId = useId();
   const look = AGENT_COLORS[stage];
   const badge = BADGES[state];
@@ -132,13 +140,15 @@ export function MemberPortrait({ stage, state, size = "md", className }: MemberP
         />
       ) : null}
       {state === "working" ? <span className="seat-ring" /> : null}
-      <span
-        data-slot="portrait-prop"
-        className="absolute -bottom-0.5 -left-0.5 grid size-[32%] place-items-center rounded-full border border-card"
-        style={{ backgroundColor: look.tint, color: look.shirt }}
-      >
-        <PropIcon className="size-[62%]" />
-      </span>
+      {hideProp ? null : (
+        <span
+          data-slot="portrait-prop"
+          className="absolute -bottom-0.5 -left-0.5 grid size-[32%] place-items-center rounded-full border border-card"
+          style={{ backgroundColor: look.tint, color: look.shirt }}
+        >
+          <PropIcon className="size-[62%]" />
+        </span>
+      )}
       {badge ? (
         <span
           data-slot="seat-badge"
