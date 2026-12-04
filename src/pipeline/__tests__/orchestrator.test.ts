@@ -929,6 +929,107 @@ describe("purpose, stageResultId, output and non-retryable failure", () => {
     expect(rec.ends[1].output).toBeNull();
   });
 
+  it("passes the reporter output to finishRun when persistOutput is true (bug condition)", async () => {
+    const output = { note: "TEST ONLY reporter output" };
+    installFakes({
+      reporter: async () => ({ kind: "completed", output }),
+    });
+    registry.reporter = { ...registry.reporter, persistOutput: true };
+    const rec = recorder();
+    await go(
+      makeRun(makeConfigDir(), { resumeState: resumeAt("reporter") }),
+      rec,
+    );
+    expect(rec.ends).toHaveLength(0);
+    expect(rec.finishes).toHaveLength(1);
+    expect(rec.finishes[0]).toMatchObject({
+      status: "succeeded",
+      attemptStatus: "succeeded",
+      output,
+    });
+  });
+
+  // Preservation (reporter-output-not-persisted, Property 2): these pass before
+  // and after the fix. `output` is read as absent or null.
+  it("preservation: a reporter without persistOutput calls finishRun with no output", async () => {
+    installFakes({
+      reporter: async () => ({
+        kind: "completed",
+        output: { note: "TEST ONLY not persisted" },
+      }),
+    });
+    const rec = recorder();
+    await go(
+      makeRun(makeConfigDir(), { resumeState: resumeAt("reporter") }),
+      rec,
+    );
+    expect(rec.finishes).toHaveLength(1);
+    expect(rec.finishes[0].status).toBe("succeeded");
+    expect((rec.finishes[0] as { output?: unknown }).output ?? null).toBeNull();
+  });
+
+  it("preservation: end_early, attempts_exhausted and cancel call finishRun with no output", async () => {
+    // end_early
+    installFakes();
+    registry.language_reviewer = endEarlyVariant(registry.language_reviewer, {
+      code: "TEST ONLY code",
+      stage: "language_reviewer",
+      basis: { note: "TEST ONLY" },
+    });
+    const early = recorder();
+    await go(makeRun(makeConfigDir()), early);
+
+    // attempts_exhausted
+    installFakes({
+      literature: async () => {
+        throw new Error("TEST ONLY boom");
+      },
+    });
+    const exhausted = recorder();
+    await go(
+      makeRun(makeConfigDir({ maxAttempts: 1 }), {
+        resumeState: resumeAt("literature"),
+      }),
+      exhausted,
+    );
+
+    // cancel
+    installFakes();
+    const cancelled = recorder({ cancel: () => true });
+    await go(makeRun(makeConfigDir()), cancelled);
+
+    expect(early.finishes[0].attemptStatus).toBe("ended_early");
+    expect(exhausted.finishes[0].status).toBe("failed");
+    expect(cancelled.finishes[0].status).toBe("cancelled");
+    for (const rec of [early, exhausted, cancelled]) {
+      expect(rec.finishes).toHaveLength(1);
+      expect(
+        (rec.finishes[0] as { output?: unknown }).output ?? null,
+      ).toBeNull();
+    }
+  });
+
+  it("preservation: a non-reporter completed stage stores output through endAttempt and calls no finishRun", async () => {
+    const output = { note: "TEST ONLY literature output" };
+    installFakes({
+      literature: async () => ({ kind: "completed", output }),
+      item_writer: async () => ({
+        kind: "ask",
+        question: "TEST ONLY?",
+        options: null,
+      }),
+    });
+    registry.literature = { ...registry.literature, persistOutput: true };
+    const rec = recorder();
+    await go(
+      makeRun(makeConfigDir(), { resumeState: resumeAt("literature") }),
+      rec,
+    );
+    expect(rec.ends[0].output).toEqual(output);
+    expect(rec.ends[0].status).toBe("succeeded");
+    expect(rec.finishes).toHaveLength(0);
+  });
+
   it("a NonRetryableStageFailure fails the run with its code, copy key and details, no retry", async () => {
     const calls = installFakes({
       literature: async () => {

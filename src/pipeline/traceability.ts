@@ -95,6 +95,7 @@ export function createStageRunners(
 
     finishRun(params: FinishRunParams) {
       return callBoolean("finish_run", {
+        p_output: params.output,
         p_run_id: runId,
         p_worker_id: workerId,
         p_attempt_id: params.attemptId,

@@ -1,0 +1,222 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration test": {
+      "status": "passed",
+      "failingExample": "orchestrator: finishRun received {attemptId:'attempt-0', attemptStatus:'succeeded', status:'succeeded', ...} with no `output` (expected {note:'TEST ONLY reporter output'}); traceability: finish_run RPC args.p_output is undefined",
+      "lastRunTimestamp": 1796363387609
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363321729
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363329335
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363399741
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363321818
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363403523
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363514360
+      }
+    ],
+    "3.1 Add the migration": [
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363321905
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363519595
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363561714
+      }
+    ],
+    "3.2 Update `FinishRunParams`, `traceability.ts` and all callers": [
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363322058
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363565722
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363638338
+      }
+    ],
+    "3.3 Pass the reporter output in the orchestrator": [
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363322125
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363641829
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363680912
+      }
+    ],
+    "3.4 Update the steering note and docs": [
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363322180
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363685212
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363723627
+      }
+    ],
+    "3.5 Update existing pgTAP signature text": [
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363322247
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363728409
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363766112
+      }
+    ],
+    "3.6 Write the backfill script and its unit test": [
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363322329
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363769777
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363872802
+      }
+    ],
+    "3.7 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363322410
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363876527
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363903145
+      }
+    ],
+    "3.8 Verify preservation tests still pass": [
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363322499
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363903559
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363936420
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363322547
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363941233
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796364048182
+      }
+    ],
+    "5. Hand-off: list what the owner must commit and run": [
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363322615
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796364048697
+      },
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796364082767
+      }
+    ],
+    "3. Fix for reporter output not persisted": [
+      {
+        "executionId": "9b1d8a2d-a226-45b4-837d-ef157d756f3b",
+        "chatSessionId": "sess_35e095ed-be34-4e0e-b86b-635dcb534424",
+        "timestamp": 1796363936542
+      }
+    ]
+  }
+}

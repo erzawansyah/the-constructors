@@ -392,6 +392,7 @@ describe("resume and recovery against the local stack", () => {
           status: "succeeded",
           failureReason: null,
           earlyEndOutcome: null,
+          output: null,
         }),
       ).toBe("lost_run");
       expect(

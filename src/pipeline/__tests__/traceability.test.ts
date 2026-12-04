@@ -75,6 +75,7 @@ describe("createStageRunners RPC wrappers", () => {
       status: "succeeded",
       failureReason: null,
       earlyEndOutcome: null,
+      output: null,
     });
     await r.appendConfigSnapshot({ hashEntry: null, valueEntries: [] });
 
@@ -111,6 +112,25 @@ describe("createStageRunners RPC wrappers", () => {
       p_hash_entry: null,
       p_value_entries: [],
     });
+  });
+
+  it("finishRun sends p_output equal to params.output (bug condition)", async () => {
+    const { client, calls } = fakeRpcClient(() => ({
+      data: true,
+      error: null,
+    }));
+    const output = { note: "TEST ONLY reporter output" };
+    await createStageRunners(client, RUN, WORKER).finishRun({
+      attemptId: "a",
+      attemptStatus: "succeeded",
+      errorMessage: null,
+      status: "succeeded",
+      failureReason: null,
+      earlyEndOutcome: null,
+      output,
+    });
+    expect(calls[0].name).toBe("finish_run");
+    expect(calls[0].args.p_output).toEqual(output);
   });
 
   it("sends null options as null", async () => {
@@ -304,6 +324,7 @@ describe("createStageRunners RPC wrappers", () => {
         status: "failed",
         failureReason: null,
         earlyEndOutcome: null,
+        output: null,
       }),
     ).rejects.toThrow(/finish_run/);
   });

@@ -72,7 +72,7 @@ content_panel:
   i_cvi_threshold: 0.78 # 0..1; reference: I-CVI >= .78 (Polit & Beck 2006)
   i_cvi_comparison: gte # OD-CP-5
   s_cvi_ave_threshold: 0.90 # 0..1; reference: S-CVI/Ave >= .90 (Polit & Beck 2006)
-  kappa_star_threshold: 0.74 # 0..1; reference: k* > .74 (Polit & Beck 2006)
+  kappa_star_threshold: 0.74 # 0..1; reference: k* > .74 (Polit, Beck & Owen 2007)
   kappa_star_comparison: gt # OD-CP-5
   definitional_correspondence_threshold: null # reference: c > .88 (Colquitt et al. 2019; formula pending owner verification)
   distinctiveness_threshold: null # reference: d > .35 (Colquitt et al. 2019; formula pending owner verification)

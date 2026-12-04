@@ -13,7 +13,7 @@ insert into worker_rpcs values
   ('public.end_attempt(uuid, text, uuid, text, text, jsonb, text, jsonb)'::regprocedure),
   ('public.open_interrupt(uuid, text, uuid, text, text, jsonb, jsonb, text)'::regprocedure),
   ('public.abandon_run(uuid, text, uuid, jsonb)'::regprocedure),
-  ('public.finish_run(uuid, text, uuid, text, text, text, jsonb, jsonb)'::regprocedure),
+  ('public.finish_run(uuid, text, uuid, text, text, text, jsonb, jsonb, jsonb)'::regprocedure),
   ('public.append_config_snapshot(uuid, text, jsonb, jsonb)'::regprocedure),
   ('public.upsert_external_scale(uuid, text, text, text, text, timestamptz)'::regprocedure),
   ('public.attach_run_scale(uuid, jsonb, integer)'::regprocedure);

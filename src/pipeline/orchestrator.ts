@@ -85,6 +85,8 @@ export interface FinishRunParams {
   status: "succeeded" | "failed" | "cancelled";
   failureReason: FailureReason | null;
   earlyEndOutcome: EarlyEndOutcome | null;
+  /** Validated stage output for a `persistOutput` stage (`p_output`); null otherwise. */
+  output: unknown | null;
 }
 
 export interface AppendConfigSnapshotParams {
@@ -306,6 +308,7 @@ export async function runClaimedRun(
         status: "failed",
         failureReason: reason,
         earlyEndOutcome: null,
+        output: null,
       }),
     );
   };
@@ -345,6 +348,7 @@ export async function runClaimedRun(
             status: "cancelled",
             failureReason: null,
             earlyEndOutcome: null,
+            output: null,
           }),
         );
         return;
@@ -450,6 +454,7 @@ export async function runClaimedRun(
                 stage: currentStage,
               },
               earlyEndOutcome: null,
+              output: null,
             }),
           );
           return;
@@ -478,6 +483,8 @@ export async function runClaimedRun(
               status: "succeeded",
               failureReason: null,
               earlyEndOutcome: null,
+              // Already validated by impl.outputSchema.parse above.
+              output: impl.persistOutput ? outcome.output : null,
             }),
           );
           return;
@@ -539,6 +546,7 @@ export async function runClaimedRun(
             status: "succeeded",
             failureReason: null,
             earlyEndOutcome: outcome.outcome,
+            output: null,
           }),
         );
         return;

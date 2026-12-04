@@ -18,6 +18,7 @@
     "simulation:live": "tsx --env-file-if-exists=.env.local src/agents/simulation/live/live-simulation.ts",
     "structural:live": "tsx --env-file-if-exists=.env.local src/agents/structural/live/live-structural.ts",
     "config:fast": "tsx scripts/make-fast-config.ts",
+    "report:backfill": "tsx --env-file-if-exists=.env.local scripts/backfill-reporter-output.ts",
     "r:health": "tsx --env-file-if-exists=.env.local scripts/r-health.ts",
     "catalog:seed": "tsx --env-file-if-exists=.env.local src/catalog-seed/cli.ts",
     "typecheck": "tsc --noEmit"
