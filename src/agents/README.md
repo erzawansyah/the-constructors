@@ -161,6 +161,16 @@ When the R service reports an error on the data, the outcome is `cfa_error`, rec
 ### Live simulation script
 `npm run simulation:live -- --confirm-billable` runs the core on a six-item TEST ONLY in-memory pool with ten personas, the owner's `persona_simulator` model and the local R service. It makes billable calls, writes no Supabase row and exits with one line before any config read without `--confirm-billable`. Only the owner runs it: no test, hook or agent starts it with the flag.
 
+## Reporter (report-and-review)
+`src/agents/reporter/` builds the run report and the draft scale from stored results. It makes no model call, no network call and reads no respondent data (`__tests__/reporter-purity.test.ts` scans for this).
+| Path | Purpose |
+| ---- | ------- |
+| `reporter.ts` | The core (`createReporterCore`). Dependencies: `loadSource`, `attachScale`, `clock`. Fails with `ReporterFailure` (`report_source_missing`, `report_no_items`); the stage adapter maps it to `NonRetryableStageFailure`. |
+| `source.ts`, `pool-port.ts` | Source loader (every query filtered by the run, paged) and the only file that imports the item pool and literature modules. |
+| `tier.ts`, `build-report.ts`, `build-scale.ts`, `schemas.ts`, `errors.ts` | Tier from evidence (never above 3), run report, draft scale, schemas, failure class. |
+| `real-deps.ts` | Service-role client, pool store and the `attach_run_scale` RPC caller; created on the first run. |
+The stage adapter is `src/pipeline/stages/reporter.ts` (`modelKey: null`, `persistOutput: true`).
+
 ## Exit codes
 
 Defined as `EXIT_CODES` in `smoke/plan.ts`.

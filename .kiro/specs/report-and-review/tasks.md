@@ -54,7 +54,7 @@ Owner gates are explicit tasks: **1.2** (confirm-only decisions), **6.1** (wordi
 
 ## Tasks
 
-- [ ] 1. Read the neighbours and confirm the open decisions
+- [x] 1. Read the neighbours and confirm the open decisions
   - [x] 1.1 Align with item-pool, content-panel and structural-and-rehearsal
     - Read `.kiro/specs/item-pool/` (all three files), `.kiro/specs/content-panel/`, `.kiro/specs/structural-and-rehearsal/` (all files that exist), `src/agents/pool/`, `src/agents/content-panel/`, `src/agents/structural/`, `src/agents/simulation/`, `src/pipeline/stages/simulation.ts` and `structural_screening.ts`. Compare with the table "Assumed interfaces" in design.md: `simulationOutputSchema` and `structuralOutputSchema` field names, `PoolStore.load`, `PoolRecord`, `effectiveDimensionOf`, the `language_flag` entry payload, the `coverage_decision` payload (choice `drop`, `merge`), and `sim_cfa_rehearsals.results`.
     - Write the findings in the report and keep them for the header comments of `pool-port.ts` and `source.ts`: which names matched, which differ, and the exact adaptation. If the pool code does not exist, say so; tasks 2.x to 6.x and 8.x to 11.x continue; tasks 7.1 onward stop.
@@ -65,7 +65,7 @@ Owner gates are explicit tasks: **1.2** (confirm-only decisions), **6.1** (wordi
     - Do not start tasks 7.x, 10.x, 11.x before the owner answers OD-REP-2 and OD-REV-3.
     - _Requirements: FR-REP-07, FR-REP-08, FR-REV-05, FR-REV-14, FR-REV-15, FR-REV-23, FR-REV-24_
 
-- [ ] 2. Pure core
+- [x] 2. Pure core
   - [x] 2.1 Create `src/agents/reporter/tier.ts`
     - `Evidence`, `computeTier`, `deriveEvidence(source)` and the helper `latestSucceeded(rows, stageName)` exactly as in design.md "Tier". The ceiling comment says "rungs 4 and 5 come from human data only (PRD section 8); structural, not an owner value". Import types from `source.ts` as `import type` only (the file is written in 7.1; until then declare the minimal `StageRow` and `ReportSourceLike` types in this file and let 7.1 replace them).
     - Tests `tier.test.ts`: examples for each tier 0 to 3, a true rung above a false rung does not count, `latestSucceeded` picks the highest `loop_round` then `attempt`, a failed newer attempt is ignored, rung 3 false when `skipped` is true. Property 1 (bounds, monotone).
@@ -87,7 +87,7 @@ Owner gates are explicit tasks: **1.2** (confirm-only decisions), **6.1** (wordi
     - Tests `publish.test.ts` and `edited.test.ts`: both roles, a dimension with no item, an empty scale, a removed-then-added item; Properties 11, 12, 13.
     - _Requirements: FR-REV-03, FR-REV-18, FR-REV-19, FR-REV-20_
 
-- [ ] 3. Report builder
+- [x] 3. Report builder
   - [x] 3.1 Create `src/agents/reporter/build-report.ts`
     - `buildRunReport(source, generatedAt)` filling every section of FR-REP-24 to FR-REP-37: items joined from the Pool_Record, dropped rows with the item text of the dropped version, flags, panel from the content-panel output, structural from the structural output, rehearsal from the stored row (a `null` stays `null`), models aggregated per distinct tuple, config hashes and last values. No clock read inside; `generatedAt` is an argument.
     - Tests `build-report.test.ts`: a full TEST ONLY source gives the expected sections and counts; rehearsal skipped; structural `nmi.initial` null; a dropped row appears once; Properties 2, 3, 5.
@@ -96,7 +96,7 @@ Owner gates are explicit tasks: **1.2** (confirm-only decisions), **6.1** (wordi
     - TEST ONLY `ReportSource` fixtures (full run, skipped rehearsal, empty selection), a `TEST_ONLY_RUN_REPORT` built from the full one and a fake attacher. Obviously fake texts. No value that looks like an owner threshold; metric numbers come from the fixture and are labeled.
     - _Requirements: FR-REP-58_
 
-- [ ] 4. Database
+- [x] 4. Database
   - [x] 4.1 Migration SC-REP1
     - Create `supabase/migrations/20261204120000_attach_run_scale.sql` exactly as in design.md (fixed timestamp; keep the name). Function, revoke, grant and the partial unique index. Apply it to the local stack with `npx supabase db reset` only if the repository's README says that is the normal path; otherwise leave application to the pgTAP run.
     - _Requirements: FR-REP-17, FR-REP-18, FR-REP-19, FR-REP-20, FR-REP-21_
@@ -112,16 +112,16 @@ Owner gates are explicit tasks: **1.2** (confirm-only decisions), **6.1** (wordi
   - [x] 4.5 Checkpoint (pgTAP counted passed by Erza (44 files, 926 tests) on her last run, no SQL changed since)
     - `npx supabase test db`, `npm test`, `npm run typecheck`. Report the printed pgTAP counts.
 
-- [ ] 5. Config and copy schemas
+- [x] 5. Config and copy schemas
   - [x] 5.1 Schemas, committed `null` keys, README
     - `src/lib/config/schemas/copy.ts`: add the `report.*` keys (FR-REP-55 table and the column keys of design.md), `run_page.report_link`, the `review.*` keys (FR-REV-27 table), `pipeline_run.failed_report_no_items`. `review.dimension_minimum_warning` declares the placeholders `{dimension}`, `{count}`, `{minimum}`. `runtime.ts`: `ui.report_decimals`, `review.max_item_chars`, `review.max_name_chars` (positive integers).
     - Commit every new key as `null` in `app-config/copy-text.yaml` and `app-config/pipeline-runtime.yaml` with a comment naming the class (Owner_Wording_Key or Drafted_Chrome_Key). Do not remove `run_page.succeeded_body` yet (task 9.5). Update `app-config/README.md`.
     - Update the config and copy tests that enumerate keys; the `copy-text.test.ts` scanners must still pass (null values are skipped).
     - _Requirements: FR-REP-55, FR-REP-56, FR-REV-27_
-  - [ ] 5.2 Checkpoint
+  - [x] 5.2 Checkpoint
     - `npm test`, `npm run typecheck`.
 
-- [ ] 6. Owner gates
+- [x] 6. Owner gates
   - [x] 6.1 **Owner gate: wording**
     - Show the owner, in one list: the Drafted_Chrome_Key keys with a short proposed text for each (the agent drafts, the owner edits); the Owner_Wording_Keys with what each text must do (`report.no_existing_scales`, `report.no_dropped_items`, `report.rehearsal_skipped`, `report.no_edits`, `report.empty_search_note`, `pipeline_run.failed_report_no_items`, `review.policy_confirm`, `review.dimension_minimum_warning` with its three placeholders, `review.tier_note`); and OD-REP-7 (replace `run_page.succeeded_body`). Write approved texts into `app-config/copy-text.yaml` only after the owner approves each. A text that holds a blocked term (OD-REP-6) stops here and goes back to the owner.
     - Blocks: the live demo and any page test that reads a committed key. Component and action tests use TEST ONLY props and the temporary config helpers, so build tasks do not wait.
@@ -148,10 +148,10 @@ Owner gates are explicit tasks: **1.2** (confirm-only decisions), **6.1** (wordi
   - [ ] 7.4 Integration test
     - `src/pipeline/__tests__/integration/report-run.integration.test.ts` on the local stack (pattern of `local-stack.ts`): seed a user, a run, stage rows with outputs, pool entries, dropped rows, a rehearsal row; run the real core; assert the `scales` row (`app_built`, `draft`, tier, `data_policy` null, items and dimension names), `pipeline_runs.scale_id`, one row after a second run, and the stored output parses. Not run until the final checkpoint.
     - _Requirements: FR-REP-04, FR-REP-18, FR-REP-58_
-  - [ ] 7.5 Checkpoint
+  - [x] 7.5 Checkpoint
     - `npm test`, `npm run typecheck`.
 
-- [ ] 8. Report read model and export
+- [x] 8. Report read model and export
   - [x] 8.1 Create `src/lib/report/read-model.ts`, `labels.ts`, `format.ts`
     - `getReportView`, `getReportExport` as in design.md; `reportLabels()` returns every resolved text and raw template the page needs (server-only, uses `copy()` and `get("copy", ...)`); `formatMetric(value, decimals)` returns the digit string, `null` handled by the caller.
     - Tests `read-model.test.ts` with a fake Session_Client: bad id, unknown run, not succeeded, no reporter output, ready, unparsable output throws naming the run id, deleted scale gives `scaleExists` false; `format.test.ts`: decimals, negative, zero, large.
@@ -160,7 +160,7 @@ Owner gates are explicit tasks: **1.2** (confirm-only decisions), **6.1** (wordi
     - As in design.md "Export route". Test `export/route.test.ts`: 404 with an empty body for `null`; headers and body for ready; the body holds `report` and `humanEdits` and no copy text.
     - _Requirements: FR-REP-51_
 
-- [ ] 9. Report page
+- [x] 9. Report page
   - [x] 9.1 Molecules
     - `ReportSection`, `ItemLabelChip`, `PrintButton` (client). Tests: heading wiring (`aria-labelledby`), chip text and `data-kind`, button calls `window.print`.
     - _Requirements: FR-REP-49, FR-REP-52, FR-REP-54_
@@ -177,16 +177,16 @@ Owner gates are explicit tasks: **1.2** (confirm-only decisions), **6.1** (wordi
     - `src/app/runs/[id]/report/page.tsx` and `error.tsx` (client, passes to `PageErrorView`); `@media print` rules in `src/app/globals.css`; `TerminalDisplay` succeeded variant, `project.ts`, `TerminalPanel.tsx` with the report link; remove `run_page.succeeded_body` from `copy.ts` and `copy-text.yaml` and fix every reference and test (run `grep` for the key first). Early-end panel unchanged.
     - Tests: the page for each `ReportView` kind (not found markup identical for bad id and other user, unavailable with link, ready); section order; one `h1`; the run-page terminal shows the link and an early end does not; `wording.test.ts` source scan of the report files (FR-REP-41, FR-REP-42); the import-graph test still passes.
     - _Requirements: FR-REP-41, FR-REP-42, FR-REP-44 to FR-REP-47, FR-REP-52, FR-REP-53, FR-REP-54_
-  - [ ] 9.6 Checkpoint
+  - [x] 9.6 Checkpoint
     - `npm test`, `npm run typecheck`.
 
-- [ ] 10. Review actions
+- [x] 10. Review actions
   - [x] 10.1 Create `src/app/actions/scale-review.ts` and `readScaleEdits`
     - `editItemText`, `deleteItem`, `renameScale`, `publishScale` with the shared flow of design.md "Review actions" (UUID check, draft read, loose zod parse of items, pure helper, closed patch key list, update with `.eq("status","draft")` and `.eq("updated_at", token)`, error mapping, `revalidatePath`). `readScaleEdits(client, scaleId)` in `src/lib/review/edited.ts`.
     - Tests `scale-review.test.ts` with a fake Session_Client: every `ReviewErrorCode` of those four actions; unknown id; stale token returns `save_conflict` and writes nothing; the patch object holds only allowed keys (assert on the recorded update argument, for each action); `publishScale` derives the policy from the stored role and ignores a `data_policy` field in the form; Business `hide_results` follows the form, Scientist is always false; a database error message never appears in the returned state; text stored trimmed; code-point counting (an emoji counts once).
     - _Requirements: FR-REV-06 to FR-REV-12, FR-REV-19, FR-REV-20, FR-REV-26_
 
-- [ ] 11. Review UI
+- [x] 11. Review UI
   - [x] 11.1 Molecules `ItemEditRow`, `DimensionWarning`, `RenameScaleForm` and organism `ReviewItems`
     - Client components with props only (labels, `errorTexts: Record<ReviewErrorCode, string>`, `maxItemChars`, `updatedAt`, actions). Delete asks a confirmation step first. Tests (Testing Library with a fake action): edit shows the form, save calls the action with the token and the text, an error code shows its mapped text, cancel restores the row, delete needs the confirm click, the warning shows count and minimum through `MonoNumber`, an item text with markup renders as text.
     - _Requirements: FR-REV-03, FR-REV-06, FR-REV-08, FR-REV-09, FR-REV-14, FR-REV-26_
@@ -197,19 +197,19 @@ Owner gates are explicit tasks: **1.2** (confirm-only decisions), **6.1** (wordi
     - `src/app/dashboard/scales/[id]/page.tsx`: select `pipeline_run_id` and `updated_at`; draft branch as in design.md; the `data_policy` null check stays on the non-draft path; `ScaleDetail` gains the optional `editedItemIds`, `addedItemIds`, `editedLabel`, `addedLabel` and the published view passes them from `readScaleEdits`. Update `src/app/dashboard/__tests__/` and `ScaleDetail` tests.
     - Tests: a draft with `data_policy` null renders the Review_Page and does not throw; a published scale renders `ScaleDetail` and `ShareLinkManager` as before; another user's scale shows `dashboard.not_found`; the edited label shows on both views; the minimum warning shows for a dimension under `content_panel.min_items_per_dimension` (TEST ONLY config).
     - _Requirements: FR-REV-01, FR-REV-02, FR-REV-03, FR-REV-04, FR-REV-05, FR-REV-14, FR-REV-21_
-  - [ ] 11.4 Checkpoint
+  - [x] 11.4 Checkpoint
     - `npm test`, `npm run typecheck`.
 
-- [ ] 12. Reserve swap (run only if the owner answered yes to OD-REV-4 in task 1.2; otherwise mark skipped)
-  - [ ] 12.1 `addReserveItem` action
+- [ ] 12. Reserve swap (run only if the owner answered yes to OD-REV-4 in task 1.2; otherwise mark skipped) (skipped by owner, 4 Dec 2026: cut for the hackathon deadline)
+  - [ ] 12.1 `addReserveItem` action (skipped by owner, 4 Dec 2026: cut for the hackathon deadline)
     - Extend `scale-review.ts`: read the Reserve_Item from the stored report on the server; `reserve_unknown`, `reserve_duplicate`, `reserve_dimension_missing`; `origin` `ai_reserve`, `reverse_keyed` false; text never taken from the client. Tests: the client-sent `text` field is ignored; each refusal; the update is one `addItem`.
     - _Requirements: FR-REV-16_
-  - [ ] 12.2 `ReserveItems` organism and page slot
+  - [ ] 12.2 `ReserveItems` organism and page slot (skipped by owner, 4 Dec 2026: cut for the hackathon deadline)
     - Read-only list with an add form per item; error texts by code. Test: renders only reserve items; a successful add calls the action with the id only.
     - _Requirements: FR-REV-15_
 
 - [ ] 13. Documents and final checkpoint
-  - [ ] 13.1 Documents
+  - [x] 13.1 Documents
     - Update `.kiro/steering/structure.md`, `psychometrics-screening.md`, `supabase-database.md`, `ui-components.md` (including the note that the draft branch supersedes ui-shell Requirement 10.5 for drafts), `app-config/README.md` and `src/agents/README.md` as listed in design.md "Documents". Keep each change to the lines that describe what this spec changed.
     - _Requirements: FR-REP-59, FR-REV-29_
   - [ ] 13.2 Final checkpoint
@@ -236,6 +236,7 @@ Owner gates are explicit tasks: **1.2** (confirm-only decisions), **6.1** (wordi
 | FR-REV-23 to FR-REV-26 | 1.2, 10.1, 11.1, 11.2 |
 | FR-REV-27 to FR-REV-29 | 5.1, 6.1, 6.2, 13.1 |
 ## Notes
+- Task 12 (12.1 and 12.2, reserve swap) was skipped by the owner on 4 Dec 2026: cut for the hackathon deadline. Its boxes stay unticked; `review.reserve_heading`, `review.add_reserve_button` and `review.error_reserve` stay `null`.
 - Tasks 1.2 (confirm-only decisions), 6.1 (wording) and 6.2 (numbers) are owner gates. Do not start 7.x, 10.x or 11.x before the owner answers OD-REP-2 and OD-REV-3 in 1.2. Gates 6.1 and 6.2 block the live demo, not the build.
 - Tasks 4.5, 5.2, 7.5, 9.6, 11.4 and 13.2 are checkpoints. Only 13.2 runs `npm run test:integration`; `npx supabase test db` runs at the checkpoints after a migration or pgTAP change.
 - Task 12 (12.1 and 12.2) is optional. Run it only if the owner answered yes to OD-REV-4 in 1.2; otherwise mark it skipped in the report and go to 13.1.

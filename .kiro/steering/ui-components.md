@@ -66,6 +66,12 @@ Rung numbers, response counts, the norms target, progress counts, scores and per
 
 Every user-visible string comes from a copy key through the server-side `copy()` helper, except data read from the database (scale, construct, item and option text, citations) and the TEST ONLY sample props of the component gallery. Templates that hold numbers are read raw with `get("copy", key)` and passed down (see the raw-template section). Honesty-bearing wording stays `null` until the owner writes it; see `user-facing-copy.md`.
 
+## Report and review components (report-and-review)
+
+- Report page: `src/app/runs/[id]/report/` (server-rendered, one route, anchored sections, print view through `@media print` and `data-print="hide"`). Report organisms live in `src/components/organisms/report/`; `ReportSection`, `ReportTable`, `MetricValue`, `PrintButton` and `ItemLabelChip` are molecules. Every text arrives by props from `reportLabels()` in `src/lib/report/labels.ts`; metric numbers go through `MetricValue` and `MonoNumber`, and a `null` value shows `report.not_computed`, never 0.
+- Review: the draft branch of `src/app/dashboard/scales/[id]/page.tsx` (`DraftReview.tsx`) shows the editable review page for a draft scale, using `ReviewHeader`, `ReviewItems`, `ItemEditRow`, `RenameScaleForm`, `DimensionWarning` and `PublishForm`. This draft branch supersedes ui-shell Requirement 10.5 for drafts (a draft has no `data_policy`, so it no longer throws). Published scales keep the read-only `ScaleDetail`, now with the "changed after screening" and "added" labels.
+- Review actions are Server Actions in `src/app/actions/scale-review.ts`. They return machine codes; the page maps each code to copy text and passes the texts down.
+
 ## Component gallery
 
 `/dev/components` renders the atoms, molecules and organisms with TEST ONLY sample props in development and returns the not-found response in production. Sample props live in `samples.ts` and interactive samples in `GalleryInteractive.tsx`, both beside the page.

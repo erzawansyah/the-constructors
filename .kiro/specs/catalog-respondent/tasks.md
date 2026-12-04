@@ -132,7 +132,7 @@ The order:
     - `src/app/s/__tests__/respondent-intro.test.tsx` (mock the RPC and `copy`): `the intro template receives the scale name and the item count`; `a scale name with markup renders as text`; `an external scale gets the same intro as an app-built scale`.
     - _Requirements: FR-RESP-01 to FR-RESP-04_
 
-- [ ] 8. Checkpoint: UI
+- [x] 8. Checkpoint: UI
   - Run `npm test` and `npm run typecheck`; both must pass. Ensure all tests pass, ask the user if questions arise.
 
 - [x] 9. **Owner gate B: `feedback_tiers.tier2_min` and the tier check**

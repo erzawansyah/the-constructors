@@ -58,6 +58,8 @@ How to read the results:
 
 Rungs 1 to 3 are these three stages. Rung 4 needs real human responses and rung 5 needs the configured norm sample size. The ladder labels come from `app-config/copy-text.yaml`.
 
+The reporter (`src/agents/reporter/`) computes the tier from stored evidence only: rung 1 when the latest succeeded content panel output lists an active item, rung 2 when the latest succeeded structural output lists a selected item, rung 3 when the simulation output is not skipped and its `rehearsalPassed` is true. A rung above a missing rung does not count. The reporter sets no rung above 3: rungs 4 and 5 come from human data only. A human edit of an item does not lower the tier; the report and review page say so (`review.tier_note`).
+
 ## Anti-patterns
 
 - Writing an index cut-off as a literal in code, SQL, prompts or tests outside `TEST ONLY` fixtures.

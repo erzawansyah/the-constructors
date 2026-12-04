@@ -184,7 +184,7 @@ Owner gates are explicit tasks: **1.2** (tiers, direction), **3.3** (fonts), **6
 
 Tier B starts here. Skip tasks 10 to 14 if OD-VIS-4 is "A".
 
-- [ ] 10. Tier B copy keys
+- [x] 10. Tier B copy keys
   - [x] 10.1 Add the Tier B keys, committed `null`
     - Schema and yaml, per the table in requirements FR-VIS-61: `run_page.step_progress_template` (placeholders `{n}`, `{total}`), `run_page.minutes_heading`, `run_page.cancelled_stage_template` (`{stage}`), `catalog.heading`, `measure.tagline`, `measure.role_desc_scientist`, `measure.role_desc_business`, `validity_ladder.heading`, `validity_ladder.max_rung_note` (Owner_Wording_Key). Only the keys of the tasks the owner keeps (skip `cancelled_stage_template` if OD-VIS-5 is no). Update `app-config/README.md`.
     - Update the key-enumerating tests; `copy-text.test.ts` stays green.
@@ -194,7 +194,7 @@ Tier B starts here. Skip tasks 10 to 14 if OD-VIS-4 is "A".
     - A key the owner leaves open stays `null`; the task that reads it (11.2 for `max_rung_note`, 12.3 for `cancelled_stage_template`, and so on) is skipped and listed in the report, so no page fails.
     - _Requirements: FR-VIS-60, FR-VIS-62_
 
-- [ ] 11. Ladder and catalog (Tier B)
+- [x] 11. Ladder and catalog (Tier B)
   - [x] 11.1 Create `LadderGauge` (compact)
     - `src/components/molecules/LadderGauge.tsx` as in design.md. Test `ladder-gauge.test.tsx`: tiers 0 to 5 mark pips 1 to `min(tier,3)` as filled; pips 4 and 5 always carry the hatched class; the root is `aria-hidden`; a tier of 6, -1 or 2.5 throws an error naming the value (via `assertValidityTier`).
     - _Requirements: FR-VIS-42_
@@ -207,7 +207,7 @@ Tier B starts here. Skip tasks 10 to 14 if OD-VIS-4 is "A".
     - Tests: existing `molecules.test.tsx` and `result-dashboard.test.tsx` cases pass; new: an app-built card contains a `LadderGauge`, an external card does not; the heading renders.
     - _Requirements: FR-VIS-42, FR-VIS-49, FR-VIS-52_
 
-- [ ] 12. Minutes and the run page (Tier B)
+- [x] 12. Minutes and the run page (Tier B)
   - [x] 12.1 Create `MinutesList`
     - `src/components/molecules/MinutesList.tsx` as in design.md. Test `minutes-list.test.tsx`: `not_started` items are absent; order kept; a summary shows only when non-empty; a summary `<b>TEST ONLY</b>` renders as text; each entry shows member name, role and status text.
     - _Requirements: FR-VIS-40, FR-VIS-41, FR-VIS-93_
@@ -226,7 +226,7 @@ Tier B starts here. Skip tasks 10 to 14 if OD-VIS-4 is "A".
     - Tests: bench with `compact` keeps every text in the DOM (`sr-only` class) and the seats; `RunScreen` renders the Minutes with the started members only.
     - _Requirements: FR-VIS-40, FR-VIS-41, FR-VIS-47, FR-VIS-51_
 
-- [ ] 13. Inputs and links (Tier B)
+- [x] 13. Inputs and links (Tier B)
   - [x] 13.1 `MeasureBox` textarea
     - `src/components/organisms/MeasureBox.tsx`: replace the `Input` with a `<textarea rows={4}>` with `field-sizing-content`, a max height and `resize-y`, same id, label, `aria-*` and value handling; add `measure.tagline` under the heading through a new optional prop `tagline`; add the `--text-display` token to `globals.css` for the heading only if the task uses it (otherwise skip). `shortcut:` comment from FR-VIS-45.
     - Tests: `measure-box.test.tsx` passes with `fireEvent.change` on the textbox; new: Enter does not submit (a form `submit` event is not fired by `keyDown` Enter in the textarea); two lines of text are kept.
@@ -240,10 +240,10 @@ Tier B starts here. Skip tasks 10 to 14 if OD-VIS-4 is "A".
     - Tests: `landing-nav.test.tsx` and `SignOutButton.test.tsx` pass; new atom test: renders a link with the text, `href`, an `aria-hidden` arrow.
     - _Requirements: FR-VIS-48_
 
-- [ ] 14. Tier B checkpoint and owner check
+- [x] 14. Tier B checkpoint and owner check
   - [x] 14.1 Checkpoint (12.3 and 12.4 not built yet: waiting for the owner, overlap with report-and-review 9.5)
     - `npm test`, `npm run typecheck`. Report counts, the files to commit, and the list of edited existing tests with reasons.
-  - [ ] 14.2 **Owner gate: Tier B visual check**
+  - [x] 14.2 **Owner gate: Tier B visual check** (passed by the owner: gallery `/dev/components`, light and dark, 1280, 960, 959 and 360 px; see `notes/handover/visual-wrap-up.md`)
     - Landing at 1280 and 360 px (textarea, role tiles, nav links, catalog cards with the gauge), a run page with the Minutes, a cancelled run, the report page if report-and-review has landed (ladder with the hatched rungs; print preview in dark mode shows light colours), light and dark. Record pass or problems.
     - _Requirements: FR-VIS-42 to FR-VIS-52, FR-VIS-06_
 
@@ -251,31 +251,32 @@ Tier B starts here. Skip tasks 10 to 14 if OD-VIS-4 is "A".
 
 Tier C starts here. Skip tasks 15 and 16 if OD-VIS-4 is "A" or "A+B". Tasks 15.2, 15.3 and 15.4 are independent and can be cut one by one.
 
-- [ ] 15. Tier C
-  - [ ] 15.1 Tier C copy keys and owner gate
+- [ ] 15. Tier C (skipped by owner, 4 Dec 2026: cut for the hackathon deadline)
+  - [ ] 15.1 Tier C copy keys and owner gate (skipped by owner, 4 Dec 2026: cut for the hackathon deadline)
     - Add `committee.heading` (and `theme.toggle_label` only if OD-VIS-2 is "plus a toggle") to the schema and yaml as `null`; show the notes' drafts; write the approved text; run `copy-text.test.ts`.
     - _Requirements: FR-VIS-60, FR-VIS-61, FR-VIS-62_
-  - [ ] 15.2 `CommitteeTable` on the landing page
+  - [ ] 15.2 `CommitteeTable` on the landing page (skipped by owner, 4 Dec 2026: cut for the hackathon deadline)
     - `src/components/molecules/CommitteeTable.tsx` as in design.md; `src/app/page.tsx` renders it between `MeasureBox` and `CatalogSection` (member names through `committeeLabels()` and the heading through `copy("committee.heading")`). Test: eight seats with names; the heading; every seat is decorative (`aria-hidden`); the `landing-nav` test still passes.
     - _Requirements: FR-VIS-90_
-  - [ ] 15.3 `ThemeToggle` (only if OD-VIS-2 is "plus a toggle")
+  - [ ] 15.3 `ThemeToggle` (only if OD-VIS-2 is "plus a toggle") (skipped by owner, 4 Dec 2026: cut for the hackathon deadline)
     - `src/components/organisms/ThemeToggle.tsx` (client, `{ label }`), a new `THEME_SCRIPT` that reads `localStorage` key `tc-theme` first, the toggle rendered by `layout.tsx`. Tests: clicking toggles `dark` on `<html>` and writes the key; `aria-pressed` follows; the script uses the stored value over the system preference; update `theme-script.test.ts` and `layout-source.test.ts` for the new constant.
     - _Requirements: FR-VIS-11, FR-VIS-91_
-  - [ ] 15.4 Restyle `RunList` and `DashboardList`
+  - [ ] 15.4 Restyle `RunList` and `DashboardList` (skipped by owner, 4 Dec 2026: cut for the hackathon deadline)
     - Class changes and `line-clamp-3` on the request text. Tests: `RunList.test.tsx` and `result-dashboard.test.tsx` (dashboard list cases) pass; new: the request text cell has `line-clamp-3`; the run page still shows the full text.
     - _Requirements: FR-VIS-92_
 
-- [ ] 16. Tier C checkpoint
-  - [ ] 16.1 Checkpoint
+- [ ] 16. Tier C checkpoint (skipped by owner, 4 Dec 2026: cut for the hackathon deadline)
+  - [ ] 16.1 Checkpoint (skipped by owner, 4 Dec 2026: cut for the hackathon deadline)
     - `npm test`, `npm run typecheck`. Report counts and files to commit.
 
-- [ ] 17. Wrap-up
-  - [ ] 17.1 List the documents that are now outdated (do not edit them)
+- [x] 17. Wrap-up
+  - [x] 17.1 List the documents that are now outdated (do not edit them) (list with file and line in `notes/handover/visual-wrap-up.md`; `docs/desain-ui.md` is not in this repo)
     - Write in the report, with file and line: `docs/desain-ui.md` lines on the accent colour ("indigo-600"), the font ("Geist") and any layout text of the run screen; `.kiro/steering/ui-components.md` ("indigo-600 accent", "Geist for UI text", the `tokens` bullet); `.kiro/specs/run-screen/requirements.md` Requirement 9.10 if OD-VIS-5 was yes. The owner decides the edits.
-  - [ ] 17.2 Final checkpoint
+  - [x] 17.2 Final checkpoint (passed 4 Dec 2026, see `notes/handover/visual-wrap-up.md`)
     - `npm test`, `npm run typecheck`. Confirm by grep that `StageList` is not imported by `RunScreen`, that `--color-accent:` is not in the static `@theme`, that exactly one `dangerouslySetInnerHTML` exists in `src/`, and that no file under `app-config/` other than `copy-text.yaml` and `README.md` changed.
     - Report: tiers built, tests added and edited, the owner-gate answers, every copy key written and its text, and what was not verified (real browser look of the fonts and shapes unless gates 3.3 and 9.2 passed; screen-reader output; non-Chromium textarea sizing).
 ## Notes
+- Tasks 15 and 16 (Tier C) were skipped by the owner on 4 Dec 2026: cut for the hackathon deadline. Their boxes stay unticked.
 - Owner gates: 1.2 (direction and tiers), 3.3 (fonts), 6.1 (names, monograms, shapes), 9.2 (Tier A visual check), 10.2 (Tier B texts), 14.2 (Tier B visual check) and 15.1 (Tier C texts). Checkpoints: 9.1, 14.1, 16.1 and 17.2.
 - Tier B (tasks 10 to 14) and Tier C (tasks 15 and 16) are optional. If OD-VIS-4 is "A", skip tasks 10.1 to 16.1 (waves 12 to 21); if "A+B", skip tasks 15.1 to 16.1 (waves 19 to 21). Tasks 17.1 and 17.2 always run. Task 12.3 runs only if OD-VIS-5 is yes, and 15.3 only if OD-VIS-2 is "plus a toggle". A skipped task keeps its place in the graph.
 - Tasks 2.1 and 2.2 split the accent rename across two waves; run them in the same session and run `npm run typecheck` after both, because `bg-accent` has no colour between them.
