@@ -64,7 +64,7 @@ export function RoleToggle({
           <div
             key={role}
             data-slot="role-tile"
-            className="flex min-w-0 flex-1 basis-56 flex-col gap-1 rounded-[1.5rem] border bg-card p-3 shadow-card has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-[[data-state=checked]]:border-accent-mark has-[[data-state=checked]]:bg-accent-mark/10"
+            className="flex min-w-0 flex-[1_1_240px] flex-col gap-1 rounded-[20px] bg-card px-[18px] py-4 shadow-[inset_0_0_0_1.5px_var(--border)] transition-[box-shadow,background-color] duration-150 hover:shadow-[inset_0_0_0_1.5px_var(--input)] has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-[[data-state=checked]]:bg-[color-mix(in_oklch,var(--accent-mark)_8%,var(--card))] has-[[data-state=checked]]:shadow-[inset_0_0_0_2.5px_var(--foreground)]"
           >
             <div className="flex items-center gap-2">
               <RadioGroupItem
@@ -73,10 +73,12 @@ export function RoleToggle({
                 aria-describedby={description !== undefined ? descId : undefined}
               />
               <Icon aria-hidden="true" className="size-4 shrink-0" />
-              <Label htmlFor={id}>{labels[role]}</Label>
+              <Label htmlFor={id} className="font-bold">
+                {labels[role]}
+              </Label>
             </div>
             {description !== undefined ? (
-              <p id={descId} className="text-sm text-muted-foreground">
+              <p id={descId} className="pl-6 text-sm text-muted-foreground">
                 {description}
               </p>
             ) : null}

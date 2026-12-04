@@ -16,6 +16,7 @@ import { TEST_ONLY_RUN_REPORT, TEST_RUN_ID, TEST_SCALE_ID } from "@/agents/repor
 import { clearConfigCache } from "@/lib/config";
 import { readCommittedConfigText, useTempDirs } from "@/lib/config/__tests__/fixtures";
 import { getReportView } from "@/lib/report/read-model";
+import { withSiteChrome } from "@/components/templates/__tests__/site-chrome-fixture";
 
 import ReportError from "../error";
 import ReportPage from "../page";
@@ -46,7 +47,7 @@ function setConfig(opts: { decimals: number | null; nullKey?: string } = { decim
 }
 
 async function render(id: string): Promise<string> {
-  return renderToStaticMarkup(await ReportPage({ params: Promise.resolve({ id }) }));
+  return renderToStaticMarkup(withSiteChrome(await ReportPage({ params: Promise.resolve({ id }) })));
 }
 
 beforeEach(() => viewMock.mockReset());
@@ -82,6 +83,8 @@ describe("ReportPage", () => {
     });
     const html = await render(TEST_RUN_ID);
     expect(html.match(/<h1/g)).toHaveLength(1);
+    // One main landmark: the page content sits in PageShell's main (app-shell-design).
+    expect(html.match(/<main/g)).toHaveLength(1);
     const ids = ["framework", "existing-scales", "items", "reserve", "dropped", "panel", "structural", "rehearsal", "decisions", "questions", "models", "config", "edits"];
     const positions = ids.map((id) => html.indexOf(`id="${id}"`));
     expect(positions.every((p) => p >= 0)).toBe(true);
@@ -116,7 +119,9 @@ describe("ReportPage", () => {
 
 describe("ReportError", () => {
   it("is a client segment error that shows the error message", () => {
-    const html = renderToStaticMarkup(ReportError({ error: new Error("TEST ONLY failure"), reset: () => {} }));
+    const html = renderToStaticMarkup(
+      withSiteChrome(ReportError({ error: new Error("TEST ONLY failure"), reset: () => { } })),
+    );
     expect(html).toContain("TEST ONLY failure");
   });
 });

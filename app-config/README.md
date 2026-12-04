@@ -152,6 +152,10 @@ The owner approved the texts and numbers below at gates 6.1 and 6.2 (4 Dec 2026)
 
 Committed as `null` until the owner approves the text (OD-VIS-8): `run_page.step_progress_template` (placeholders `{n}`, `{total}`), `run_page.minutes_heading`, `run_page.cancelled_stage_template` (`{stage}`), `catalog.heading`, `measure.tagline`, `measure.role_desc_scientist`, `measure.role_desc_business`, `validity_ladder.heading`. `validity_ladder.max_rung_note` is an owner-written key. A component reads a key only after it is set; a `null` key makes the task that reads it skip its text.
 
+## Site chrome keys (app-shell-design)
+
+`copy-text.yaml` holds `site.brand`, `site.theme_toggle`, `site.footer_license` and `site.footer_source` (the header, theme toggle and footer on every page), plus `measure.eyebrow` and `measure.committee_note` (the home hero eyebrow and the committee note under the form). All six are required non-empty texts, approved by the owner on 4 Dec 2026. The root layout reads the `site.*` keys, so an empty value stops every page with a `ConfigError` naming the key.
+
 ## How the owner decides a value
 
 1. Find the key. The `ConfigError` message names it, for example `content_panel.i_cvi_threshold` in `psychometric-procedure.yaml`.

@@ -29,6 +29,7 @@ import {
   useTempDirs,
 } from "@/lib/config/__tests__/fixtures";
 import { getRunView } from "@/pipeline/read-model";
+import { withSiteChrome } from "@/components/templates/__tests__/site-chrome-fixture";
 
 import RunError from "../[id]/error";
 import RunPage from "../[id]/page";
@@ -70,7 +71,7 @@ function setConfig(opts: {
 
 async function renderPage(id: string) {
   const element = await RunPage({ params: Promise.resolve({ id }) });
-  return renderToStaticMarkup(element);
+  return renderToStaticMarkup(withSiteChrome(element));
 }
 
 beforeEach(() => {
@@ -155,7 +156,7 @@ describe("segment error.tsx", () => {
 
   it("renders PageErrorView with the error message", () => {
     const html = renderToStaticMarkup(
-      <RunError error={new Error("TEST ONLY boom")} reset={vi.fn()} />,
+      withSiteChrome(<RunError error={new Error("TEST ONLY boom")} reset={vi.fn()} />),
     );
 
     expect(html).toContain('data-slot="page-error"');

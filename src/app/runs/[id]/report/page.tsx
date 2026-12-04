@@ -62,7 +62,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
     const { memberNames } = committeeLabels();
     return (
       <PageShell>
-        <main className="flex min-w-0 flex-col gap-8 p-4">
+        <div className="flex min-w-0 flex-col gap-8 p-4">
           <ReportHeader
             heading={labels.text.heading}
             scaleName={report.brief.constructName}
@@ -214,7 +214,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
               table: { item: t.item, type: t.type, previous: t.previous, new: t.new, time: t.time },
             }}
           />
-        </main>
+        </div>
       </PageShell>
     );
   });

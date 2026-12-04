@@ -79,6 +79,21 @@ measure:
   role_desc_scientist: "More questions, in theoretical terms."
   # Approved by the owner (OD-VIS-8).
   role_desc_business: "Fewer questions, in plain job-related language."
+  # Approved by the owner (4 Dec 2026).
+  eyebrow: "An AI psychometric committee"
+  # Approved by the owner (4 Dec 2026).
+  committee_note: "Eight AI agents will work on it."
+
+# Site chrome on every page: header, footer and theme toggle (app-shell-design).
+site:
+  # Approved by the owner (4 Dec 2026).
+  brand: "The Constructors"
+  # Approved by the owner (4 Dec 2026).
+  theme_toggle: "Dark mode"
+  # Approved by the owner (4 Dec 2026).
+  footer_license: "Open source under the MIT License"
+  # Approved by the owner (4 Dec 2026).
+  footer_source: "Source code"
 
 auth:
   email_label: "Email"

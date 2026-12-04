@@ -121,6 +121,17 @@ export const copySchema = z.strictObject({
     tagline: openText(),
     role_desc_scientist: openText(),
     role_desc_business: openText(),
+    // app-shell-design keys, approved by the owner (4 Dec 2026).
+    eyebrow: text(),
+    committee_note: text(),
+  }),
+  // Site chrome on every page: header, footer, theme toggle (app-shell-design,
+  // approved by the owner 4 Dec 2026).
+  site: z.strictObject({
+    brand: text(),
+    theme_toggle: text(),
+    footer_license: text(),
+    footer_source: text(),
   }),
   auth: z.strictObject({
     email_label: text(),
@@ -400,7 +411,11 @@ export const copySchema = z.strictObject({
   // report-and-review FR-REV-27: Owner_Wording_Keys and Drafted_Chrome_Keys, null until the owner approves the text.
   review: z.strictObject({
     policy_confirm: openText(),
-    dimension_minimum_warning: openTemplate("{dimension}", "{count}", "{minimum}"),
+    dimension_minimum_warning: openTemplate(
+      "{dimension}",
+      "{count}",
+      "{minimum}",
+    ),
     tier_note: openText(),
     heading: openText(),
     edit_button: openText(),

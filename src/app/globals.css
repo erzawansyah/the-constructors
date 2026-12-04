@@ -82,11 +82,11 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.957 0.015 294.5);
-  --muted-foreground: oklch(0.436 0.052 277.0);
+  --muted-foreground: oklch(0.436 0.052 277);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.917 0.023 294.0);
+  --border: oklch(0.917 0.023 294);
   --input: oklch(0.608 0.037 277.8);
   --ring: oklch(0.467 0.233 279.3);
   --accent-mark: oklch(0.467 0.233 279.3);
@@ -98,7 +98,7 @@
   --waiting: oklch(0.859 0.158 85.8);
   --waiting-ink: oklch(0.508 0.108 73.3);
   --ink-on-waiting: oklch(0.251 0.053 275.7);
-  --seat-done: oklch(0.940 0.026 295.6);
+  --seat-done: oklch(0.94 0.026 295.6);
   --shadow-card:
     0 1px 2px oklch(0.251 0.053 275.7 / 6%),
     0 14px 36px -18px oklch(0.251 0.053 275.7 / 24%);
@@ -121,7 +121,7 @@
 .dark {
   --background: oklch(0.206 0.042 277.9);
   --foreground: oklch(0.959 0.013 290.8);
-  --card: oklch(0.245 0.046 277.0);
+  --card: oklch(0.245 0.046 277);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
@@ -179,11 +179,11 @@
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
     --muted: oklch(0.957 0.015 294.5);
-    --muted-foreground: oklch(0.436 0.052 277.0);
+    --muted-foreground: oklch(0.436 0.052 277);
     --accent: oklch(0.97 0 0);
     --accent-foreground: oklch(0.205 0 0);
     --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.917 0.023 294.0);
+    --border: oklch(0.917 0.023 294);
     --input: oklch(0.608 0.037 277.8);
     --ring: oklch(0.467 0.233 279.3);
     --accent-mark: oklch(0.467 0.233 279.3);
@@ -195,7 +195,7 @@
     --waiting: oklch(0.859 0.158 85.8);
     --waiting-ink: oklch(0.508 0.108 73.3);
     --ink-on-waiting: oklch(0.251 0.053 275.7);
-    --seat-done: oklch(0.940 0.026 295.6);
+    --seat-done: oklch(0.94 0.026 295.6);
     --shadow-card:
       0 1px 2px oklch(0.251 0.053 275.7 / 6%),
       0 14px 36px -18px oklch(0.251 0.053 275.7 / 24%);
@@ -258,6 +258,41 @@
       opacity: 1;
     }
   }
+
+  /* app-shell-design R-MOTION: home hero rise-in, staggered. */
+  .rise {
+    animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .rise-1 {
+    animation-delay: 0.06s;
+  }
+  .rise-2 {
+    animation-delay: 0.12s;
+  }
+  .rise-3 {
+    animation-delay: 0.18s;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  /* Default and outline buttons lift on hover; a press keeps its own nudge. */
+  [data-slot="button"][data-variant="default"]:hover:not(:active),
+  [data-slot="button"][data-variant="outline"]:hover:not(:active) {
+    translate: 0 -2px;
+  }
+  /* Smooth theme change. */
+  body {
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
+  }
 }
 /* visual-committee: motion end */
 
@@ -286,11 +321,27 @@
   h2,
   h3 {
     font-family: var(--font-heading);
+    /* Fraunces soft and "wonky" axes, as on the landing site (app-shell-design R-TYPE). */
+    font-variation-settings:
+      "SOFT" 60,
+      "WONK" 1;
   }
   html {
     @apply font-sans;
     font-optical-sizing: auto;
+    /* Anchored sections stop below the sticky page header (app-shell-design R-HEADER). */
+    scroll-padding-top: 5.5rem;
   }
+}
+
+/* Display type for page titles (app-shell-design R-TYPE). */
+@utility display {
+  font-weight: 800;
+  font-variation-settings:
+    "SOFT" 80,
+    "WONK" 1;
+  letter-spacing: -0.025em;
+  line-height: 1.02;
 }
 
 /* Committee in Color: large panels use 28px. Buttons are pills through the button variants. */
@@ -321,10 +372,22 @@
 /* A table box that scrolls sideways shows soft edge shadows where more content waits. */
 .report-scroll {
   background:
-    linear-gradient(to right, var(--card) 30%, transparent) left center / 2rem 100% no-repeat local,
-    linear-gradient(to left, var(--card) 30%, transparent) right center / 2rem 100% no-repeat local,
-    linear-gradient(to right, color-mix(in oklch, var(--foreground) 22%, transparent), transparent) left center / 0.75rem 100% no-repeat scroll,
-    linear-gradient(to left, color-mix(in oklch, var(--foreground) 22%, transparent), transparent) right center / 0.75rem 100% no-repeat scroll;
+    linear-gradient(to right, var(--card) 30%, transparent) left center / 2rem
+      100% no-repeat local,
+    linear-gradient(to left, var(--card) 30%, transparent) right center / 2rem
+      100% no-repeat local,
+    linear-gradient(
+        to right,
+        color-mix(in oklch, var(--foreground) 22%, transparent),
+        transparent
+      )
+      left center / 0.75rem 100% no-repeat scroll,
+    linear-gradient(
+        to left,
+        color-mix(in oklch, var(--foreground) 22%, transparent),
+        transparent
+      )
+      right center / 0.75rem 100% no-repeat scroll;
 }
 .report-scroll:focus-visible {
   outline: 2px solid var(--accent-mark);

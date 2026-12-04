@@ -93,10 +93,10 @@ export default async function LandingPage({
     const citationLabels =
       externalRows.length > 0
         ? {
-            citationLabel: copy("catalog.citation_label"),
-            doiLabel: copy("catalog.doi_label"),
-            licenseLabel: copy("catalog.license_label"),
-          }
+          citationLabel: copy("catalog.citation_label"),
+          doiLabel: copy("catalog.doi_label"),
+          licenseLabel: copy("catalog.license_label"),
+        }
         : null;
     const noRows = catalog.ok && catalog.rows.length === 0;
     const emptyText = term !== "" && noRows ? copy("catalog.search_empty") : copy("catalog.empty");
@@ -145,10 +145,12 @@ export default async function LandingPage({
           ) : undefined
         }
       >
-        <div className="flex flex-col gap-8">
+        <div className="flex min-w-0 flex-col gap-16 min-[760px]:gap-18">
           <MeasureBox
             heading={copy("measure.heading")}
+            eyebrow={copy("measure.eyebrow")}
             tagline={copy("measure.tagline")}
+            committeeNote={copy("measure.committee_note")}
             roleDescriptions={{
               scientist: copy("measure.role_desc_scientist"),
               business: copy("measure.role_desc_business"),
@@ -164,9 +166,9 @@ export default async function LandingPage({
             signUpHrefs={signUpHrefs}
             generate={generateRun}
           />
-          <CatalogSearch {...searchTexts} defaultValue={term} maxLength={maxChars} />
           <CatalogSection
             heading={copy("catalog.heading")}
+            aside={<CatalogSearch {...searchTexts} defaultValue={term} maxLength={maxChars} />}
             cards={cards}
             emptyText={emptyText}
             error={!catalog.ok}

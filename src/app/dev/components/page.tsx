@@ -29,6 +29,14 @@ import { ResultView } from "@/components/organisms/ResultView";
 import { ScaleDetail } from "@/components/organisms/ScaleDetail";
 import { ShareButton } from "@/components/organisms/ShareButton";
 import { PageShell } from "@/components/templates/PageShell";
+import { SiteChromeProvider } from "@/components/templates/SiteChrome";
+import { SiteFooter } from "@/components/templates/SiteFooter";
+import { SiteHeader } from "@/components/templates/SiteHeader";
+import { BrandMark } from "@/components/atoms/BrandMark";
+import { NavLink } from "@/components/atoms/NavLink";
+import { ThemeToggle } from "@/components/atoms/ThemeToggle";
+import { CatalogSearch } from "@/components/molecules/CatalogSearch";
+import { CommitteeStack } from "@/components/molecules/CommitteeStack";
 import { MinutesList } from "@/components/molecules/MinutesList";
 import { ReportSection } from "@/components/molecules/ReportSection";
 import { ReportTable } from "@/components/molecules/ReportTable";
@@ -68,6 +76,8 @@ import {
   scaleDetail,
   shareControl,
   shareLinkRows,
+  shellSample,
+  siteChromeSample,
   validity,
 } from "./samples";
 
@@ -358,7 +368,7 @@ export default function ComponentGalleryPage() {
                   />
                 </div>
               </Block>
-              <Block title={`CatalogCard: app-built tint, external card colour (${mode})`}>
+              <Block title={`CatalogCard: app-built and external (${mode})`}>
                 {catalogCards.map((card) => (
                   <CatalogCard key={card.name} {...card} />
                 ))}
@@ -383,6 +393,64 @@ export default function ComponentGalleryPage() {
             </div>
           );
         })}
+
+        <h2 className="text-lg font-medium">App shell, light and dark</h2>
+        <SiteChromeProvider value={siteChromeSample}>
+          {[false, true].map((isDark) => {
+            const mode = isDark ? "dark" : "light";
+            return (
+              <div
+                key={mode}
+                data-slot={`shell-samples-${mode}`}
+                className={(isDark ? "dark " : "") + "flex min-w-0 flex-col gap-4 rounded-lg bg-background p-3 text-foreground"}
+              >
+                <Block title={`SiteHeader with page navigation (${mode})`}>
+                  <SiteHeader nav={<NavLink href="/dashboard">{shellSample.navLabel}</NavLink>} />
+                </Block>
+                <Block title={`SiteHeader without navigation (${mode})`}>
+                  <SiteHeader />
+                </Block>
+                <Block title={`SiteFooter with a page link (${mode})`}>
+                  <SiteFooter>
+                    <a href="/dev/components">{shellSample.footerLink}</a>
+                  </SiteFooter>
+                </Block>
+                <Block title={`BrandMark and ThemeToggle (${mode})`}>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <BrandMark name={siteChromeSample.brand} href="/" />
+                    <ThemeToggle label={siteChromeSample.themeToggle} />
+                  </div>
+                </Block>
+                <Block title={`NavLink (${mode})`}>
+                  <NavLink href="/dashboard">{shellSample.navLabel}</NavLink>
+                </Block>
+                <Block title={`CommitteeStack (${mode})`}>
+                  <div className="rounded-3xl bg-card p-4">
+                    <CommitteeStack note={shellSample.committeeNote} />
+                  </div>
+                </Block>
+                <Block title={`CatalogSection heading row${isDark ? "" : " with CatalogSearch"}, cards (${mode})`}>
+                  {/* CatalogSearch has a fixed input id, so the page shows it once (light). */}
+                  <CatalogSection
+                    heading={shellSample.catalogHeading}
+                    aside={isDark ? undefined : <CatalogSearch {...shellSample.search} />}
+                    cards={catalogCards}
+                    emptyText={shellSample.catalogEmpty}
+                  />
+                </Block>
+                <Block title={`Catalog empty and error states (${mode})`}>
+                  <CatalogSection cards={[]} emptyText={shellSample.catalogEmpty} />
+                  <CatalogSection
+                    cards={[]}
+                    emptyText={shellSample.catalogEmpty}
+                    error
+                    errorText={shellSample.catalogError}
+                  />
+                </Block>
+              </div>
+            );
+          })}
+        </SiteChromeProvider>
 
         <GalleryInteractive />
       </div>

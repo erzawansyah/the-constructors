@@ -61,6 +61,8 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
+import { withSiteChrome } from "@/components/templates/__tests__/site-chrome-fixture";
+
 import ScaleDetailPage from "../page";
 
 const ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -90,7 +92,7 @@ function scale(over: Record<string, unknown> = {}): Record<string, unknown> {
 }
 
 async function render(id = ID): Promise<string> {
-  return renderToStaticMarkup(await ScaleDetailPage({ params: Promise.resolve({ id }) }));
+  return renderToStaticMarkup(withSiteChrome(await ScaleDetailPage({ params: Promise.resolve({ id }) })));
 }
 
 beforeEach(() => {

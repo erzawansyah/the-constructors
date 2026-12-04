@@ -16,6 +16,7 @@ import type {
   CommitteeBenchItem,
   CommitteeBenchProps,
 } from "@/components/molecules/CommitteeBench";
+import type { SiteChromeTexts } from "@/lib/site";
 import type { SeatState } from "@/lib/visual/seat-state";
 import type { StageName } from "@/pipeline/registry";
 import type { StageListProps } from "@/components/molecules/StageList";
@@ -166,6 +167,9 @@ export const authLabels = {
 
 export const measureBox = {
   heading: "TEST ONLY measure heading",
+  eyebrow: "TEST ONLY an AI committee",
+  tagline: "TEST ONLY tagline",
+  committeeNote: "TEST ONLY eight agents will work on it.",
   generateLabel: "TEST ONLY generate",
   validationMessage: "TEST ONLY validation message",
   restoredNotice: "TEST ONLY restored notice",
@@ -347,7 +351,11 @@ export const stageList: StageListProps = {
 
 export const terminalPanels: TerminalPanelProps[] = [
   {
-    terminal: { kind: "succeeded", linkText: "TEST ONLY view the report", href: "/runs/TEST ONLY/report" },
+    terminal: {
+      kind: "succeeded",
+      linkText: "TEST ONLY view the report",
+      href: "/runs/TEST ONLY/report",
+    },
     cancelledLabel: "TEST ONLY cancelled",
   },
   {
@@ -443,16 +451,18 @@ type StageKey = StageName;
 export const memberSeatSamples: {
   stage: StageKey;
   state: SeatStateName;
-}[] = ([
-  "interviewer",
-  "literature",
-  "item_writer",
-  "language_reviewer",
-  "content_panel",
-  "structural_screening",
-  "simulation",
-  "reporter",
-] as const).flatMap((stage) =>
+}[] = (
+  [
+    "interviewer",
+    "literature",
+    "item_writer",
+    "language_reviewer",
+    "content_panel",
+    "structural_screening",
+    "simulation",
+    "reporter",
+  ] as const
+).flatMap((stage) =>
   (
     [
       "idle",
@@ -477,7 +487,7 @@ const benchStages: StageKey[] = [
   "reporter",
 ];
 
-const benchStatuses = (Object.keys(stageTones) as StageDisplayStatus[]);
+const benchStatuses = Object.keys(stageTones) as StageDisplayStatus[];
 
 function benchItems(statuses: StageDisplayStatus[]): BenchItem[] {
   return statuses.map((status, i) => ({
@@ -597,7 +607,10 @@ export const cancelledOutcome = {
 };
 
 /** Run-page layout: compact bench, floor card and Minutes side by side from 960 px. */
-export const runPageLayout: { bench: BenchProps; minutes: typeof minutesSample } = {
+export const runPageLayout: {
+  bench: BenchProps;
+  minutes: typeof minutesSample;
+} = {
   bench: {
     heading: "TEST ONLY bench heading",
     currentStepLabel: "TEST ONLY current step",
@@ -695,4 +708,28 @@ export const reportDroppedSample = {
       createdAt: "2026-01-01T00:00:00Z",
     },
   ],
+};
+
+/** App shell samples (app-shell-design): the site chrome texts the gallery's sample provider holds. */
+export const siteChromeSample: SiteChromeTexts = {
+  brand: "TEST ONLY The Constructors",
+  themeToggle: "TEST ONLY Dark mode",
+  footerLicense: "TEST ONLY Open source license",
+  footerSource: "TEST ONLY Source code",
+};
+
+export const shellSample = {
+  navLabel: "TEST ONLY Your runs",
+  footerLink: "TEST ONLY footer link",
+  committeeNote: "TEST ONLY Eight AI agents will work on it.",
+  catalogHeading: "TEST ONLY Published scales",
+  catalogEmpty: "TEST ONLY No published scales yet.",
+  catalogError: "TEST ONLY The catalog could not be loaded.",
+  search: {
+    label: "TEST ONLY Search scales",
+    placeholder: "TEST ONLY Scale name or topic",
+    buttonLabel: "TEST ONLY Search",
+    defaultValue: "TEST ONLY sunday",
+    maxLength: 80, // TEST ONLY
+  },
 };
