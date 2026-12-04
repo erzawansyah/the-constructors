@@ -288,10 +288,7 @@
   }
 }
 
-/* Committee in Color: buttons are pills; large panels use 28px. */
-[data-slot="button"] {
-  border-radius: 9999px;
-}
+/* Committee in Color: large panels use 28px. Buttons are pills through the button variants. */
 .panel-lg {
   border-radius: 1.75rem;
 }

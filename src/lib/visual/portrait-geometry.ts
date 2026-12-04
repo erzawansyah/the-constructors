@@ -12,6 +12,12 @@ export const PORTRAIT_VIEWBOX = "0 0 120 140";
 /** Circle the half-body is clipped to; filled with the member colour. */
 export const PORTRAIT_CIRCLE = { cx: 60, cy: 70, r: 60 } as const;
 
+/**
+ * Extra clip area above the circle's centre line so hair tips (bun from y=4,
+ * spiky from y=8) are not cut off at the circle's top edge (y=10).
+ */
+export const PORTRAIT_CLIP_TOP = { x: 0, y: 0, width: 120, height: 70 } as const;
+
 /** Where a part takes its fill from: a fixed colour or a per-stage value. */
 export type PortraitPaint =
   | "shirt"

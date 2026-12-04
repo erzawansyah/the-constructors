@@ -67,7 +67,8 @@ export function CommitteeBench({
                 className={
                   "flex min-w-0 items-center gap-3 rounded-lg border border-l-4 bg-card px-3 py-2 " +
                   "min-[760px]:flex-col min-[760px]:px-1.5 min-[760px]:text-center " +
-                  (compact ? "max-[759px]:flex-col max-[759px]:justify-center max-[759px]:gap-0 max-[759px]:px-0.5 " : "") +
+                  (compact ? "max-[759px]:flex-col max-[759px]:justify-center max-[759px]:gap-0 max-[759px]:border-0 max-[759px]:px-0 " : "") +
+                  (compact && current ? "max-[759px]:shadow-[inset_0_-3px_0_var(--accent-mark)] " : "") +
                   (current ? "border-l-accent-mark" : "border-l-transparent")
                 }
               >

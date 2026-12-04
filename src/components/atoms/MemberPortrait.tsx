@@ -19,6 +19,7 @@ import { cn } from "cn";
 import {
   AGENT_COLORS,
   PORTRAIT_CIRCLE,
+  PORTRAIT_CLIP_TOP,
   PORTRAIT_VIEWBOX,
   paintFor,
   portraitParts,
@@ -110,6 +111,7 @@ export function MemberPortrait({ stage, state, size = "md", className }: MemberP
             "clipPath",
             { id: clipId },
             createElement("circle", PORTRAIT_CIRCLE),
+            createElement("rect", PORTRAIT_CLIP_TOP),
           )}
         </defs>
         {createElement("circle", { ...PORTRAIT_CIRCLE, fill: look.color })}
