@@ -12,7 +12,7 @@ export default defineConfig({
     // a `// @vitest-environment jsdom` comment at the top of the file.
     environment: "node",
     testTimeout: 30000,
-    include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+    include: ["src/**/*.test.ts", "src/**/*.test.tsx", "landing/**/*.test.ts"],
     // Integration tests need the local Supabase stack: `npm run test:integration`.
     exclude: ["**/node_modules/**", "src/**/*.integration.test.ts"],
   },

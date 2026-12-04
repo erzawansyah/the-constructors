@@ -21,6 +21,7 @@
     "report:backfill": "tsx --env-file-if-exists=.env.local scripts/backfill-reporter-output.ts",
     "r:health": "tsx --env-file-if-exists=.env.local scripts/r-health.ts",
     "catalog:seed": "tsx --env-file-if-exists=.env.local src/catalog-seed/cli.ts",
+    "landing:build": "tsx landing/build/build.ts",
     "typecheck": "tsc --noEmit"
   },
   "engines": {
@@ -36,6 +37,7 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.84.0",
+    "marked": "^15.0.0",
     "next": "^16.4.6",
     "openai": "6.49.0",
     "radix-ui": "^1.8.1",

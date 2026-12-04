@@ -24,7 +24,7 @@ Rules for any text a creator or respondent sees: UI, reports, error messages, pr
 
 ## Forbidden phrases
 
-The single list of forbidden phrases and diagnostic terms is the one checked by `copy-text.test.ts`, defined in `.kiro/specs/config-structure/design.md` (Testing Strategy) and implemented in `src/lib/config/__tests__/copy-text.test.ts`. Do not keep a second copy of the list. When a phrase must be added, add it to that test and to the design.
+The single list of forbidden phrases and diagnostic terms lives in `src/lib/config/__tests__/copy-rules.ts` and is used by `copy-text.test.ts` and the landing site test (`landing/build/__tests__/copy-scan.test.ts`). It is defined in `.kiro/specs/config-structure/design.md` (Testing Strategy). Do not keep a second copy of the list. When a phrase must be added, add it to `copy-rules.ts` and to the design.
 
 The reasons behind the list:
 
