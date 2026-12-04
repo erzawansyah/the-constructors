@@ -18,21 +18,36 @@ export interface PlaceholderContext {
   lookup?: (file: ConfigFileId, keyPath: string) => unknown;
 }
 
+/** A validated http(s) URL from the environment variable `name`, without a trailing slash. */
+function validUrl(name: string, value: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(value.trim());
+  } catch {
+    throw new Error(`${name} is not a valid URL`);
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error(`${name} must be an http or https URL`);
+  }
+  return value.trim().replace(/\/+$/, "");
+}
+
 /** The validated APP_URL, without a trailing slash. */
 export function validAppUrl(appUrl: string | undefined): string {
   if (appUrl === undefined || appUrl.trim() === "") {
     throw new Error("APP_URL is not set");
   }
-  let parsed: URL;
-  try {
-    parsed = new URL(appUrl.trim());
-  } catch {
-    throw new Error("APP_URL is not a valid URL");
-  }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new Error("APP_URL must be an http or https URL");
-  }
-  return appUrl.trim().replace(/\/+$/, "");
+  return validUrl("APP_URL", appUrl);
+}
+
+/**
+ * The validated SITE_URL (the public origin of this site, used for absolute
+ * Open Graph URLs), without a trailing slash. Optional: unset or empty gives
+ * undefined; a value that is set must be a valid http or https URL.
+ */
+export function validSiteUrl(siteUrl: string | undefined): string | undefined {
+  if (siteUrl === undefined || siteUrl.trim() === "") return undefined;
+  return validUrl("SITE_URL", siteUrl);
 }
 
 function scalar(value: unknown): string {

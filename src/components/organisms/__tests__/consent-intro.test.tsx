@@ -12,6 +12,7 @@ const props = {
   agreeLabel: "TEST ONLY agree",
   declineLabel: "TEST ONLY decline",
   declineClosing: "TEST ONLY closing",
+  catalogLink: { href: "/", label: "TEST ONLY catalog" },
 };
 
 describe("ConsentScreen intro", () => {

@@ -429,7 +429,12 @@ export default function ComponentGalleryPage() {
                   </div>
                 </Block>
                 <Block title={`NavLink (${mode})`}>
-                  <NavLink href="/dashboard">{shellSample.navLabel}</NavLink>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <NavLink href="/dashboard">{shellSample.navLabel}</NavLink>
+                    <NavLink href="/dashboard" compact>
+                      {shellSample.navLabel}
+                    </NavLink>
+                  </div>
                 </Block>
                 <Block title={`CommitteeStack (${mode})`}>
                   <div className="rounded-3xl bg-card p-4">

@@ -1,10 +1,36 @@
-# The Constructors
+<p align="center">
+  <img src="docs/images/readme-banner.png" alt="The Constructors: the eight committee members drawn as colour pillars" width="100%">
+</p>
 
-An AI psychometric committee. You describe what you want to measure in one sentence. Eight AI agents then take the
-seats of a scale-development team: they interview you, search the literature, write and screen items, rehearse the
-analysis, and hand you a draft scale with a report of every decision.
+<h1 align="center">The Constructors</h1>
 
-**Live app:** https://app.constructors.site · **Docs:** https://constructors.site/docs/ · **License:** MIT
+<p align="center">
+  <strong>An AI psychometric committee.</strong><br>
+  Describe what you want to measure in one sentence. Eight AI agents take the seats of a scale-development team:
+  they interview you, search the literature, write and screen items, rehearse the analysis, and hand you a draft
+  scale with a report of every decision.
+</p>
+
+<p align="center">
+  <a href="https://app.constructors.site"><img alt="Open the app" src="https://img.shields.io/badge/Open%20the%20app-%E2%86%92-4B32D6?style=for-the-badge&labelColor=1B1F3B"></a>
+  <a href="https://constructors.site/docs/"><img alt="Read the docs" src="https://img.shields.io/badge/Read%20the%20docs-%E2%86%92-18B9A8?style=for-the-badge&labelColor=1B1F3B"></a>
+  <a href="https://youtu.be/2m6aD0LHT9o"><img alt="Watch the demo (2:44)" src="https://img.shields.io/badge/Watch%20the%20demo-2%3A44-FF7A59?style=for-the-badge&logo=youtube&logoColor=white&labelColor=1B1F3B"></a>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-9AD94A?style=for-the-badge&labelColor=1B1F3B"></a>
+  <a href="#how-this-was-built-with-kiro"><img alt="Built with Kiro" src="https://img.shields.io/badge/Built%20with-Kiro-8B6CFF?style=for-the-badge&labelColor=1B1F3B"></a>
+  <a href="https://kiroween.devpost.com"><img alt="Kiroween 2026, Frankenstein category" src="https://img.shields.io/badge/Kiroween%202026-Frankenstein-FF7A59?style=for-the-badge&labelColor=1B1F3B"></a>
+</p>
+
+<p align="center">
+  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-1B1F3B?style=flat-square&logo=nextdotjs&logoColor=white">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3D4BD8?style=flat-square&logo=typescript&logoColor=white">
+  <img alt="Supabase" src="https://img.shields.io/badge/Supabase-Postgres%20%C2%B7%20RLS-157A4A?style=flat-square&logo=supabase&logoColor=white">
+  <img alt="R 4.6 with EGAnet and lavaan" src="https://img.shields.io/badge/R%204.6-EGAnet%20%C2%B7%20lavaan-1F6FC4?style=flat-square&logo=r&logoColor=white">
+  <img alt="Strands Agents" src="https://img.shields.io/badge/Strands%20Agents-1.26-C93E80?style=flat-square">
+  <img alt="Tests: Vitest, fast-check, pgTAP, hedgehog" src="https://img.shields.io/badge/tests-Vitest%20%C2%B7%20fast--check%20%C2%B7%20pgTAP%20%C2%B7%20hedgehog-4A4F6E?style=flat-square">
+</p>
 
 ![The start screen: a text box asking what you want to measure, a choice between Scientist and Business, and a Generate button](landing/public/docs/f01-landing.png)
 
@@ -14,6 +40,7 @@ analysis, and hand you a draft scale with a report of every decision.
 
 ## Contents
 
+- [How a scale is built](#how-a-scale-is-built)
 - [The committee](#the-committee)
 - [What a run produces](#what-a-run-produces)
 - [Architecture](#architecture)
@@ -24,6 +51,90 @@ analysis, and hand you a draft scale with a report of every decision.
 - [Project layout](#project-layout)
 - [How this was built with Kiro](#how-this-was-built-with-kiro)
 - [Limitations](#limitations)
+
+## How a scale is built
+
+```mermaid
+flowchart TD
+  you(["You: one sentence and a role, Scientist or Business"])
+
+  subgraph S1["1 · Define the construct"]
+    direction LR
+    iv["<b>The Interviewer</b><br/>writes the brief"]
+    lb["<b>The Librarian</b><br/>OpenAlex, Crossref,<br/>Semantic Scholar"]
+    early(["Ends early: use the<br/>published scale"])
+    iv --> lb
+    lb -.->|"a published<br/>scale fits"| early
+  end
+
+  subgraph S2["2 · Write and screen items"]
+    direction LR
+    wr["<b>The Writer</b><br/>item pool per<br/>dimension"]
+    ed["<b>The Editor</b><br/>language flags"]
+    pn["<b>The Panel</b><br/>3 judges,<br/>I-CVI and k*"]
+    an["<b>The Analyst</b><br/>UVA, bootEGA,<br/>NMI in R"]
+    wr --> ed --> pn -->|"rung 1"| an
+    pn -.->|"rewrite round"| wr
+    an -.->|"too few items"| wr
+  end
+
+  subgraph S3["3 · Rehearse and report"]
+    direction LR
+    rh["<b>The Rehearser</b><br/>simulated respondents,<br/>CFA in R"]
+    rp["<b>The Reporter</b><br/>draft scale and<br/>full report"]
+    rh -->|"rung 3"| rp
+  end
+
+  subgraph S4["4 · Publish"]
+    direction LR
+    rv(["You review, edit<br/>and publish"])
+    rs(["Respondents take it<br/>by link or catalog"])
+    hd["Rung 4: human data<br/>Rung 5: norms"]
+    rv --> rs -->|"real answers only"| hd
+  end
+
+  you --> S1
+  S1 --> S2
+  S2 -->|"rung 2"| S3
+  S3 --> S4
+
+  classDef person fill:#F1EFFA,stroke:#1B1F3B,stroke-width:1.5px,color:#1B1F3B
+  classDef iv fill:#E9E3FF,stroke:#8B6CFF,stroke-width:2px,color:#1B1F3B
+  classDef lb fill:#FFE3DA,stroke:#FF7A59,stroke-width:2px,color:#1B1F3B
+  classDef wr fill:#F8E6D6,stroke:#D98C4A,stroke-width:2px,color:#1B1F3B
+  classDef ed fill:#CFF3EE,stroke:#18B9A8,stroke-width:2px,color:#1B1F3B
+  classDef pn fill:#FFE0EE,stroke:#FF6FAE,stroke-width:2px,color:#1B1F3B
+  classDef an fill:#DCEEFF,stroke:#4AA8FF,stroke-width:2px,color:#1B1F3B
+  classDef rh fill:#E7F6D3,stroke:#9AD94A,stroke-width:2px,color:#1B1F3B
+  classDef rp fill:#DFE2FF,stroke:#3D4BD8,stroke-width:2px,color:#1B1F3B
+  classDef asks stroke:#FFC83D,stroke-width:4px
+  classDef human fill:#FFFFFF,stroke:#1B1F3B,stroke-width:2px,stroke-dasharray:6 4,color:#1B1F3B
+  classDef side fill:#FFFFFF,stroke:#7D8199,stroke-width:1.5px,color:#1B1F3B
+
+  class you,rv,rs person
+  class iv iv
+  class lb lb
+  class wr wr
+  class ed ed
+  class pn pn
+  class an an
+  class rh rh
+  class rp rp
+  class iv,lb,pn,an asks
+  class hd human
+  class early side
+
+  style S1 fill:#FBFAFF,stroke:#E4E1F2,color:#1B1F3B
+  style S2 fill:#FBFAFF,stroke:#E4E1F2,color:#1B1F3B
+  style S3 fill:#FBFAFF,stroke:#E4E1F2,color:#1B1F3B
+  style S4 fill:#FBFAFF,stroke:#E4E1F2,color:#1B1F3B
+```
+
+Boxes with a yellow border can pause the run and ask you: the Interviewer about the brief, the Librarian about
+terms, time frame or an existing scale, and the Panel and the Analyst when a dimension has too few items left.
+Dotted arrows are loops back to the Writer and the early end. Every item dropped by the Editor, the Panel or the
+Analyst is listed in the report with its stage, reason, metric value and threshold. A run stops at rung 3; rungs 4
+and 5 need real respondents.
 
 ## The committee
 
@@ -36,7 +147,7 @@ back to the Writer for rewriting.
 | The Librarian | Literature research | Searches OpenAlex, Crossref and Semantic Scholar, grounds the construct in published work, and tells you first if an existing scale already fits. |
 | The Writer | Item writing | Writes a pool of short, single-idea items for each part of the construct. |
 | The Editor | Language review | Checks every item against closed-choice flags, one decision per flag: double-barreled, jargon, negations, unclear reference and others. |
-| The Panel | LLM content screening | Judges from three model vendors rate each item's relevance. Items are kept or dropped by I-CVI and a chance-adjusted kappa (k\*). |
+| The Panel | LLM content screening | Three judges from two model vendors (Anthropic and OpenAI) rate each item's relevance. Items are kept or dropped by I-CVI and a chance-adjusted kappa (k\*). |
 | The Analyst | Structural semantic screening | Embeds the items and runs EGA in R: UVA removes redundant items, bootEGA removes unstable ones, and NMI compares the result with the intended structure. |
 | The Rehearser | Technical rehearsal | Generates simulated respondents and fits a CFA to check that the analysis path runs. A smoke test, not validation. |
 | The Reporter | Report | Assembles the draft scale and a report with every result, dropped item, decision, model and settings version. |
@@ -81,7 +192,7 @@ flowchart LR
   C --> A[Next.js app]
   A <--> S[(Supabase<br/>Postgres, Auth, RLS)]
   W[Worker<br/>Node + Strands Agents] <--> S
-  W --> M[Model APIs<br/>Anthropic, Google, OpenAI]
+  W --> M[Model APIs<br/>Anthropic, OpenAI]
   W --> P[Literature APIs<br/>OpenAlex, Crossref,<br/>Semantic Scholar]
   W --> R[R service<br/>plumber, EGAnet, lavaan]
 ```
@@ -107,7 +218,7 @@ This runs the whole stack on one machine against a local Supabase.
 - Node.js 22 or later, and npm
 - Docker Desktop (the local Supabase stack runs in Docker)
 - R 4.6 with the packages in `r-service/README.md`, or Docker to run the R service in a container
-- API keys for Anthropic, Google and OpenAI. The Panel uses all three vendors, and OpenAI also provides the
+- API keys for Anthropic and OpenAI. The Panel uses judges from both vendors, and OpenAI also provides the
   embeddings.
 
 ### 1. Install
@@ -140,7 +251,7 @@ Create `.env.local` in the repository root. It is git-ignored; never commit it.
 | `R_SERVICE_URL` | worker | `http://localhost:8000` |
 | `R_SERVICE_TOKEN` | worker, R service | any random string, the same in both places |
 | `ANTHROPIC_API_KEY` | worker | your key |
-| `GOOGLE_API_KEY` | worker | your key |
+| `GOOGLE_API_KEY` | worker | optional; only if a judge in `model-config.yaml` uses Google |
 | `OPENAI_API_KEY` | worker | your key |
 | `OPENALEX_API_KEY`, `SEMANTIC_SCHOLAR_API_KEY` | worker | optional; higher rate limits |
 | `LITERATURE_CONTACT_EMAIL` | worker | optional; sent to Crossref only |
@@ -261,7 +372,7 @@ The application was developed in [Kiro](https://kiro.dev), one spec per feature.
 
 ## Limitations
 
-- The judges are language models from three vendors, not independent human experts.
+- The judges are language models from two vendors, not independent human experts.
 - Structural screening analyses item text embeddings, not human answers. It is not factor analysis of real data.
 - The rehearsal uses simulated respondents. It checks that the analysis runs; it says nothing about how real people
   will answer.

@@ -13,5 +13,18 @@ describe("NavLink", () => {
     expect(link.getAttribute("href")).toBe("/x");
     const svg = link.querySelector("svg");
     expect(svg?.getAttribute("aria-hidden")).toBe("true");
+    expect(link.getAttribute("data-compact")).toBeNull();
+  });
+
+  it("compact: smaller side padding and no arrow below 640 px, the full link above", () => {
+    const { getByRole } = render(
+      <NavLink href="/x" compact>
+        TEST ONLY go
+      </NavLink>,
+    );
+    const link = getByRole("link", { name: "TEST ONLY go" });
+    expect(link.getAttribute("data-compact")).toBe("true");
+    expect(link.className).toContain("max-[639px]:px-3.5");
+    expect(link.querySelector("svg")?.getAttribute("class")).toContain("max-[639px]:hidden");
   });
 });

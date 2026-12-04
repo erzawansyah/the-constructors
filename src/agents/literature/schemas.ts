@@ -240,16 +240,42 @@ export type StoredFrameworkRevision = z.infer<
   typeof storedFrameworkRevisionSchema
 >;
 
-/** Theory_Question for a Theory_Choice with `alternatives` alternatives. */
+/**
+ * Theory_Question for a Theory_Choice with `alternatives` alternatives. The
+ * model writes one option text per alternative, keyed by that alternative's
+ * label (A, B, ...). Code puts them in label order (`orderedTheoryOptions`),
+ * so stored option i is always alternative i, whatever order the model used.
+ */
 export function theoryQuestionSchema(alternatives: number) {
+  const shape = Object.fromEntries(
+    optionLabels(alternatives).map((label) => [label, z.string().min(1)]),
+  );
   return z.strictObject({
     question: z.string().min(1),
-    options: z
-      .array(z.string().min(1))
-      .length(alternatives)
-      .refine((o) => new Set(o).size === o.length, {
-        error: "options must be distinct",
-      }),
+    options: z.strictObject(shape).refine(
+      (o) => {
+        const texts = Object.values(o);
+        return new Set(texts).size === texts.length;
+      },
+      { error: "options must be distinct" },
+    ),
+  });
+}
+
+/**
+ * The option texts of a Theory_Question in alternative order: element i is
+ * the text written for label `optionLabel(i)`. Throws naming a missing label.
+ */
+export function orderedTheoryOptions(
+  options: Readonly<Record<string, unknown>>,
+  alternatives: number,
+): string[] {
+  return optionLabels(alternatives).map((label) => {
+    const text = Object.hasOwn(options, label) ? options[label] : undefined;
+    if (typeof text !== "string" || text.length === 0) {
+      throw new Error(`Theory_Question has no option text for label ${label}.`);
+    }
+    return text;
   });
 }
 

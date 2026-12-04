@@ -9,8 +9,8 @@ import { fileURLToPath } from "node:url";
 import type { LoadOptions } from "../../src/lib/config";
 import { composeHome } from "./home";
 import { loadPage, outputPath, pageUrl, type Page } from "./markdown";
-import { validAppUrl } from "./placeholders";
-import { renderDocument, type DocsLink } from "./template";
+import { resolvePlaceholders, validAppUrl, validSiteUrl } from "./placeholders";
+import { OG_IMAGE_PATH, renderDocument, renderNotFound, type DocsLink } from "./template";
 
 export interface BuildOptions {
   contentDir: string;
@@ -18,6 +18,8 @@ export interface BuildOptions {
   outDir: string;
   /** Value of APP_URL (undefined or empty fails the build). */
   appUrl: string | undefined;
+  /** Value of SITE_URL (optional): the public origin, for absolute Open Graph URLs. */
+  siteUrl?: string | undefined;
   /** Production builds leave out figures whose image file is missing. */
   production: boolean;
   /** Config loader options (default: the committed app-config). */
@@ -64,11 +66,14 @@ function loadPages(options: BuildOptions, appUrl: string): Page[] {
 /** Builds the site into `outDir` and returns the written paths (relative to it). */
 export function buildLanding(options: BuildOptions): string[] {
   let appUrl: string;
+  let siteUrl: string | undefined;
   try {
     appUrl = validAppUrl(options.appUrl);
+    siteUrl = validSiteUrl(options.siteUrl);
   } catch (error) {
     throw new Error(`landing build: ${(error as Error).message}`);
   }
+  const hasOgImage = fs.existsSync(path.join(options.publicDir, OG_IMAGE_PATH.slice(1)));
 
   const pages = loadPages(options, appUrl);
   const docs = pages
@@ -98,9 +103,30 @@ export function buildLanding(options: BuildOptions): string[] {
       body: isHome ? composeHome(page.html, appUrl) : page.html,
       headings: page.headings,
       docsLinks,
+      path: pageUrl(page.meta.slug),
+      hasOgImage,
+      ...(siteUrl === undefined ? {} : { siteUrl }),
     });
     writeFile(options.outDir, outputPath(page.meta.slug), html, written);
   }
+
+  // Served by Caddy (handle_errors) for every unknown path of the root domain.
+  const notFoundHeading = resolvePlaceholders(
+    "{copy:site.not_found_heading}",
+    { appUrl, configOptions: options.configOptions },
+    "404.html",
+  );
+  writeFile(
+    options.outDir,
+    "404.html",
+    renderNotFound({
+      heading: notFoundHeading,
+      appUrl,
+      docsLinks: docs.map((d) => ({ url: pageUrl(d.meta.slug), label: d.meta.nav_label, current: false })),
+      ...(siteUrl === undefined ? {} : { siteUrl }),
+    }),
+    written,
+  );
 
   for (const name of ASSETS) {
     const text = fs.readFileSync(path.join(BUILD_DIR, "assets", name), "utf8");
@@ -122,6 +148,7 @@ function main(): void {
       publicDir: path.join(landingDir, "public"),
       outDir: path.join(landingDir, "dist"),
       appUrl: process.env.APP_URL,
+      siteUrl: process.env.SITE_URL,
       production: process.env.NODE_ENV === "production",
     });
     console.log(`Wrote ${written.length} entries to landing/dist:`);

@@ -180,6 +180,27 @@ describe("PageShell header account", () => {
     expect(within(header).queryByRole("button", { name: "TEST ONLY sign out" })).toBeNull();
   });
 
+  it("signed out with no page navigation: the compact sign-in link stays on the first row from 386 px", () => {
+    const { container } = renderWith(signedOut);
+    const slot = container.querySelector('[data-slot="page-shell-nav"]') as HTMLElement;
+    expect(slot.getAttribute("data-layout")).toBe("inline");
+    expect(slot.className).toContain("min-[386px]:order-none");
+    expect(slot.className).toContain("min-[386px]:basis-auto");
+    // flex-wrap stays on, so a link that does not fit wraps instead of scrolling sideways.
+    expect(slot.className).toContain("flex-wrap");
+    const link = within(slot).getByRole("link", { name: "TEST ONLY sign in" });
+    expect(link.getAttribute("data-compact")).toBe("true");
+  });
+
+  it("signed in or with page navigation: the navigation keeps its own row below 640 px", () => {
+    const { container } = renderWith(signedIn(), <a href="/dashboard">TEST ONLY nav</a>);
+    const slot = container.querySelector('[data-slot="page-shell-nav"]') as HTMLElement;
+    expect(slot.getAttribute("data-layout")).toBeNull();
+    expect(slot.className).toContain("basis-full");
+    expect(slot.className).toContain("sm:basis-auto");
+    expect(slot.className).not.toContain("min-[386px]");
+  });
+
   it("the sign-in link returns to the current page", () => {
     nav.pathname = "/runs/abc";
     renderWith(signedOut);

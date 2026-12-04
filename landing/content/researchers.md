@@ -134,8 +134,8 @@ Follows the AI-GENIE approach (Russell-Lasalandra, Christensen & Golino, 2024) a
 
 The network is built from text similarity, not from response data, so it says nothing about how people will answer.
 AI-GENIE compares TMFG and glasso networks and keeps the one with the higher NMI; this service runs one network
-method. The AI-GENIE paper used 100 bootstrap samples and its R package defaults to 500; this app uses
-{procedure:structural_screening.boot_iterations}.
+method. The AI-GENIE paper used 100 bootstrap samples and its R package defaults to 500; this app
+uses {procedure:structural_screening.boot_iterations}.
 
 <Figure id="F-08" src="/docs/f08-report-structural.png" ratio="16:10"
   alt="The structural semantic screening section of a run report: items removed by UVA with their partner item and wTO, items removed by bootEGA with their stability, and NMI before and after."
@@ -148,9 +148,9 @@ method. The AI-GENIE paper used 100 bootstrap samples and its R package defaults
 Runs on the selected items only.
 
 1. Personas are sampled by code: {procedure:simulation.persona_multiplier} per selected item. Latent traits are drawn
-   from a normal distribution (mean {procedure:simulation.latent_trait_mean}, SD
-   {procedure:simulation.latent_trait_sd}) with a planted factor correlation of
-   {procedure:simulation.latent_factor_correlation}.
+   from a normal distribution (mean {procedure:simulation.latent_trait_mean},
+   SD {procedure:simulation.latent_trait_sd}) with a planted factor correlation
+   of {procedure:simulation.latent_factor_correlation}.
 2. Each persona's position on each dimension becomes one of three band descriptions, cut at
    {procedure:simulation.band_cut_low} and {procedure:simulation.band_cut_high} SD, placed after the dimension's
    definition.

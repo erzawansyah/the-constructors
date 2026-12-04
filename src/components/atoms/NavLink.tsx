@@ -14,15 +14,31 @@ export const NAV_LINK_CLASS =
   "hover:bg-[color-mix(in_oklch,var(--accent-mark)_14%,var(--muted))] hover:text-foreground " +
   "focus-visible:ring-3 focus-visible:ring-ring/50";
 
-export type NavLinkProps = { href: string; children: ReactNode };
+export type NavLinkProps = {
+  href: string;
+  children: ReactNode;
+  /**
+   * Below 640 px: 14 px side padding and no arrow, so a short link fits on the
+   * header's first row beside the brand and the theme toggle on a phone.
+   */
+  compact?: boolean;
+};
 
-export function NavLink({ href, children }: NavLinkProps) {
+export function NavLink({ href, children, compact = false }: NavLinkProps) {
   return (
-    <Link href={href} data-slot="nav-link" className={NAV_LINK_CLASS}>
+    <Link
+      href={href}
+      data-slot="nav-link"
+      data-compact={compact ? "true" : undefined}
+      className={compact ? `${NAV_LINK_CLASS} max-[639px]:px-3.5` : NAV_LINK_CLASS}
+    >
       {children}
       <ArrowRight
         aria-hidden="true"
-        className="size-4 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover/nav:translate-x-[3px]"
+        className={
+          "size-4 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover/nav:translate-x-[3px]" +
+          (compact ? " max-[639px]:hidden" : "")
+        }
       />
     </Link>
   );

@@ -30,6 +30,7 @@ describe("ConsentScreen (Requirements 7.6, 7.7)", () => {
     agreeLabel: "T-AGREE",
     declineLabel: "T-DECLINE",
     declineClosing: "T-CLOSING",
+    catalogLink: { href: "/", label: "T-CATALOG" },
   };
 
   it("decline shows the closing text and calls no callback", () => {
@@ -39,6 +40,17 @@ describe("ConsentScreen (Requirements 7.6, 7.7)", () => {
     expect(screen.getByText("T-CLOSING")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
     expect(onAgree).not.toHaveBeenCalled();
+  });
+
+  it("decline offers one link to the catalog, so the page is no dead end", () => {
+    render(<ConsentScreen {...props} onAgree={vi.fn()} />);
+    expect(screen.queryByRole("link", { name: "T-CATALOG" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "T-DECLINE" }));
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0].textContent).toBe("T-CATALOG");
+    expect(links[0].getAttribute("href")).toBe("/");
+    expect(screen.getByRole("status").textContent).toBe("T-CLOSING");
   });
 
   it("agree calls onAgree once", () => {

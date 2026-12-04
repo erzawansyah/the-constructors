@@ -68,6 +68,7 @@ import {
   literatureReportSchema,
   optionIndexOfLabel,
   optionLabel,
+  orderedTheoryOptions,
   theoryQuestionSchema,
   type DraftReport,
   type LiteratureReport,
@@ -560,6 +561,27 @@ export function createLiteratureCore(deps: LiteratureDeps): {
         })),
       });
     };
+    /**
+     * The Theory_Question input: the same view as `choiceBlock`, with each
+     * alternative named by the label the model must key its option text by.
+     */
+    const questionBlock = (id: string): string => {
+      const choice = choiceById.get(id);
+      if (choice === undefined) throw new Error(`Unknown Theory_Choice ${id}.`);
+      return renderDataBlock("theory_choice", {
+        id: choice.id,
+        point: choice.point,
+        brief_field: choice.brief_field ?? null,
+        evidence_points_away: departing.has(id),
+        alternatives: choice.alternatives.map((alt, index) => ({
+          label: optionLabel(index),
+          text: alt.text,
+          model_knowledge: alt.model_knowledge,
+          follows_brief: alt.follows_brief === true,
+          works: alt.citations.map((key) => workView(record.works.get(key))),
+        })),
+      });
+    };
     /** The committee sees options by label, never by index (Requirement 20). */
     const committeeBlock = (id: string): string => {
       const choice = choiceById.get(id);
@@ -670,7 +692,7 @@ export function createLiteratureCore(deps: LiteratureDeps): {
         const result = await runTracedStructuredCall({
           built,
           prompt,
-          input: `${choiceBlock(step.id)}\n\n${briefBlock}`,
+          input: `${questionBlock(step.id)}\n\n${briefBlock}`,
           schema: theoryQuestionSchema(choice.alternatives.length),
           callKind: "theory_question",
           context,
@@ -680,7 +702,12 @@ export function createLiteratureCore(deps: LiteratureDeps): {
         return {
           kind: "ask",
           question: result.value.question,
-          options: result.value.options,
+          // Stored in alternative order, so the answer's position in the
+          // stored options is the alternative index (deriveQuestionState).
+          options: orderedTheoryOptions(
+            result.value.options,
+            choice.alternatives.length,
+          ),
           purpose: formatLiteraturePurpose({
             kind: "theory_choice",
             choiceId: step.id,

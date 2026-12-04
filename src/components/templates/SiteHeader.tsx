@@ -44,7 +44,9 @@ function AccountNav({ account, pathname }: { account: SiteAccount; pathname: str
     const next = pathname === null || pathname === "/" ? undefined : pathname;
     return (
       <div data-slot="site-account" data-state="signed-out" className="flex items-center">
-        <NavLink href={signInHref(next)}>{account.signInLabel}</NavLink>
+        <NavLink href={signInHref(next)} compact>
+          {account.signInLabel}
+        </NavLink>
       </div>
     );
   }
@@ -82,9 +84,13 @@ function AccountNav({ account, pathname }: { account: SiteAccount; pathname: str
 
 /**
  * Sticky, see-through page header (app-shell-design R-HEADER): brand, the
- * page navigation, then the theme toggle. From 640 px one row; below, the
- * navigation takes its own row under the brand and toggle. Without JavaScript
- * the bar renders without the scrolled border and shadow.
+ * page navigation, then the theme toggle. From 640 px one row. Below, the
+ * navigation takes its own row under the brand and toggle, except when the
+ * only navigation is the compact sign-in link: that stays on the first row
+ * from 386 px (brand 214 + link 72 + toggle 44 + two 12 px gaps + 32 px
+ * padding, measured in Chromium). If it still does not fit, flex-wrap moves
+ * it down; the page never scrolls sideways. Without JavaScript the bar
+ * renders without the scrolled border and shadow.
  */
 export function SiteHeader({ nav }: SiteHeaderProps) {
   const site = useSiteChrome();
@@ -96,6 +102,8 @@ export function SiteHeader({ nav }: SiteHeaderProps) {
       ? null
       : providedAccount;
   const scrolled = useSyncExternalStore(subscribe, isScrolled, serverSnapshot);
+  // Only the short sign-in link: it fits on the first row on most phones.
+  const signInOnly = !nav && account?.kind === "signed_out";
   return (
     <header
       data-slot="page-shell-header"
@@ -108,7 +116,12 @@ export function SiteHeader({ nav }: SiteHeaderProps) {
         {nav || account ? (
           <div
             data-slot="page-shell-nav"
-            className="order-3 flex min-w-0 basis-full flex-wrap items-center gap-2 sm:order-none sm:basis-auto sm:justify-end"
+            data-layout={signInOnly ? "inline" : undefined}
+            className={
+              signInOnly
+                ? "order-3 flex min-w-0 basis-full flex-wrap items-center gap-2 min-[386px]:order-none min-[386px]:basis-auto min-[386px]:justify-end"
+                : "order-3 flex min-w-0 basis-full flex-wrap items-center gap-2 sm:order-none sm:basis-auto sm:justify-end"
+            }
           >
             {nav}
             {account ? <AccountNav account={account} pathname={pathname} /> : null}

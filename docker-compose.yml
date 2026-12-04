@@ -140,6 +140,8 @@ services:
     command: ["npm", "run", "landing:build"]
     environment:
       APP_URL: ${APP_URL:-}
+      # Optional public origin of the landing site, for absolute Open Graph URLs.
+      SITE_URL: ${SITE_URL:-}
       NODE_ENV: production
     restart: "no"
     volumes:

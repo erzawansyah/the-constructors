@@ -374,9 +374,10 @@ const LOOKUP_FAKE2 = step.tool(
 );
 const FINAL = (draftOutput: DraftModelOutput) =>
   step.tool(draftOutput, { toolName: STRUCTURED_TOOL });
+/** The model keys each option text by its alternative's label. */
 const THEORY_STEP = step.tool({
   question: "TEST ONLY theory question",
-  options: THEORY_OPTIONS,
+  options: { A: THEORY_OPTIONS[0], B: THEORY_OPTIONS[1] },
 });
 /** The framework revision that changes nothing: the default research framework. */
 const REVISION_UNCHANGED = step.tool({

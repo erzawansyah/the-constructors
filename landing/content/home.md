@@ -130,8 +130,8 @@ ladder: {copy:validity_ladder.human_gate}.
 
 <div class="scale-list">
 <p class="scale-list-title">Published scales you can take or compare against</p>
-<a class="scale-link" href="{env:APP_URL}"><span><strong>Mini-IPIP</strong><span class="scale-meta">Donnellan et al. (2006) · Open</span></span></a>
-<a class="scale-link" href="{env:APP_URL}"><span><strong>IPIP Self-Discipline</strong><span class="scale-meta">Goldberg (1999) · Open</span></span></a>
+<a class="scale-link" href="{env:APP_URL}/?q=Mini-IPIP"><span><strong>Mini-IPIP</strong><span class="scale-meta">Donnellan et al. (2006) · Open</span></span></a>
+<a class="scale-link" href="{env:APP_URL}/?q=IPIP%20Self-Discipline"><span><strong>IPIP Self-Discipline</strong><span class="scale-meta">Goldberg (1999) · Open</span></span></a>
 </div>
 
 ## {copy:measure.heading}

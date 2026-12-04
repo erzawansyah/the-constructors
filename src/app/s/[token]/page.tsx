@@ -56,6 +56,7 @@ export default async function RespondentPage({ params }: { params: Params }) {
                 agreeLabel: copy("informed_consent.agree_button"),
                 declineLabel: copy("informed_consent.decline_button"),
                 declineClosing: copy("consent.decline_closing"),
+                catalogLink: { href: "/", label: copy("respondent.decline_catalog_link") },
               }}
               runner={{
                 items: link.items,

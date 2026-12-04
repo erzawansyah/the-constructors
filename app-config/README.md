@@ -156,6 +156,14 @@ Committed as `null` until the owner approves the text (OD-VIS-8): `run_page.step
 
 `copy-text.yaml` holds `site.brand`, `site.theme_toggle`, `site.footer_license` and `site.footer_source` (the header, theme toggle and footer on every page), plus `measure.eyebrow` and `measure.committee_note` (the home hero eyebrow and the committee note under the form). All six are required non-empty texts, approved by the owner on 4 Dec 2026. The root layout reads the `site.*` keys, so an empty value stops every page with a `ConfigError` naming the key.
 
+## Final fixes keys (5 Dec 2026)
+
+Approved by the owner on 5 Dec 2026, all required non-empty texts:
+
+- `report.scale_page_link`: the report page link to the scale page (the scale page keeps `review.report_link` for its link to the report). Its comment carries no date, because comments after the item-pool section hold no numbers.
+- `respondent.decline_catalog_link`: the catalog link shown after a respondent declines consent.
+- `site.not_found_heading`, `site.not_found_link`: the app's not-found page and its link to the start page.
+
 ## UI polish keys (round two)
 
 Required text, owner-approved: `catalog.citation_expand` (the "show full citation" disclosure on an external catalog card), `catalog.take_button` (the call to take a scale on a catalog card) and `run_page.steps_not_started_template` (placeholder `{n}`, the count of steps that have not started on the run screen).

@@ -94,6 +94,10 @@ site:
   footer_license: "Open source under the MIT License"
   # Approved by the owner (4 Dec 2026).
   footer_source: "Source code"
+  # Approved by the owner (5 Dec 2026).
+  not_found_heading: "This page does not exist."
+  # Approved by the owner (5 Dec 2026).
+  not_found_link: "Go to the start page"
 
 auth:
   email_label: "Email"
@@ -155,6 +159,8 @@ respondent:
   share_confirm: "Link copied."
   # Owner wording. Placeholders: {scale_name}, {item_count}.
   intro_template: "{scale_name}: {item_count} items. For each one, choose the answer that fits you best."
+  # Approved by the owner (5 Dec 2026).
+  decline_catalog_link: "Browse published scales"
 
 # Result_Page tier texts; {count} is the comparison count (own response excluded).
 feedback:
@@ -426,6 +432,8 @@ report:
   table_difference: "Difference"
   table_file: "File"
   table_hash: "Hash"
+  # Drafted_Chrome_Key. Approved by the owner (final fixes, December).
+  scale_page_link: "Open the scale page"
 
 # Review page (report-and-review). Every key stays null until the owner approves the text at the wording gate.
 review:
