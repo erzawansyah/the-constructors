@@ -209,6 +209,12 @@ The loader picks the directory in this order:
 
 A relative path is resolved against `process.cwd()`. Results are cached per directory; tests call `clearConfigCache()` to force a new read.
 
+### Fast test profile (`npm run config:fast`)
+
+`npm run config:fast` copies this folder to a new folder under the OS temp directory, applies the owner-approved TEST ONLY overrides (smaller pool, one revision round, two judges, fewer literature iterations, bootstrap iterations and personas), checks the copy with the loader and prints the folder path. Each changed line carries a `TEST ONLY fast profile` comment. It never writes to `app-config/`. The overrides are listed in `scripts/make-fast-config.ts`.
+
+Start the worker with the printed PowerShell line, for example `$env:APP_CONFIG_DIR = '<printed folder>'; npm run worker`. Runs made this way are TEST ONLY and must not be shown as real results. Their reports cite the config hash of the temp copy, not of `app-config/`.
+
 ## `/ega` config builder
 
 `buildEgaConfig()` reads the `structural_screening` section and returns the `config` object for the R service `/ega` request (`r-service/CONTRACT.md`).

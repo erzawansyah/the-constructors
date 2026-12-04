@@ -8,6 +8,7 @@
  * environment access at import time; the client is passed in.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readAllPages } from "../../lib/supabase/read-all-pages";
 
 import {
   buildResearchRecord,
@@ -245,15 +246,20 @@ export class SupabaseResearchStore implements ResearchStore {
   }
 
   private async readEntries(runId: string): Promise<ResearchEntry[]> {
-    const { data, error } = await this.client
-      .from("literature_research_entries")
-      .select("seq, kind, payload")
-      .eq("run_id", runId)
-      .order("seq");
-    if (error) {
-      throw new Error(`Reading ${TABLE} failed: ${error.message}`);
-    }
-    return (data ?? []).map((row) => {
+    // PostgREST caps one response at max_rows; read every page.
+    const rows = await readAllPages(async (from, to) => {
+      const { data, error } = await this.client
+        .from("literature_research_entries")
+        .select("seq, kind, payload")
+        .eq("run_id", runId)
+        .order("seq")
+        .range(from, to);
+      if (error) {
+        throw new Error(`Reading ${TABLE} failed: ${error.message}`);
+      }
+      return data ?? [];
+    });
+    return rows.map((row) => {
       try {
         return parseEntry(row);
       } catch (cause) {

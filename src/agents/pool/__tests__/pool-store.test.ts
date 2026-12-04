@@ -73,6 +73,7 @@ describe("MemoryPoolStore", () => {
   });
 });
 
+const API_MAX_ROWS = 1000; // TEST ONLY: the hosted and local PostgREST cap
 type Call = { op: string; args: unknown[] };
 
 interface FakeOptions {
@@ -85,6 +86,7 @@ function fakeClient(options: FakeOptions = {}) {
   const client = {
     from(table: string) {
       calls.push({ op: "from", args: [table] });
+      let window: [number, number] | null = null;
       const builder = {
         select(...args: unknown[]) {
           calls.push({ op: "select", args });
@@ -98,13 +100,21 @@ function fakeClient(options: FakeOptions = {}) {
           calls.push({ op: "order", args });
           return builder;
         },
+        range(from: number, to: number) {
+          calls.push({ op: "range", args: [from, to] });
+          // Like PostgREST: never more than API_MAX_ROWS rows per response.
+          window = [from, Math.min(to, from + API_MAX_ROWS - 1)];
+          return builder;
+        },
         insert(...args: unknown[]) {
           calls.push({ op: "insert", args });
           return Promise.resolve({ error: options.insertError ?? null });
         },
         then(resolve: (v: unknown) => unknown) {
+          const all = options.selectRows ?? [];
+          const rows = window ? all.slice(window[0], window[1] + 1) : all.slice(0, API_MAX_ROWS);
           return Promise.resolve({
-            data: options.selectRows ?? [],
+            data: rows,
             error: null,
           }).then(resolve);
         },
@@ -132,6 +142,25 @@ describe("SupabasePoolStore", () => {
     expect(calls[0]).toEqual({ op: "from", args: ["item_pool_entries"] });
   });
 
+  it("loads every row of a run larger than the API row cap, and continues seq after it", async () => {
+    const selectRows = Array.from({ length: 1074 }, (_, i) => {
+      const p = itemVersion(i + 1, 1);
+      return { seq: i + 1, kind: "item_version", subject: itemVersionSubject(p), payload: p };
+    });
+    const { client, calls } = fakeClient({ selectRows });
+    const store = new SupabasePoolStore(client);
+    const record = await store.load(RUN);
+    expect(record.entries.map((e) => e.seq)).toEqual(
+      Array.from({ length: 1074 }, (_, i) => i + 1),
+    );
+    expect(record.maxSeq).toBe(1074);
+    const stored = await store.append(RUN, null, [newVersion(5000)]);
+    expect(stored[0].seq).toBe(1075);
+    // A fresh store (a new round) takes the same path through append.
+    const fresh = await new SupabasePoolStore(client).append(RUN, null, [newVersion(5001)]);
+    expect(fresh[0].seq).toBe(1075);
+    expect(calls.filter((c) => c.op === "range").length).toBeGreaterThan(1);
+  });
   it("appends a batch in one insert, continuing seq from the last load", async () => {
     const p = itemVersion(1, 1);
     const { client, calls } = fakeClient({

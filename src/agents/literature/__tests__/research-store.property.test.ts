@@ -234,7 +234,8 @@ function fakeClient(rows: Row[]): ResearchStoreClient {
       },
       select: () => ({
         eq: (_column: string, value: string) => ({
-          order: async (column: string) => ({
+          order: (column: string) => ({
+            range: async (from: number, to: number) => ({
             data: rows
               .filter((r) => r.run_id === value)
               .sort(
@@ -246,8 +247,10 @@ function fakeClient(rows: Row[]): ResearchStoreClient {
                 seq: r.seq,
                 kind: r.kind,
                 payload: structuredClone(r.payload),
-              })),
+              }))
+              .slice(from, to + 1),
             error: null,
+          }),
           }),
         }),
       }),

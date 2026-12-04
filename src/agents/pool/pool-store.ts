@@ -8,6 +8,7 @@
  * database-assigned `seq` if two writers can ever share a run.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readAllPages } from "../../lib/supabase/read-all-pages";
 
 import { buildPoolRecord, type PoolRecord } from "./record";
 import {
@@ -192,14 +193,19 @@ export class SupabasePoolStore implements PoolStore {
   }
 
   private async readEntries(runId: string): Promise<PoolEntry[]> {
-    const { data, error } = await this.client
-      .from("item_pool_entries")
-      .select("seq, kind, subject, payload")
-      .eq("run_id", runId)
-      .order("seq");
-    if (error) {
-      throw new Error(`Reading ${TABLE} failed: ${error.message}`);
-    }
-    return (data ?? []).map((row) => parseEntry(row));
+    // PostgREST caps one response at max_rows; read every page.
+    const rows = await readAllPages(async (from, to) => {
+      const { data, error } = await this.client
+        .from("item_pool_entries")
+        .select("seq, kind, subject, payload")
+        .eq("run_id", runId)
+        .order("seq")
+        .range(from, to);
+      if (error) {
+        throw new Error(`Reading ${TABLE} failed: ${error.message}`);
+      }
+      return data ?? [];
+    });
+    return rows.map((row) => parseEntry(row));
   }
 }

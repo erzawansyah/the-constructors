@@ -16,6 +16,7 @@ import {
 } from "../research-store";
 import { fakeCall, fakeWork } from "./fixtures";
 
+const API_MAX_ROWS = 1000; // TEST ONLY: the hosted and local PostgREST cap
 const TABLE = "public.literature_research_entries";
 const RUN_A = "run-fake-a"; // TEST ONLY
 const RUN_B = "run-fake-b"; // TEST ONLY
@@ -59,24 +60,31 @@ function fakeClient(rows: Row[], options: FakeOptions = {}) {
             eq: (column: string, value: string) => {
               log.eqs.push([column, value]);
               return {
-                order: async (orderColumn: string) => {
+                order: (orderColumn: string) => {
                   log.orders.push(orderColumn);
-                  if (options.selectError) {
-                    return { data: null, error: options.selectError };
-                  }
-                  const mine = rows
-                    .filter((r) => r.run_id === value)
-                    .sort((a, b) => a.seq - b.seq)
-                    .map((r) => ({
-                      seq: r.seq,
-                      kind: r.kind,
-                      payload: structuredClone(r.payload),
-                    }));
                   return {
-                    data: options.readOverride
-                      ? options.readOverride(rows)
-                      : mine,
-                    error: null,
+                    range: async (from: number, to: number) => {
+                      if (options.selectError) {
+                        return { data: null, error: options.selectError };
+                      }
+                      const mine = rows
+                        .filter((r) => r.run_id === value)
+                        .sort((a, b) => a.seq - b.seq)
+                        .map((r) => ({
+                          seq: r.seq,
+                          kind: r.kind,
+                          payload: structuredClone(r.payload),
+                        }));
+                      const source = options.readOverride
+                        ? options.readOverride(rows)
+                        : mine;
+                      // Like PostgREST: never more than API_MAX_ROWS rows per response.
+                      const last = Math.min(to, from + API_MAX_ROWS - 1);
+                      return {
+                        data: source.slice(from, last + 1),
+                        error: null,
+                      };
+                    },
                   };
                 },
               };
@@ -112,6 +120,19 @@ afterEach(() => {
 });
 
 describe("SupabaseResearchStore", () => {
+  it("loads every row of a run larger than the API row cap", async () => {
+    const rows: Row[] = [];
+    const { client } = fakeClient(rows);
+    const store = new SupabaseResearchStore(client);
+    for (let n = 1; n <= 1074; n++) {
+      await store.appendToolCall(RUN_A, null, toolCall(n, n));
+    }
+    expect(rows).toHaveLength(1074);
+    const record = await store.load(RUN_A);
+    expect(record.entries.map((e) => e.seq)).toEqual(
+      Array.from({ length: 1074 }, (_, i) => i + 1),
+    );
+  });
   it("filters only by the given run id and reads only the stored table", async () => {
     const rows: Row[] = [];
     const { client, log } = fakeClient(rows);
