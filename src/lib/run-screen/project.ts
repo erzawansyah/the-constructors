@@ -70,7 +70,11 @@ function projectTerminal(
           }),
         };
       }
-      return { kind: "succeeded", body: text("run_page.succeeded_body") };
+      return {
+        kind: "succeeded",
+        linkText: text("run_page.report_link"),
+        href: `/runs/${runId}/report`,
+      };
     }
     case "failed": {
       const failure = view.terminal?.failure;

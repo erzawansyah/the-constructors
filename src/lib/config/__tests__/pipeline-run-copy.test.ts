@@ -60,6 +60,8 @@ const OWNER_WORDING_KEYS = [
   // item-pool Owner_Wording keys, null until the owner writes them
   "failed_pool_too_large",
   "failed_language_flag_invalid",
+  // report-and-review Owner_Wording key, null until the owner writes it
+  "failed_report_no_items",
 ] as const;
 
 const DRAFTED_STAGE_NAMES: Readonly<Record<string, string>> = {

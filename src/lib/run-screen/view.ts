@@ -62,7 +62,7 @@ export function isTerminalStatus(s: RunStatus): boolean {
 export const shouldStopPolling = isTerminalStatus;
 
 export type TerminalDisplay =
-  | { kind: "succeeded"; body: string }
+  | { kind: "succeeded"; linkText: string; href: string }
   | { kind: "early_end"; heading: string; body: string; stageLine: string }
   | { kind: "failed"; body: string; configFileLine: string | null }
   | { kind: "cancelled" };

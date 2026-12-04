@@ -1,6 +1,7 @@
 import { DisclaimerText } from "@/components/atoms/DisclaimerText";
 import { MonoNumber } from "@/components/atoms/MonoNumber";
 import { StatusLabel, type ScaleStatus } from "@/components/atoms/StatusLabel";
+import { ItemLabelChip } from "@/components/molecules/ItemLabelChip";
 import { ValidityLadderFull } from "@/components/molecules/ValidityLadderFull";
 import type { ValidityTier } from "@/components/molecules/validity-tier";
 
@@ -40,6 +41,13 @@ export type ScaleDetailProps = {
   disclaimer: string;
   /** `business_disclaimer`; required to be passed for business scales. */
   businessDisclaimer?: string;
+  /** Item ids changed or added after screening (report-and-review), with their label texts. */
+  editedItemIds?: readonly string[];
+  addedItemIds?: readonly string[];
+  /** `review.edited_label`. */
+  editedLabel?: string;
+  /** `review.added_label`. */
+  addedLabel?: string;
 };
 
 /** Read-only scale detail (Requirements 10.4–10.7); offers no control that changes the scale. */
@@ -49,6 +57,10 @@ export function ScaleDetail({
   labels,
   disclaimer,
   businessDisclaimer,
+  editedItemIds = [],
+  addedItemIds = [],
+  editedLabel,
+  addedLabel,
 }: ScaleDetailProps) {
   if (scale.creatorRole === "business" && businessDisclaimer === undefined) {
     throw new Error("ScaleDetail needs businessDisclaimer for a scale with creatorRole business.");
@@ -90,6 +102,17 @@ export function ScaleDetail({
         <ol className="flex flex-col gap-2">
           {scale.items.map((item, index) => (
             <li key={`${index}:${item.id}`} className="min-w-0 rounded-lg border p-3 text-sm">
+              {(editedLabel !== undefined && editedItemIds.includes(item.id)) ||
+              (addedLabel !== undefined && addedItemIds.includes(item.id)) ? (
+                <p className="flex flex-wrap gap-1">
+                  {editedLabel !== undefined && editedItemIds.includes(item.id) ? (
+                    <ItemLabelChip text={editedLabel} kind="edited" />
+                  ) : null}
+                  {addedLabel !== undefined && addedItemIds.includes(item.id) ? (
+                    <ItemLabelChip text={addedLabel} kind="added" />
+                  ) : null}
+                </p>
+              ) : null}
               <p className="break-words">{item.text}</p>
               <p className="break-words text-muted-foreground">{item.dimension}</p>
             </li>

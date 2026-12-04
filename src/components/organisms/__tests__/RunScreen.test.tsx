@@ -220,7 +220,7 @@ describe("RunScreen", () => {
       initialView: view({
         status: "succeeded",
         currentStage: null,
-        terminal: { kind: "succeeded", body: "TEST ONLY done" },
+        terminal: { kind: "succeeded", linkText: "TEST ONLY done", href: "/runs/x/report" },
       }),
     });
     await tick();
@@ -299,7 +299,7 @@ describe("RunScreen", () => {
       view: view({
         status: "succeeded",
         currentStage: null,
-        terminal: { kind: "succeeded", body: "TEST ONLY done" },
+        terminal: { kind: "succeeded", linkText: "TEST ONLY done", href: "/runs/x/report" },
       }),
     });
     await tick();

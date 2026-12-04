@@ -117,6 +117,7 @@ describe("client boundary on the real tree", () => {
       "src/agents/content-panel/real-deps.ts -> src/lib/supabase/service-role.ts",
       "src/agents/structural/real-deps.ts -> src/lib/supabase/service-role.ts",
       "src/agents/simulation/real-deps.ts -> src/lib/supabase/service-role.ts",
+      "src/agents/reporter/real-deps.ts -> src/lib/supabase/service-role.ts", // report-and-review
       // The item-pool live smoke mains build their deps with createReal*Deps, so
       // their chains end in the same real-deps edge.
       "src/agents/item-writer/live/main.ts -> src/agents/item-writer/real-deps.ts -> src/lib/supabase/service-role.ts",

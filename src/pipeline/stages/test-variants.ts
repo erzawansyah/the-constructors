@@ -13,6 +13,14 @@ import { interviewBriefSchema } from "@/agents/interviewer/brief-schema";
 import type { InterviewBrief } from "@/agents/interviewer/brief-schema";
 import { literatureReportSchema } from "@/agents/literature/schemas";
 import type { LiteratureReport } from "@/agents/literature/schemas";
+import {
+  TEST_ONLY_RUN_REPORT,
+  TEST_SCALE_ID,
+} from "@/agents/reporter/__tests__/fixtures";
+import {
+  reporterOutputSchema,
+  type ReporterOutput,
+} from "@/agents/reporter/schemas";
 import { simulationOutputSchema } from "@/agents/simulation/schemas";
 import type { SimulationOutput } from "@/agents/simulation/schemas";
 import { structuralOutputSchema } from "@/agents/structural/schemas";
@@ -342,6 +350,28 @@ export function stubSimulationVariant(): StageImplementation {
     persistOutput: true,
     async run() {
       return { kind: "completed", output: TEST_ONLY_SIMULATION_OUTPUT };
+    },
+  };
+}
+
+/** TEST ONLY Reporter output. Passes `reporterOutputSchema`; the scale id is fake. */
+export const TEST_ONLY_REPORTER_OUTPUT: ReporterOutput = {
+  report: TEST_ONLY_RUN_REPORT,
+  scaleId: TEST_SCALE_ID,
+  validityTier: TEST_ONLY_RUN_REPORT.tier,
+};
+
+/** A reporter stage that completes with `TEST_ONLY_REPORTER_OUTPUT`. Calls no model, store or database. */
+export function stubReporterVariant(): StageImplementation {
+  return {
+    name: "reporter",
+    inputSchema: simulationOutputSchema,
+    outputSchema: reporterOutputSchema,
+    modelKey: null,
+    isStub: true,
+    persistOutput: true,
+    async run() {
+      return { kind: "completed", output: TEST_ONLY_REPORTER_OUTPUT };
     },
   };
 }

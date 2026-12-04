@@ -31,7 +31,7 @@ describe("TerminalPanel cancelledBody (visual-committee FR-VIS-50)", () => {
   it("ignores cancelledBody for other kinds", () => {
     const { container } = render(
       <TerminalPanel
-        terminal={{ kind: "succeeded", body: "TEST ONLY done" }}
+        terminal={{ kind: "succeeded", linkText: "TEST ONLY done", href: "/runs/x/report" }}
         cancelledLabel="TEST ONLY label"
         cancelledBody="TEST ONLY body"
       />,

@@ -286,3 +286,21 @@
     @apply font-sans;
   }
 }
+
+/* Report page print view (report-and-review FR-REP-52). */
+@media print {
+  [data-print="hide"] {
+    display: none !important;
+  }
+  [data-slot="report-section"] {
+    break-inside: auto;
+  }
+  [data-slot="report-table"] tr {
+    break-inside: avoid;
+  }
+  /* The reached rung stays visible without colour. */
+  [data-slot="validity-rung"][data-current] {
+    border: 2px solid currentColor;
+    font-weight: 700;
+  }
+}

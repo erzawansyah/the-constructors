@@ -392,7 +392,8 @@ describe("projectRunView terminal display", () => {
           if (!earlyEnd) {
             expect(out.terminal).toEqual({
               kind: "succeeded",
-              body: spyText("run_page.succeeded_body"),
+              linkText: spyText("run_page.report_link"),
+              href: `/runs/${runId}/report`,
             });
           } else {
             expect(out.terminal).toEqual({

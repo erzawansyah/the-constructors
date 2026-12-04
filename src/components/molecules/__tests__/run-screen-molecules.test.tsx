@@ -60,11 +60,25 @@ describe("StageList answered row (Requirements 16.1, 16.5)", () => {
 });
 
 describe("TerminalPanel (Requirements 9.1, 9.2, 9.7, 9.8, 9.10)", () => {
-  it("succeeded shows the body only", () => {
+  it("succeeded shows a link to the report page only", () => {
     const { container } = render(
-      <TerminalPanel terminal={{ kind: "succeeded", body: "DONE-BODY" }} cancelledLabel="CANC" />,
+      <TerminalPanel
+        terminal={{ kind: "succeeded", linkText: "REPORT-LINK", href: "/runs/abc/report" }}
+        cancelledLabel="CANC"
+      />,
     );
-    expect(container.textContent).toBe("DONE-BODY");
+    expect(container.textContent).toBe("REPORT-LINK");
+    expect(container.querySelector("a")?.getAttribute("href")).toBe("/runs/abc/report");
+  });
+
+  it("early_end shows no report link", () => {
+    const { container } = render(
+      <TerminalPanel
+        terminal={{ kind: "early_end", heading: "H", body: "B", stageLine: "S" }}
+        cancelledLabel="CANC"
+      />,
+    );
+    expect(container.querySelector("a")).toBeNull();
   });
 
   it("early_end shows heading, body and stage line", () => {

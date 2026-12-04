@@ -127,6 +127,22 @@ In `psychometric-procedure.yaml`, uncomment these five lines under `simulation:`
   rehearsal_pass_rule: converged # OD-SIM-5
 ```
 
+## Report and review keys (report-and-review)
+
+All keys below are committed `null`. Owner_Wording_Keys are texts the owner writes. Drafted_Chrome_Keys are drafted by the agent and shown to the owner at gate 6.1; the owner approves or edits each. Numbers are set at gate 6.2. A page or action that reads a null key stops with a ConfigError that names it.
+
+| File | Key | Allowed values |
+| ---- | --- | -------------- |
+| `copy-text.yaml` | `report.no_existing_scales`, `report.no_dropped_items`, `report.rehearsal_skipped`, `report.no_edits`, `report.empty_search_note` | Non-empty text; starts null (owner wording) |
+| `copy-text.yaml` | `pipeline_run.failed_report_no_items` | Non-empty text; starts null (owner wording) |
+| `copy-text.yaml` | `review.policy_confirm`, `review.tier_note` | Non-empty text; starts null (owner wording) |
+| `copy-text.yaml` | `review.dimension_minimum_warning` | Non-empty text that contains `{dimension}`, `{count}` and `{minimum}`; starts null (owner wording) |
+| `copy-text.yaml` | `report.heading`, `report.nav_*`, `report.section_*`, `report.label_ai_written`, `report.print_button`, `report.export_link`, `report.unavailable`, `report.back_to_run`, `report.not_computed`, `report.scale_note_label`, `report.followed_brief_label`, `report.framework_revised_note`, `report.table_*` (one per table column) | Non-empty text; starts null (drafted chrome; the owner approves the draft) |
+| `copy-text.yaml` | `run_page.report_link` | Non-empty text; starts null (drafted chrome). `run_page.succeeded_body` stays until task 9.5 replaces it. |
+| `copy-text.yaml` | `review.heading`, `review.*_button`, `review.delete_confirm`, `review.edited_label`, `review.added_label`, `review.rename_label`, `review.publish_heading`, `review.report_link`, `review.reserve_heading`, `review.error_*` | Non-empty text; starts null (drafted chrome; the owner approves the draft) |
+| `pipeline-runtime.yaml` | `ui.report_decimals` | Positive integer; starts null; decimals shown for metric numbers in the report (display only; the JSON export keeps full precision) |
+| `pipeline-runtime.yaml` | `review.max_item_chars`, `review.max_name_chars` | Positive integers; start null; longest edited item text and scale name, in Unicode code points |
+
 ## Committee keys (visual-committee)
 
 `copy-text.yaml` holds `committee.members.<stage>.name` for the eight stages in Stage_Order. Each is a Drafted_Chrome_Key committed as `null`; the owner approves the text (OD-VIS-3). The run page reads them on the server, so a `null` name stops the run page with a `ConfigError` naming the key.

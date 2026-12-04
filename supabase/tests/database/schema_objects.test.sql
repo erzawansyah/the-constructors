@@ -1,6 +1,6 @@
 -- Task 10.1 / Req 16.4: tables, columns, indexes, triggers, functions and RLS flags exist.
 begin;
-select plan(83);
+select plan(84);
 
 -- tables (13)
 select has_table('public', t, 'table public.' || t || ' exists')
@@ -109,7 +109,8 @@ select has_function('public', v.f, v.a, 'function ' || v.f || '(' || array_to_st
     ('maintain_response_count', array[]::text[]),
     ('track_item_edits', array[]::text[]),
     ('handle_new_user', array[]::text[]),
-    ('upsert_external_scale', array['uuid','text','text','text','text','timestamp with time zone'])
+    ('upsert_external_scale', array['uuid','text','text','text','text','timestamp with time zone']),
+    ('attach_run_scale', array['uuid','jsonb','integer'])
   ) as v(f, a);
 
 -- RLS enabled on every table of schema public

@@ -55,7 +55,16 @@ export const runtimeSchema = z.strictObject({
   ui: z.strictObject({
     poll_interval_seconds: positiveNumber(),
     catalog_search_max_chars: positiveInt(),
+    // report-and-review FR-REP-48. Null_Config_Key; decimals shown in the report (display only).
+    report_decimals: positiveInt(),
   }),
+  // report-and-review FR-REV-27. Optional section so older runtime files still parse; an absent key reads as unset.
+  review: z
+    .strictObject({
+      max_item_chars: positiveInt(),
+      max_name_chars: positiveInt(),
+    })
+    .optional(),
   literature_tools: z.strictObject({
     openalex: apiLimits(),
     crossref: apiLimits(),

@@ -211,6 +211,8 @@ pipeline_run:
   failed_pool_too_large: "This framework would produce more items than one run can review, so the run stopped. Try again with fewer dimensions."
   # Owner_Wording_Key (item-pool). Stays null until the owner writes it. No placeholder.
   failed_language_flag_invalid: "The language review settings are not valid, so the run stopped before any item was judged. Nothing was lost; the app owner needs to fix the settings."
+  # Owner_Wording_Key (report-and-review). Stays null until the owner writes it. No placeholder.
+  failed_report_no_items: "The run ended because no item was left to put in a report."
 
 # Interviewer (interviewer-agent). Owner_Wording stays null until the owner writes it.
 interview:
@@ -286,6 +288,165 @@ simulation:
   band_mid: "This describes this person about as much as it describes most people."
   band_high: "This describes this person more than it describes most people."
 
+# Report page (report-and-review). Every key stays null until the owner approves the text at the wording gate. A page that needs a null key stops with a ConfigError naming it.
+report:
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  heading: "Run report"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  nav_draft: "Draft scale"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  nav_dropped: "Dropped items"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  nav_evidence: "Screening results"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  nav_log: "Decision log"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  nav_edits: "Edits after screening"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  section_framework: "Construct framework"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  section_existing_scales: "Existing scales"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  section_theory: "Theory choices"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  section_items: "Final items"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  section_reserve: "Reserve items"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  section_dropped: "Dropped items"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  section_panel: "LLM content screening"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  section_structural: "Structural semantic screening"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  section_rehearsal: "Technical rehearsal (smoke test)"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  section_decisions: "Decisions the committee made"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  section_questions: "Questions asked and answers"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  section_models: "Models used"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  section_config: "Configuration versions"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  section_edits: "Edits after screening"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  label_ai_written: "AI-written"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  print_button: "Print"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  export_link: "Download as JSON"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  unavailable: "No report is available for this run."
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  back_to_run: "Back to the run"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  not_computed: "not computed"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  scale_note_label: "Committee's note"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  followed_brief_label: "Follows your brief"
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  framework_revised_note: "The framework was revised after the theory choices."
+  # Owner_Wording_Key. Written by the owner (wording gate).
+  no_existing_scales: "The literature search found no existing scale for this construct."
+  # Owner_Wording_Key. Written by the owner (wording gate).
+  no_dropped_items: "No item was dropped during screening."
+  # Owner_Wording_Key. Written by the owner (wording gate).
+  rehearsal_skipped: "The technical rehearsal did not run, so this scale stops at rung 2 of the ladder."
+  # Owner_Wording_Key. Written by the owner (wording gate).
+  no_edits: "No item has been changed since screening."
+  # Owner_Wording_Key. Written by the owner (wording gate).
+  empty_search_note: "From model knowledge; the search returned nothing."
+  # Drafted_Chrome_Key. Approved by the owner (wording gate). The table_* keys below are column headings.
+  table_item: "Item"
+  table_text: "Text"
+  table_dimension: "Dimension"
+  table_indicator: "Indicator"
+  table_feature: "Feature"
+  table_context: "Context"
+  table_origin: "Origin"
+  table_versions: "Versions"
+  table_label: "Label"
+  table_stage: "Stage"
+  table_reason: "Reason"
+  table_metrics: "Metric values"
+  table_threshold: "Threshold"
+  table_config_hash: "Config hash"
+  table_i_cvi: "I-CVI"
+  table_kappa_star: "k*"
+  # Changed by the owner at the wording gate (proposed: n).
+  table_n: "Judges (n)"
+  # Changed by the owner at the wording gate (proposed: a).
+  table_a: "Agreed (a)"
+  table_uncertain: "Uncertain"
+  table_verdict: "Verdict"
+  table_judge: "Judge"
+  table_vendor: "Vendor"
+  table_model: "Model"
+  table_flag: "Flag"
+  table_quote: "Quote"
+  table_method: "Method"
+  table_score: "Score"
+  table_related: "Related item"
+  table_prompt: "Prompt"
+  table_prompt_version: "Prompt version"
+  table_temperature: "Temperature"
+  table_calls: "Calls"
+  table_decision: "Decision"
+  table_rationale: "Rationale"
+  table_question: "Question"
+  table_answer: "Answer"
+  table_type: "Type"
+  table_previous: "Previous text"
+  table_new: "New text"
+  table_time: "Time"
+  table_loading: "Loading"
+  table_planted: "Planted"
+  table_estimated: "Estimated"
+  table_difference: "Difference"
+  table_file: "File"
+  table_hash: "Hash"
+
+# Review page (report-and-review). Every key stays null until the owner approves the text at the wording gate.
+review:
+  # Owner_Wording_Key. Written by the owner (wording gate).
+  policy_confirm: "I confirm that respondents' answers will be handled as described above."
+  # Owner_Wording_Key. Written by the owner (wording gate). Placeholders: {dimension}, {count}, {minimum}.
+  dimension_minimum_warning: "Items left in {dimension}: {count} (minimum {minimum}). The delete is allowed, but this dimension is now below the minimum."
+  # Owner_Wording_Key. Written by the owner (wording gate).
+  tier_note: "Edited items were not screened again. The rung shown is the one the committee reached before your edits; it is not lowered."
+  # Drafted_Chrome_Key. Approved by the owner (wording gate).
+  heading: "Review your draft scale"
+  edit_button: "Edit"
+  save_button: "Save"
+  cancel_button: "Cancel"
+  delete_button: "Delete"
+  delete_confirm: "Delete this item?"
+  edited_label: "Changed after screening"
+  added_label: "Added after screening"
+  rename_label: "Scale name"
+  publish_heading: "Publish"
+  publish_button: "Publish scale"
+  report_link: "View the run report"
+  # Reserve swap is cut by the owner: these three stay null.
+  # Drafted_Chrome_Key.
+  reserve_heading: null
+  # Drafted_Chrome_Key.
+  add_reserve_button: null
+  error_save: "The change could not be saved. Try again."
+  error_conflict: "This scale changed in another window. Reload the page and try again."
+  error_edit_empty: "The item text cannot be empty."
+  error_edit_too_long: "The item text is too long."
+  error_rename_empty: "The name cannot be empty."
+  error_rename_too_long: "The name is too long."
+  error_publish_empty: "Add at least one item before publishing."
+  error_publish_dimension_empty: "Every dimension needs at least one item before publishing."
+  error_publish_run_not_succeeded: "The run has not finished, so the scale cannot be published yet."
+  error_publish_not_confirmed: "Tick the box to confirm before publishing."
+  # Drafted_Chrome_Key. Reserve swap is cut: stays null.
+  error_reserve: null
+
 # Run page chrome (run-screen). Approved by the owner.
 run_page:
   heading: "Scale-building run"
@@ -313,7 +474,8 @@ run_page:
   cancel_confirm_no: "Keep the run"
   poll_error: "The latest status could not be loaded. Showing the last known status."
   not_found: "That run was not found."
-  succeeded_body: "The run has ended. Its results cannot be viewed yet."
+  # Drafted_Chrome_Key (report-and-review). Approved by the owner (wording gate). Replaces succeeded_body.
+  report_link: "View the report"
   early_end_heading: "The run ended early"
   early_end_stage_template: "Ended at the {stage} step."
   failure_config_file_template: "Settings file: {file}"

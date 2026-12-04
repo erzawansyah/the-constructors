@@ -113,6 +113,7 @@ export const REAL_STAGE_MODULES: readonly string[] = [
   "src/pipeline/stages/content_panel.ts", // content-panel
   "src/pipeline/stages/structural_screening.ts", // structural-and-rehearsal
   "src/pipeline/stages/simulation.ts", // structural-and-rehearsal
+  "src/pipeline/stages/reporter.ts", // report-and-review
 ];
 
 /** Copy of the file map in which each real stage module has no imports (the walk stops there). */
@@ -261,8 +262,8 @@ describe("src/pipeline source scan: real tree", () => {
         !REAL_STAGE_MODULES.includes(p),
     );
     // simulation, structural_screening, reporter, stub-common, test-variants (content_panel is a real stage since content-panel 7.1, structural_screening since structural-and-rehearsal 8.1)
-    // reporter, stub-common, test-variants remain once simulation is real.
-    expect(stubFiles.length).toBeGreaterThanOrEqual(3);
+    // stub-common and test-variants remain once simulation and the reporter are real.
+    expect(stubFiles.length).toBeGreaterThanOrEqual(2);
     const violations = stubFiles.flatMap(([p, text]) =>
       findTableWrites(text).map((h) => `${p}: ${h}`),
     );

@@ -1,0 +1,72 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "5.1 Schemas, committed `null` keys, README": [
+      {
+        "executionId": "f90b641d-b092-4d1d-a6a2-e7bc1c7fd953",
+        "chatSessionId": "sess_25486f4e-c41d-4950-a341-8f8d7e30044a",
+        "timestamp": 1796351514967
+      },
+      {
+        "executionId": "f90b641d-b092-4d1d-a6a2-e7bc1c7fd953",
+        "chatSessionId": "sess_25486f4e-c41d-4950-a341-8f8d7e30044a",
+        "timestamp": 1796351754526
+      }
+    ],
+    "4.1 Migration SC-REP1": [
+      {
+        "executionId": "f90b641d-b092-4d1d-a6a2-e7bc1c7fd953",
+        "chatSessionId": "sess_25486f4e-c41d-4950-a341-8f8d7e30044a",
+        "timestamp": 1796351515308
+      },
+      {
+        "executionId": "f90b641d-b092-4d1d-a6a2-e7bc1c7fd953",
+        "chatSessionId": "sess_25486f4e-c41d-4950-a341-8f8d7e30044a",
+        "timestamp": 1796351754970
+      }
+    ],
+    "6.1 **Owner gate: wording**": [
+      {
+        "executionId": "f90b641d-b092-4d1d-a6a2-e7bc1c7fd953",
+        "chatSessionId": "sess_25486f4e-c41d-4950-a341-8f8d7e30044a",
+        "timestamp": 1796351772434
+      }
+    ],
+    "4.2 pgTAP `attach_run_scale.test.sql`": [
+      {
+        "executionId": "f90b641d-b092-4d1d-a6a2-e7bc1c7fd953",
+        "chatSessionId": "sess_25486f4e-c41d-4950-a341-8f8d7e30044a",
+        "timestamp": 1796351883830
+      },
+      {
+        "executionId": "f90b641d-b092-4d1d-a6a2-e7bc1c7fd953",
+        "chatSessionId": "sess_25486f4e-c41d-4950-a341-8f8d7e30044a",
+        "timestamp": 1796351988069
+      }
+    ],
+    "4.3 pgTAP `review_edit_publish.test.sql`": [
+      {
+        "executionId": "f90b641d-b092-4d1d-a6a2-e7bc1c7fd953",
+        "chatSessionId": "sess_25486f4e-c41d-4950-a341-8f8d7e30044a",
+        "timestamp": 1796351883904
+      },
+      {
+        "executionId": "f90b641d-b092-4d1d-a6a2-e7bc1c7fd953",
+        "chatSessionId": "sess_25486f4e-c41d-4950-a341-8f8d7e30044a",
+        "timestamp": 1796351988178
+      }
+    ],
+    "4.4 Update the three existing database tests": [
+      {
+        "executionId": "f90b641d-b092-4d1d-a6a2-e7bc1c7fd953",
+        "chatSessionId": "sess_25486f4e-c41d-4950-a341-8f8d7e30044a",
+        "timestamp": 1796351884133
+      },
+      {
+        "executionId": "f90b641d-b092-4d1d-a6a2-e7bc1c7fd953",
+        "chatSessionId": "sess_25486f4e-c41d-4950-a341-8f8d7e30044a",
+        "timestamp": 1796351988983
+      }
+    ]
+  }
+}

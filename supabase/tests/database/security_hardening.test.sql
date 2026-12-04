@@ -1,6 +1,6 @@
 -- Task 10.21 / Req 16.22, D-OWN-ROLE: RLS, search_path and security mode of every function.
 begin;
-select plan(33);
+select plan(35);
 
 -- RLS on every public table
 select is(
@@ -95,6 +95,18 @@ select is(
   and not has_function_privilege('anon', 'public.upsert_external_scale(uuid,text,text,text,text,timestamptz)', 'execute')
   and not has_function_privilege('authenticated', 'public.upsert_external_scale(uuid,text,text,text,text,timestamptz)', 'execute'),
   true, 'only service_role can execute upsert_external_scale');
+
+-- attach_run_scale (SC-REP1): definer, fixed search_path, service_role only
+select ok(
+  p.prosecdef and 'search_path=""' = any (p.proconfig) and pg_catalog.pg_get_userbyid(p.proowner) = 'postgres',
+  'attach_run_scale is SECURITY DEFINER, owned by postgres, search_path fixed')
+  from pg_catalog.pg_proc p
+ where p.pronamespace = 'public'::regnamespace and p.proname = 'attach_run_scale';
+select is(
+  has_function_privilege('service_role', 'public.attach_run_scale(uuid,jsonb,integer)', 'execute')
+  and not has_function_privilege('anon', 'public.attach_run_scale(uuid,jsonb,integer)', 'execute')
+  and not has_function_privilege('authenticated', 'public.attach_run_scale(uuid,jsonb,integer)', 'execute'),
+  true, 'only service_role can execute attach_run_scale');
 
 -- literature_research_entries (SC-L1): RLS, one SELECT policy, no public or anon privilege
 select is((select relrowsecurity from pg_catalog.pg_class where oid = 'public.literature_research_entries'::regclass),

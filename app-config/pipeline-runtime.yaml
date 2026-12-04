@@ -24,6 +24,10 @@ decisions:
 ui:
   poll_interval_seconds: 3 # positive number, seconds; Run_Page status poll interval
   catalog_search_max_chars: 100 # positive integer; owner decision
+  report_decimals: 2 # positive integer; decimals shown for metric numbers in the report (display only, the JSON export keeps full precision); OD-REP-8; owner decision (gate 6.2)
+review:
+  max_item_chars: 300 # positive integer; longest item text in characters (Unicode code points) for an edit; owner decision (gate 6.2)
+  max_name_chars: 100 # positive integer; longest scale name in characters (Unicode code points) for a rename; owner decision (gate 6.2)
 literature_tools:
   openalex:
     timeout_seconds: 20 # positive number; seconds

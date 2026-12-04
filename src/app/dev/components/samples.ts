@@ -347,7 +347,7 @@ export const stageList: StageListProps = {
 
 export const terminalPanels: TerminalPanelProps[] = [
   {
-    terminal: { kind: "succeeded", body: "TEST ONLY succeeded body" },
+    terminal: { kind: "succeeded", linkText: "TEST ONLY view the report", href: "/runs/TEST ONLY/report" },
     cancelledLabel: "TEST ONLY cancelled",
   },
   {

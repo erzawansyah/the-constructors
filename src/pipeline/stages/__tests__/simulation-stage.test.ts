@@ -84,9 +84,9 @@ describe("simulation stage registry entry", () => {
     expect(simulationStage.outputSchema).toBe(simulationOutputSchema);
   });
 
-  it("feeds the reporter with exactly its output schema, and the reporter stays a stub", () => {
+  it("feeds the reporter with exactly its output schema (the reporter is real since report-and-review 7.3)", () => {
     expect(reporterStage.inputSchema).toBe(simulationStage.outputSchema);
-    expect(reporterStage.isStub).toBe(true);
+    expect(reporterStage.isStub).toBe(false);
   });
 });
 

@@ -1,4 +1,7 @@
+import Link from "next/link";
 import type { ReactNode, Ref } from "react";
+
+import { NAV_LINK_CLASS } from "@/components/atoms/NavLink";
 
 import type { TerminalDisplay } from "@/lib/run-screen/view";
 
@@ -32,7 +35,11 @@ export function TerminalPanel({
           {cancelledBody !== undefined ? <p>{cancelledBody}</p> : null}
         </>
       ) : terminal.kind === "succeeded" ? (
-        <p>{terminal.body}</p>
+        <p>
+          <Link href={terminal.href} className={NAV_LINK_CLASS}>
+            {terminal.linkText}
+          </Link>
+        </p>
       ) : terminal.kind === "early_end" ? (
         <>
           <h2 className="text-base font-semibold">{terminal.heading}</h2>

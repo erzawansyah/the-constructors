@@ -6,7 +6,9 @@ import { PageShell } from "@/components/templates/PageShell";
 import { assertValidityTier } from "@/components/molecules/validity-tier";
 import { withConfigErrorSurfaced } from "@/lib/config/surface-config-error";
 import { copy } from "@/lib/copy/copy";
+import { classifyEdits, readScaleEdits, type EditsClient } from "@/lib/review/edited";
 import { createClient } from "@/lib/supabase/server";
+import { DraftReview } from "./DraftReview";
 import { rungLabelsByTier, statusLabels } from "../../_lib/copy-maps";
 import { SignOutHeader } from "../../_lib/sign-out-header";
 
@@ -55,7 +57,7 @@ export default async function ScaleDetailPage({
     const { data: row, error } = await supabase
       .from("scales")
       .select(
-        "id, name, construct_name, status, items, dimensions, response_format, data_policy, hide_results, response_count, validity_tier, creator_role",
+        "id, name, construct_name, status, items, dimensions, response_format, data_policy, hide_results, response_count, validity_tier, creator_role, pipeline_run_id, updated_at",
       )
       .eq("id", id)
       .eq("source_type", "app_built")
@@ -72,9 +74,31 @@ export default async function ScaleDetailPage({
     if (row.creator_role !== "scientist" && row.creator_role !== "business") {
       throw new Error("An app-built scale has no creator_role.");
     }
+    const editRows = await readScaleEdits(supabase as unknown as EditsClient, row.id);
+    // A draft has no data_policy yet: it gets the review page (report-and-review FR-REV-01).
+    if (status === "draft") {
+      return (
+        <PageShell header={header}>
+          <DraftReview
+            row={{
+              id: row.id,
+              name: row.name,
+              items: row.items,
+              dimensions: row.dimensions,
+              validityTier: row.validity_tier,
+              creatorRole: row.creator_role,
+              pipelineRunId: row.pipeline_run_id,
+              updatedAt: row.updated_at,
+            }}
+            edits={editRows}
+          />
+        </PageShell>
+      );
+    }
     if (row.data_policy === null) {
       throw new Error("The scale has no data_policy.");
     }
+    const { edited, added } = classifyEdits(editRows);
     const dataPolicyLabels: Record<string, string> = Object.fromEntries([
       ["research", copy("scale.data_policy_research")],
       ["private", copy("scale.data_policy_private")],
@@ -155,6 +179,10 @@ export default async function ScaleDetailPage({
             businessDisclaimer={
               row.creator_role === "business" ? copy("business_disclaimer") : undefined
             }
+            editedItemIds={edited}
+            addedItemIds={added}
+            editedLabel={copy("review.edited_label")}
+            addedLabel={copy("review.added_label")}
           />
           <ShareLinkManager
             scaleId={row.id}

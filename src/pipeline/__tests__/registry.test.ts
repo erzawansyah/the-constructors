@@ -12,6 +12,7 @@ import { interviewBriefSchema } from "@/agents/interviewer/brief-schema";
 import { itemWriterOutputSchema } from "@/agents/item-writer/schemas";
 import { languageReviewOutputSchema } from "@/agents/language-reviewer/schemas";
 import { literatureReportSchema } from "@/agents/literature/schemas";
+import { reporterOutputSchema } from "@/agents/reporter/schemas";
 import { getByPath } from "@/lib/config";
 
 import type { StageContext } from "../outcomes";
@@ -26,6 +27,7 @@ import {
   stubLanguageReviewerVariant,
   stubLiteratureVariant,
   stubSimulationVariant,
+  stubReporterVariant,
   stubStructuralScreeningVariant,
 } from "../stages/test-variants";
 
@@ -51,6 +53,7 @@ function stageForRun(name: StageName) {
   if (name === "content_panel") return stubContentPanelVariant();
   if (name === "structural_screening") return stubStructuralScreeningVariant();
   if (name === "simulation") return stubSimulationVariant();
+  if (name === "reporter") return stubReporterVariant();
   return STAGE_REGISTRY[name];
 }
 
@@ -115,7 +118,9 @@ describe("Stage_Registry", () => {
       const expected =
         name === "simulation"
           ? "persona_simulator"
-          : name === "structural_screening" || name === "content_panel"
+          : name === "structural_screening" ||
+              name === "content_panel" ||
+              name === "reporter"
             ? null
             : name;
       expect(STAGE_REGISTRY[name].name).toBe(name);
@@ -147,7 +152,7 @@ describe("Stage_Registry", () => {
 });
 
 describe("Stub flags", () => {
-  it("marks only the reporter as a stub; the other seven are real stages", () => {
+  it("marks no stage as a stub; all eight are real stages (reporter since report-and-review 7.3)", () => {
     const real = [
       "interviewer",
       "literature",
@@ -156,6 +161,7 @@ describe("Stub flags", () => {
       "content_panel",
       "structural_screening",
       "simulation",
+      "reporter",
     ];
     for (const name of STAGE_ORDER) {
       expect(STAGE_REGISTRY[name].isStub, name).toBe(!real.includes(name));
@@ -187,7 +193,10 @@ describe("Real item_writer and language_reviewer stages", () => {
     );
     expect(STAGE_REGISTRY.structural_screening.isStub).toBe(false);
     expect(STAGE_REGISTRY.simulation.isStub).toBe(false);
-    expect(STAGE_REGISTRY.reporter.isStub).toBe(true);
+    expect(STAGE_REGISTRY.reporter.isStub).toBe(false);
+    expect(STAGE_REGISTRY.reporter.modelKey).toBeNull();
+    expect(STAGE_REGISTRY.reporter.persistOutput).toBe(true);
+    expect(STAGE_REGISTRY.reporter.outputSchema).toBe(reporterOutputSchema);
   });
 });
 
@@ -215,7 +224,8 @@ describe("Stub_Stages", () => {
         name === "language_reviewer" ||
         name === "content_panel" ||
         name === "structural_screening" ||
-        name === "simulation"
+        name === "simulation" ||
+        name === "reporter"
       ) {
         continue;
       }

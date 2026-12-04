@@ -35,7 +35,6 @@ const APPROVED_RUN_PAGE: Readonly<Record<string, string>> = {
   poll_error:
     "The latest status could not be loaded. Showing the last known status.",
   not_found: "That run was not found.",
-  succeeded_body: "The run has ended. Its results cannot be viewed yet.",
   early_end_heading: "The run ended early",
   early_end_stage_template: "Ended at the {stage} step.",
   failure_config_file_template: "Settings file: {file}",
@@ -144,7 +143,7 @@ describe("run_page copy keys", () => {
 
   it("holds exactly the approved keys", () => {
     expect(Object.keys(committed().run_page).sort()).toEqual(
-      [...Object.keys(APPROVED_RUN_PAGE), "attempt_status"].sort(),
+      [...Object.keys(APPROVED_RUN_PAGE), "attempt_status", "report_link"].sort(),
     );
     expect(Object.keys(committed().run_page.attempt_status).sort()).toEqual(
       Object.keys(APPROVED_ATTEMPT_STATUS).sort(),

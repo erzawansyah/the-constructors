@@ -76,6 +76,7 @@ import type {
 import { STAGE_REGISTRY, type StageName } from "../../registry";
 import { initialResumeState } from "../../resume-state";
 import { createSimulationStage } from "../../stages/simulation";
+import { stubReporterVariant } from "../../stages/test-variants";
 import { createStructuralScreeningStage } from "../../stages/structural_screening";
 
 // ----------------------------------------------------------------- registry
@@ -580,7 +581,8 @@ async function chain(o: Options) {
     createSimulationStage(() => simDeps),
     seen.simulation,
   );
-  const realReporter = originals.reporter;
+  // The reporter is real since report-and-review 7.3; the chain runs its test variant.
+  const realReporter = stubReporterVariant();
   registry.reporter = {
     ...realReporter,
     async run(ctx) {

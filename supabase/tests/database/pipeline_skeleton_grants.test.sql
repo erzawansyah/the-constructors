@@ -1,9 +1,9 @@
 -- Task 3.7: EXECUTE grants and security attributes of the pipeline-skeleton RPCs.
 -- Req 1.10, 2.7, 2.8, 6.14, 16.5. Catalog-only checks; no fixtures needed.
 begin;
-select plan(74);
+select plan(80);
 
--- Worker-side RPCs (service_role only). 10 functions x 6 assertions = 60.
+-- Worker-side RPCs (service_role only). 11 functions x 6 assertions = 66.
 create temp table worker_rpcs (sig regprocedure) on commit drop;
 insert into worker_rpcs values
   ('public.start_run(uuid, text, text, integer, integer)'::regprocedure),
@@ -15,7 +15,8 @@ insert into worker_rpcs values
   ('public.abandon_run(uuid, text, uuid, jsonb)'::regprocedure),
   ('public.finish_run(uuid, text, uuid, text, text, text, jsonb, jsonb)'::regprocedure),
   ('public.append_config_snapshot(uuid, text, jsonb, jsonb)'::regprocedure),
-  ('public.upsert_external_scale(uuid, text, text, text, text, timestamptz)'::regprocedure);
+  ('public.upsert_external_scale(uuid, text, text, text, text, timestamptz)'::regprocedure),
+  ('public.attach_run_scale(uuid, jsonb, integer)'::regprocedure);
 grant select on worker_rpcs to public;
 
 select ok(has_function_privilege('service_role', sig, 'EXECUTE'),

@@ -40,6 +40,8 @@ import {
   stubLiteratureVariant,
   stubStructuralScreeningVariant,
   stubSimulationVariant,
+  stubReporterVariant,
+  TEST_ONLY_REPORTER_OUTPUT,
   TEST_ONLY_SIMULATION_OUTPUT,
   TEST_ONLY_STRUCTURAL_OUTPUT,
   TEST_ONLY_CONTENT_PANEL_OUTPUT,
@@ -204,7 +206,9 @@ describe("orchestrator stage order (Property 2)", () => {
                         ? stubStructuralScreeningVariant()
                         : name === "simulation"
                           ? stubSimulationVariant()
-                          : original[name];
+                          : name === "reporter"
+                            ? stubReporterVariant()
+                            : original[name];
             registry[name] = {
               ...base,
               async run() {
@@ -230,7 +234,9 @@ describe("orchestrator stage order (Property 2)", () => {
                                 ? TEST_ONLY_STRUCTURAL_OUTPUT
                                 : name === "simulation"
                                   ? TEST_ONLY_SIMULATION_OUTPUT
-                                  : stubOutput(name),
+                                  : name === "reporter"
+                                    ? TEST_ONLY_REPORTER_OUTPUT
+                                    : stubOutput(name),
                 };
               },
             };
