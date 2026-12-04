@@ -34,6 +34,8 @@ export const runtimeSchema = z.strictObject({
     structural_screening_attempt_timeout_seconds: positiveNumber(),
     // structural-and-rehearsal OD-SIM-9. Optional so older files still parse; an absent key reads as unset.
     simulation_attempt_timeout_seconds: positiveNumber(),
+    // Wait before the next Stage_Attempt after a transient provider error. An absent key reads as unset.
+    retry_backoff_seconds: positiveNumber(),
   }),
   // structural-and-rehearsal FR-STRUCT-39. Optional so older files still parse; an absent key reads as unset.
   r_service: z

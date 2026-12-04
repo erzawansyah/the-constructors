@@ -598,3 +598,22 @@ describe("committed catalog-respondent keys", () => {
     ).toBe(true);
   });
 });
+
+// Stage retry backoff after a transient provider error.
+describe("committed stage retry backoff key", () => {
+  it("runtime key stages.retry_backoff_seconds is null or a positive number, with no number in its comment", () => {
+    const keyPath = "stages.retry_backoff_seconds";
+    expect(hasKeyPath(readRaw("runtime"), keyPath)).toBe(true);
+    const value = valueAt(readRaw("runtime"), keyPath);
+    expect(value === null || (typeof value === "number" && value > 0)).toBe(
+      true,
+    );
+    expect(
+      inlineComment(
+        readCommittedConfigText("runtime"),
+        "retry_backoff_seconds",
+        2,
+      ),
+    ).not.toMatch(/\d/);
+  });
+});

@@ -9,7 +9,7 @@ import fs from "node:fs";
 
 import YAML from "yaml";
 import { z } from "zod";
-import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
 import { ConfigError } from "@/lib/config/errors";
 import { clearConfigCache } from "@/lib/config/loader";
@@ -20,6 +20,7 @@ import {
 } from "@/lib/config/__tests__/fixtures";
 
 import {
+  isTransientProviderError,
   runClaimedRun,
   timeoutKeyFor,
   type AppendConfigSnapshotParams,
@@ -61,6 +62,7 @@ afterAll(() => {
 
 interface ConfigValues {
   maxAttempts?: number | null;
+  retryBackoffSeconds?: number | null;
   timeoutSeconds?: number | null;
   literatureTimeoutSeconds?: number | null;
   itemWriterTimeoutSeconds?: number | null;
@@ -94,6 +96,10 @@ function makeConfigDir(v: ConfigValues = {}): string {
   ]);
   edit("runtime", [
     [["stages", "max_attempts"], pick(v.maxAttempts, 3)],
+    [
+      ["stages", "retry_backoff_seconds"],
+      pick(v.retryBackoffSeconds, 5), // TEST ONLY
+    ],
     [["stages", "attempt_timeout_seconds"], pick(v.timeoutSeconds, 60)],
     [
       ["stages", "literature_attempt_timeout_seconds"],
@@ -1262,6 +1268,211 @@ describe("loop_back after a worker restart", () => {
     );
     expect(toItemWriter?.resumeState?.itemWriterInput).toEqual({
       note: "TEST ONLY literature output",
+    });
+  });
+});
+
+describe("retry backoff after a transient provider error", () => {
+  /** TEST ONLY backoff in seconds. */
+  const BACKOFF = 5;
+  const BACKOFF_KEY = "stages.retry_backoff_seconds";
+
+  /** TEST ONLY error shaped like a provider outage: the status sits on a cause. */
+  function outage(status: number): Error {
+    return new Error("TEST ONLY wrapper", {
+      cause: Object.assign(new Error("TEST ONLY provider outage"), { status }),
+    });
+  }
+
+  /** Runs every pending promise step; moves no timer. */
+  async function settle() {
+    for (let i = 0; i < 2000; i++) await Promise.resolve();
+  }
+
+  function literatureRun(v: ConfigValues): ClaimedRun {
+    return makeRun(makeConfigDir(v), { resumeState: resumeAt("literature") });
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("isTransientProviderError reads status codes and the throttle class in the cause chain, never message text", () => {
+    for (const status of [429, 500, 502, 503, 504, 529]) {
+      expect(isTransientProviderError({ status })).toBe(true);
+      expect(isTransientProviderError({ statusCode: status })).toBe(true);
+      expect(isTransientProviderError(outage(status))).toBe(true);
+    }
+    const throttled = new Error("TEST ONLY");
+    throttled.name = "ModelThrottledError";
+    expect(
+      isTransientProviderError(new Error("TEST ONLY", { cause: throttled })),
+    ).toBe(true);
+
+    for (const status of [200, 400, 401, 403, 404, 422]) {
+      expect(isTransientProviderError(outage(status))).toBe(false);
+    }
+    expect(
+      isTransientProviderError(new Error("503 overloaded high demand")),
+    ).toBe(false);
+    expect(isTransientProviderError({ status: "503" })).toBe(false);
+    expect(isTransientProviderError(null)).toBe(false);
+    expect(isTransientProviderError("503")).toBe(false);
+    const loop: { cause?: unknown } = {};
+    loop.cause = loop;
+    expect(isTransientProviderError(loop)).toBe(false);
+  });
+
+  it("waits the configured time before the next attempt, doubled on each further attempt", async () => {
+    vi.useFakeTimers();
+    const calls = installFakes({
+      literature: async (_ctx, call) => {
+        if (call <= 2) throw outage(503);
+        return { kind: "completed", output: {} };
+      },
+    });
+    const rec = recorder();
+    const run = literatureRun({ maxAttempts: 3, retryBackoffSeconds: BACKOFF });
+    const done = go(run, rec);
+
+    await settle();
+    expect(calls.literature).toBe(1);
+    await vi.advanceTimersByTimeAsync(BACKOFF * 1000 - 1);
+    await settle();
+    expect(calls.literature).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await settle();
+    expect(calls.literature).toBe(2);
+
+    // The second wait is twice the first.
+    await vi.advanceTimersByTimeAsync(BACKOFF * 2 * 1000 - 1);
+    await settle();
+    expect(calls.literature).toBe(2);
+    await vi.advanceTimersByTimeAsync(1);
+    await done;
+
+    expect(calls.literature).toBe(3);
+    expect(
+      rec.starts.filter((s) => s.stage === "literature").map((s) => s.attempt),
+    ).toEqual([1, 2, 3]);
+    expect(rec.finishes).toHaveLength(1);
+    expect(rec.finishes[0].status).toBe("succeeded");
+  });
+
+  it("does not wait after an error that is not a transient provider error", async () => {
+    vi.useFakeTimers();
+    const calls = installFakes({
+      literature: async (_ctx, call) => {
+        if (call === 1) throw new Error(SECRET_MESSAGE);
+        if (call === 2) throw outage(400);
+        return { kind: "completed", output: {} };
+      },
+    });
+    const rec = recorder();
+    const run = literatureRun({ maxAttempts: 3, retryBackoffSeconds: BACKOFF });
+    let finished = false;
+    const done = go(run, rec).then(() => {
+      finished = true;
+    });
+
+    // No timer is advanced: a wait would leave the run unfinished.
+    await settle();
+    expect(finished).toBe(true);
+    await done;
+    expect(calls.literature).toBe(3);
+    expect(rec.finishes[0].status).toBe("succeeded");
+    expect(JSON.stringify(rec.snapshots)).not.toContain(BACKOFF_KEY);
+  });
+
+  it("does not wait after the last attempt: attempts_exhausted at once", async () => {
+    vi.useFakeTimers();
+    const calls = installFakes({
+      literature: async () => {
+        throw outage(503);
+      },
+    });
+    const rec = recorder();
+    const run = literatureRun({ maxAttempts: 1, retryBackoffSeconds: BACKOFF });
+    let finished = false;
+    const done = go(run, rec).then(() => {
+      finished = true;
+    });
+
+    await settle();
+    expect(finished).toBe(true);
+    await done;
+    expect(calls.literature).toBe(1);
+    expect(rec.finishes[0].failureReason?.code).toBe("attempts_exhausted");
+  });
+
+  it("a Cancel_Request during the wait ends the run cancelled with no new attempt", async () => {
+    vi.useFakeTimers();
+    const calls = installFakes({
+      literature: async () => {
+        throw outage(503);
+      },
+    });
+    // The read before the attempt is false; the request arrives during the wait.
+    const rec = recorder({ cancel: (i) => i >= 1 });
+    const run = literatureRun({ maxAttempts: 3, retryBackoffSeconds: BACKOFF });
+    const done = go(run, rec);
+
+    await settle();
+    expect(calls.literature).toBe(1);
+    expect(rec.finishes).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(BACKOFF * 1000);
+    await done;
+
+    expect(calls.literature).toBe(1);
+    expect(rec.starts).toHaveLength(1);
+    expect(rec.finishes).toHaveLength(1);
+    expect(rec.finishes[0].status).toBe("cancelled");
+    expect(rec.finishes[0].attemptId).toBeNull();
+  });
+
+  it("an abort during the wait ends the wait at once and abandons the run", async () => {
+    vi.useFakeTimers();
+    const calls = installFakes({
+      literature: async () => {
+        throw outage(503);
+      },
+    });
+    const rec = recorder();
+    const controller = new AbortController();
+    const run = literatureRun({ maxAttempts: 3, retryBackoffSeconds: BACKOFF });
+    const done = go(run, rec, controller.signal);
+
+    await settle();
+    expect(calls.literature).toBe(1);
+    expect(rec.log).not.toContain("abandonRun");
+    controller.abort();
+    await done; // no timer is advanced
+
+    expect(calls.literature).toBe(1);
+    expect(rec.log.at(-1)).toBe("abandonRun");
+    expect(rec.finishes).toHaveLength(0);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("a null stages.retry_backoff_seconds fails with config_error naming the key", async () => {
+    installFakes({
+      literature: async () => {
+        throw outage(503);
+      },
+    });
+    const rec = recorder();
+    const run = literatureRun({ maxAttempts: 3, retryBackoffSeconds: null });
+    await go(run, rec);
+
+    expect(rec.starts).toHaveLength(1);
+    expect(rec.finishes).toHaveLength(1);
+    expect(rec.finishes[0].status).toBe("failed");
+    expect(rec.finishes[0].failureReason).toEqual({
+      code: "config_error",
+      copy_key: "pipeline_run.failed_config",
+      stage: "literature",
+      config_file: "pipeline-runtime.yaml",
+      config_key: BACKOFF_KEY,
     });
   });
 });
