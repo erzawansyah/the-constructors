@@ -64,7 +64,7 @@ export function RoleToggle({
           <div
             key={role}
             data-slot="role-tile"
-            className="flex min-w-0 flex-1 basis-56 flex-col gap-1 rounded-lg border bg-card p-3 has-[[data-state=checked]]:border-accent-mark has-[[data-state=checked]]:bg-accent-mark/10"
+            className="flex min-w-0 flex-1 basis-56 flex-col gap-1 rounded-[1.5rem] border bg-card p-3 shadow-card has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 has-[[data-state=checked]]:border-accent-mark has-[[data-state=checked]]:bg-accent-mark/10"
           >
             <div className="flex items-center gap-2">
               <RadioGroupItem

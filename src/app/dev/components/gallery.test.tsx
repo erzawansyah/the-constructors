@@ -206,3 +206,33 @@ describe("visual-committee Tier B run-page gallery samples", () => {
     expect(samples.runPageLayout.bench.compact).toBe(true);
   });
 });
+
+describe("Committee in Color part C gallery samples", () => {
+  it("shows the restyled components in light and dark, the ladder at both widths and a wide report table", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const { container } = render(<ComponentGalleryPage />);
+    for (const selector of [
+      '[data-slot="ladder-narrow"] [data-slot="validity-ladder-full"]',
+      '[data-slot="ladder-wide"] [data-slot="validity-ladder-full"]',
+      '[data-slot="report-table-scroll"]',
+      '[data-slot="stage-chip"]',
+      '[data-slot="floor-card"]',
+      '[data-slot="catalog-card"]',
+    ]) {
+      const found = [...container.querySelectorAll(selector)];
+      expect(found.some((e) => e.closest(".dark") === null), selector).toBe(true);
+      expect(found.some((e) => e.closest(".dark") !== null), selector).toBe(true);
+    }
+    expect(container.textContent).toContain(samples.reportSectionSample.heading);
+  });
+
+  it("marks the new sample strings TEST ONLY", () => {
+    const strings = [
+      samples.reportSectionSample.heading,
+      ...samples.reportSectionSample.columns,
+      ...Object.values(samples.reportDroppedSample.memberNames),
+      ...Object.values(samples.reportDroppedSample.labels.table),
+    ];
+    for (const s of strings) expect(s).toContain("TEST ONLY");
+  });
+});

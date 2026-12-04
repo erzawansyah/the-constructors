@@ -282,6 +282,11 @@
   body {
     @apply bg-background text-foreground;
   }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+  }
   html {
     @apply font-sans;
     font-optical-sizing: auto;
@@ -291,6 +296,39 @@
 /* Committee in Color: large panels use 28px. Buttons are pills through the button variants. */
 .panel-lg {
   border-radius: 1.75rem;
+}
+
+/*
+ * A committee member's surface: the member tint is the background and small text
+ * sits on it, never on the member colour. In dark mode the tint is mixed into the
+ * card colour so light text keeps its contrast. The colour itself is used for
+ * fills only (rules, markers).
+ */
+.member-tint {
+  background-color: var(--member-tint);
+  color: var(--foreground);
+  border-color: color-mix(in oklch, var(--member-color) 35%, transparent);
+}
+.dark .member-tint {
+  background-color: color-mix(in oklch, var(--member-color) 20%, var(--card));
+}
+@media print {
+  :root.dark .member-tint {
+    background-color: var(--member-tint);
+  }
+}
+
+/* A table box that scrolls sideways shows soft edge shadows where more content waits. */
+.report-scroll {
+  background:
+    linear-gradient(to right, var(--card) 30%, transparent) left center / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--card) 30%, transparent) right center / 2rem 100% no-repeat local,
+    linear-gradient(to right, color-mix(in oklch, var(--foreground) 22%, transparent), transparent) left center / 0.75rem 100% no-repeat scroll,
+    linear-gradient(to left, color-mix(in oklch, var(--foreground) 22%, transparent), transparent) right center / 0.75rem 100% no-repeat scroll;
+}
+.report-scroll:focus-visible {
+  outline: 2px solid var(--accent-mark);
+  outline-offset: 2px;
 }
 
 /* Report page print view (report-and-review FR-REP-52). */

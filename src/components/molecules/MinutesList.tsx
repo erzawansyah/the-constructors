@@ -1,7 +1,10 @@
+import type { CSSProperties } from "react";
+
 import { MemberPortrait } from "@/components/atoms/MemberPortrait";
 import { RunStateChip } from "@/components/atoms/RunStateChip";
 import { iconFor } from "@/components/molecules/stage-status-icons";
 import type { StageDisplayStatus, Tone } from "@/lib/run-screen/view";
+import { AGENT_COLORS } from "@/lib/visual/portrait-geometry";
 import { seatStateFor } from "@/lib/visual/seat-state";
 import type { StageName } from "@/pipeline/registry";
 
@@ -31,7 +34,13 @@ export function MinutesList({ heading, items }: MinutesListProps) {
           <li
             key={item.key}
             data-stage={item.key}
-            className="flex min-w-0 items-start gap-3 rounded-lg border bg-card px-3 py-2"
+            style={
+              {
+                "--member-color": AGENT_COLORS[item.key].color,
+                "--member-tint": AGENT_COLORS[item.key].tint,
+              } as CSSProperties
+            }
+            className="member-tint flex min-w-0 items-start gap-3 rounded-2xl border px-3 py-2 shadow-[inset_4px_0_0_var(--member-color)]"
           >
             <MemberPortrait stage={item.key} state={seatStateFor(item.status)} className="size-9 shrink-0" />
             <div className="flex min-w-0 flex-1 flex-col gap-1">

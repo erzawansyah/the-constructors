@@ -39,3 +39,13 @@ describe("FloorCard", () => {
     expect(container.querySelector('[data-slot="floor-card"]')?.getAttribute("data-state")).toBe("asking");
   });
 });
+
+describe("FloorCard member tint", () => {
+  it("takes the member tint as background and keeps the member colour for fills", () => {
+    const { container } = render(<FloorCard {...base} state="working" />);
+    const card = container.querySelector("[data-slot=floor-card]") as HTMLElement;
+    expect(card.className).toContain("member-tint");
+    expect(card.style.getPropertyValue("--member-tint").toLowerCase()).toBe("#f8e6d6");
+    expect(card.style.getPropertyValue("--member-color").toLowerCase()).toBe("#d98c4a");
+  });
+});

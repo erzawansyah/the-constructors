@@ -37,9 +37,9 @@ export function DimensionFeedback(props: DimensionFeedbackProps) {
     <section
       data-slot="dimension-feedback"
       data-tier={props.tier}
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-2 border-b pb-4 last:border-b-0 last:pb-0"
     >
-      <h2 className="text-base font-medium">{props.dimensionName}</h2>
+      <h2 className="font-heading text-base font-medium">{props.dimensionName}</h2>
       {props.tier === 1 ? (
         <>
           <p className="text-2xl">

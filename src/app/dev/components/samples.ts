@@ -616,3 +616,83 @@ export const runPageLayout: { bench: BenchProps; minutes: typeof minutesSample }
   },
   minutes: minutesSample,
 };
+
+/** Committee in Color part C: a report section with a wide table (scrolls inside its own box). */
+export const reportSectionSample = {
+  id: "TEST-ONLY-gallery-report-section",
+  heading: "TEST ONLY report section heading",
+  columns: [
+    "TEST ONLY item",
+    "TEST ONLY text",
+    "TEST ONLY stage",
+    "TEST ONLY reason",
+    "TEST ONLY metrics",
+    "TEST ONLY threshold",
+    "TEST ONLY config hash",
+  ],
+  rows: [
+    [
+      "TEST ONLY it-1@v1",
+      "TEST ONLY a long item text that wraps inside its cell instead of widening the page",
+      "TEST ONLY stage a",
+      "TEST ONLY reason a",
+      "TEST ONLY metrics a",
+      0.25,
+      "TEST ONLY hash 0123456789abcdef0123456789abcdef",
+    ],
+    [
+      "TEST ONLY it-2@v1",
+      "TEST ONLY second item text",
+      "TEST ONLY stage b",
+      "TEST ONLY reason b",
+      "TEST ONLY metrics b",
+      0.5,
+      "TEST ONLY hash fedcba9876543210fedcba9876543210",
+    ],
+  ],
+} as const;
+
+/** The stage chip of a dropped item: member names are TEST ONLY here (real ones come from copy). */
+export const reportDroppedSample = {
+  decimals: 2,
+  memberNames: {
+    structural_screening: "TEST ONLY The Analyst",
+    content_panel: "TEST ONLY The Panel",
+  },
+  labels: {
+    section: "TEST ONLY dropped items",
+    none: "TEST ONLY none",
+    notComputed: "TEST ONLY not computed",
+    table: {
+      item: "TEST ONLY item",
+      text: "TEST ONLY text",
+      stage: "TEST ONLY stage",
+      reason: "TEST ONLY reason",
+      metrics: "TEST ONLY metrics",
+      threshold: "TEST ONLY threshold",
+      config_hash: "TEST ONLY config hash",
+    },
+  },
+  dropped: [
+    {
+      itemRef: "TEST ONLY it-5@v1",
+      itemText: "TEST ONLY dropped item text",
+      stage: "structural_screening",
+      reason: "TEST ONLY reason",
+      metricValues: { sample: 0.9 },
+      thresholdValue: 0.25,
+      configHash: "TEST ONLY hash",
+      createdAt: "2026-01-01T00:00:00Z",
+    },
+    {
+      itemRef: "TEST ONLY it-6@v1",
+      itemText: "TEST ONLY other dropped item text",
+      stage: "content_panel",
+      reason: "TEST ONLY reason",
+      metricValues: null,
+      thresholdValue: null,
+      configHash: null,
+      createdAt: "2026-01-01T00:00:00Z",
+    },
+  ],
+};

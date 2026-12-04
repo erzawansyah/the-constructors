@@ -118,9 +118,9 @@ export function MeasureBox({
         event.preventDefault();
         submit();
       }}
-      className="flex w-full flex-col gap-4"
+      className="panel-lg flex w-full flex-col gap-4 border bg-card p-5 shadow-card"
     >
-      <h2 id={headingId} className="text-xl font-semibold">
+      <h2 id={headingId} className="font-heading text-xl font-semibold">
         {heading}
       </h2>
       {tagline !== undefined ? (
@@ -138,7 +138,7 @@ export function MeasureBox({
         aria-describedby={
           message !== undefined && message !== "" ? errorId : undefined
         }
-        className="field-sizing-content max-h-64 min-h-24 w-full resize-y rounded-lg border border-input bg-transparent px-2.5 py-2 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+        className="field-sizing-content max-h-64 min-h-24 w-full resize-y rounded-[1.5rem] border border-input bg-transparent px-4 py-3 text-base outline-none placeholder:text-muted-foreground focus-visible:border-accent-mark focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
       />
       <RoleToggle
         value={role}

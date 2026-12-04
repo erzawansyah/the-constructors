@@ -1,7 +1,8 @@
-import { useId, type ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 
 import { MemberPortrait } from "@/components/atoms/MemberPortrait";
 import { RunStateChip } from "@/components/atoms/RunStateChip";
+import { AGENT_COLORS } from "@/lib/visual/portrait-geometry";
 import type { SeatState } from "@/lib/visual/seat-state";
 import type { StageName } from "@/pipeline/registry";
 
@@ -17,7 +18,11 @@ export type FloorCardProps = {
   children?: ReactNode;
 };
 
-const NAME_CLASSES = "font-display text-title [overflow-wrap:anywhere]";
+const NAME_CLASSES = "font-heading text-title [overflow-wrap:anywhere]";
+
+function memberVars(look: { color: string; tint: string }): CSSProperties {
+  return { "--member-color": look.color, "--member-tint": look.tint } as CSSProperties;
+}
 
 /**
  * The member who has the floor: working (typing indicator) or asking (the
@@ -35,12 +40,14 @@ export function FloorCard({
   children,
 }: FloorCardProps) {
   const id = useId();
+  const look = AGENT_COLORS[stage];
   return (
     <section
       data-slot="floor-card"
       data-state={state}
       aria-labelledby={id}
-      className="space-y-4 rounded-xl border bg-card p-4 shadow-card min-[760px]:p-6"
+      style={memberVars(look)}
+      className="member-tint space-y-4 rounded-[1.5rem] border p-4 shadow-card min-[760px]:p-6"
     >
       <header className="flex min-w-0 items-center gap-4">
         <MemberPortrait

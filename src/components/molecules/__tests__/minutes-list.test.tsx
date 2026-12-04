@@ -43,3 +43,16 @@ describe("MinutesList", () => {
     expect(container.querySelector("p")?.textContent).toBe("<b>TEST ONLY</b>");
   });
 });
+
+describe("MinutesList member tint", () => {
+  it("gives each row its member tint and colour variables", () => {
+    const { container } = render(<MinutesList heading="TEST ONLY h" items={base} />);
+    const rows = Array.from(container.querySelectorAll<HTMLElement>("li"));
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(row.className).toContain("member-tint");
+      expect(row.style.getPropertyValue("--member-tint")).not.toBe("");
+      expect(row.style.getPropertyValue("--member-color")).not.toBe("");
+    }
+  });
+});

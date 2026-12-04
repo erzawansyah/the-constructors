@@ -37,7 +37,7 @@ export function ConsentScreen({
   }
   return (
     <section data-slot="consent-screen" className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{title}</h1>
+      <h1 className="font-heading text-2xl font-semibold">{title}</h1>
       <p data-slot="consent-intro" className="text-sm text-muted-foreground">
         {intro}
       </p>

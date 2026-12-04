@@ -30,6 +30,10 @@ import { ScaleDetail } from "@/components/organisms/ScaleDetail";
 import { ShareButton } from "@/components/organisms/ShareButton";
 import { PageShell } from "@/components/templates/PageShell";
 import { MinutesList } from "@/components/molecules/MinutesList";
+import { ReportSection } from "@/components/molecules/ReportSection";
+import { ReportTable } from "@/components/molecules/ReportTable";
+import { ReportDropped } from "@/components/organisms/report/ReportDropped";
+import { Button } from "@/components/ui/button";
 import { GalleryInteractive } from "./GalleryInteractive";
 import {
   cancelledOutcome,
@@ -57,6 +61,8 @@ import {
   stubNoticeText,
   terminalPanels,
   progressTemplate,
+  reportDroppedSample,
+  reportSectionSample,
   resultViews,
   rungLabels,
   scaleDetail,
@@ -308,6 +314,71 @@ export default function ComponentGalleryPage() {
                     <MinutesList {...runPageLayout.minutes} />
                   </div>
                 </div>
+              </Block>
+            </div>
+          );
+        })}
+
+        <h2 className="text-lg font-medium">Committee in Color part C, light and dark</h2>
+        {[false, true].map((isDark) => {
+          const mode = isDark ? "dark" : "light";
+          return (
+            <div
+              key={mode}
+              className={(isDark ? "dark " : "") + "flex min-w-0 flex-col gap-4 rounded-lg bg-background p-3 text-foreground"}
+            >
+              <Block title={`Buttons: primary, outline, wrapping row (${mode})`}>
+                <div className="flex flex-wrap gap-3">
+                  <Button type="button">TEST ONLY primary</Button>
+                  <Button type="button" variant="outline">TEST ONLY outline</Button>
+                  <Button type="button" disabled>TEST ONLY disabled</Button>
+                </div>
+              </Block>
+              <Block title={`ValidityLadderFull, narrow 360 px (${mode})`}>
+                <div data-slot="ladder-narrow" className="w-[360px] max-w-full">
+                  <ValidityLadderFull
+                    tier={validity.tier}
+                    rungLabels={rungLabels}
+                    humanGate={validity.humanGate}
+                    disclaimer={validity.disclaimer}
+                    heading={`TEST ONLY ladder narrow ${mode}`}
+                    maxRungNote="TEST ONLY max rung note"
+                  />
+                </div>
+              </Block>
+              <Block title={`ValidityLadderFull, wide 720 px (${mode})`}>
+                <div data-slot="ladder-wide" className="w-[720px] max-w-full">
+                  <ValidityLadderFull
+                    tier={validity.tier}
+                    rungLabels={rungLabels}
+                    humanGate={validity.humanGate}
+                    disclaimer={validity.disclaimer}
+                    heading={`TEST ONLY ladder wide ${mode}`}
+                    maxRungNote="TEST ONLY max rung note"
+                  />
+                </div>
+              </Block>
+              <Block title={`CatalogCard: app-built tint, external card colour (${mode})`}>
+                {catalogCards.map((card) => (
+                  <CatalogCard key={card.name} {...card} />
+                ))}
+              </Block>
+              <Block title={`Report section with a wide table (${mode})`}>
+                <ReportSection id={`${reportSectionSample.id}-${mode}`} heading={reportSectionSample.heading}>
+                  <ReportTable
+                    columns={reportSectionSample.columns}
+                    rows={reportSectionSample.rows.map((row) =>
+                      row.map((cell, i) => (i === 5 ? <MonoNumber key={i} value={cell} /> : cell)),
+                    )}
+                  />
+                </ReportSection>
+              </Block>
+              <Block title={`ReportDropped with stage chips (${mode})`}>
+                <ReportDropped {...reportDroppedSample} />
+              </Block>
+              <Block title={`RunList and DashboardList (${mode})`}>
+                <RunList {...runList} />
+                <DashboardList {...dashboardList} />
               </Block>
             </div>
           );

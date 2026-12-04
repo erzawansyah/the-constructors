@@ -67,4 +67,24 @@ describe("ValidityLadderFull visual changes", () => {
     cleanup();
     expect(renderLadder().container.querySelector("[data-slot=validity-max-rung-note]")).toBeNull();
   });
+
+  it("marks the reached rung with accent-mark and aria-current, one marker per rung for the narrow list", () => {
+    const { container } = renderLadder();
+    const current = container.querySelectorAll("[aria-current=step]");
+    expect(current).toHaveLength(1);
+    expect((current[0] as HTMLElement).dataset.rung).toBe("2");
+    expect(current[0].className).toContain("border-accent-mark");
+    expect(container.querySelectorAll("[data-slot=rung-marker]")).toHaveLength(5);
+    container.querySelectorAll("[data-slot=rung-marker]").forEach((m) => {
+      expect(m.getAttribute("aria-hidden")).toBe("true");
+    });
+  });
+
+  it("draws the human gate as a heavy rule, dashed from the wide layout", () => {
+    const { container } = renderLadder();
+    const gate = container.querySelector("[data-slot=validity-human-gate]") as HTMLElement;
+    expect(gate.className).toContain("border-y-4");
+    expect(gate.className).toContain("@min-[600px]:border-dashed");
+    expect(gate.className).toContain("@min-[600px]:border-l-4");
+  });
 });
