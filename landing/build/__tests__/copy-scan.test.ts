@@ -74,8 +74,9 @@ afterAll(() => {
 });
 
 describe("landing copy scan", () => {
-  it("scans all seven pages", () => {
-    expect(pages).toHaveLength(7);
+  it("scans the seven content pages and the 404 page", () => {
+    expect(pages).toHaveLength(8);
+    expect(pages.map(([file]) => file)).toContain("404.html");
   });
 
   it("finds no forbidden or diagnostic wording in any page", () => {

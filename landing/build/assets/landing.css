@@ -589,6 +589,16 @@ hr {
 .section-ladder {
   background: var(--muted);
 }
+/* 404.html: heading and two links */
+.not-found h1 {
+  margin: 0 0 24px;
+}
+.not-found-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+}
 .section-head {
   display: flex;
   flex-direction: column;
@@ -1123,10 +1133,12 @@ hr {
 .prose a {
   overflow-wrap: anywhere;
 }
+/* Clears the sticky header (one row, min-height 72px at every width) when an
+   "On this page" link jumps to a heading. */
 .prose h2[id],
 .prose h3[id],
 .prose a[id] {
-  scroll-margin-top: 1rem;
+  scroll-margin-top: 6rem;
 }
 .table-wrap {
   overflow-x: auto;

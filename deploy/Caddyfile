@@ -5,6 +5,12 @@
 # requests no certificates. No port is published on the host.
 {
 	auto_https off
+	# cloudflared reaches Caddy over the private Compose network. Trusting it
+	# keeps the X-Forwarded-Proto (https) and X-Forwarded-Host it sets, so the
+	# app builds https share links. Reload Caddy after changing this block.
+	servers {
+		trusted_proxies static private_ranges
+	}
 }
 http://www.{$ROOT_DOMAIN} {
 	redir https://{$ROOT_DOMAIN}{uri} permanent
@@ -15,6 +21,13 @@ http://{$ROOT_DOMAIN} {
 	encode zstd gzip
 	root * /srv/landing
 	file_server
+	# Unknown paths get the landing build's 404.html with status 404.
+	handle_errors 404 {
+		rewrite * /404.html
+		file_server {
+			status 404
+		}
+	}
 }
 # With the landing profile on (docker compose --profile tunnel --profile landing up -d),
 # comment out the static block above and uncomment this one, then reload Caddy:

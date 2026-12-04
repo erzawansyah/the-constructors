@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { NavLink } from "@/components/atoms/NavLink";
 import { Button } from "@/components/ui/button";
 
 export type ConsentScreenProps = {
@@ -13,6 +14,8 @@ export type ConsentScreenProps = {
   declineLabel: string;
   /** Shown after decline; nothing is submitted (Requirement 7.6). */
   declineClosing: string;
+  /** Link to the catalog shown under the closing text, so the page is no dead end. */
+  catalogLink: { href: string; label: string };
   /** Called on agree; the page then shows the first item (Requirement 7.7). */
   onAgree: () => void;
 };
@@ -25,14 +28,16 @@ export function ConsentScreen({
   agreeLabel,
   declineLabel,
   declineClosing,
+  catalogLink,
   onAgree,
 }: ConsentScreenProps) {
   const [declined, setDeclined] = useState(false);
   if (declined) {
     return (
-      <p data-slot="consent-declined" role="status">
-        {declineClosing}
-      </p>
+      <div data-slot="consent-declined" className="flex flex-col items-start gap-4">
+        <p role="status">{declineClosing}</p>
+        <NavLink href={catalogLink.href}>{catalogLink.label}</NavLink>
+      </div>
     );
   }
   return (

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { unsetError } from "../../../src/lib/config";
 import { attainableICvi, derived, formatList } from "../derived";
-import { resolvePlaceholders, type PlaceholderContext } from "../placeholders";
+import { resolvePlaceholders, validSiteUrl, type PlaceholderContext } from "../placeholders";
 
 const SOURCE = "landing/content/test.md";
 const ctx: PlaceholderContext = { appUrl: "https://app.example.test" };
@@ -115,5 +115,22 @@ describe("derived values", () => {
 
   it("returns undefined for an unknown name", () => {
     expect(derived("nope")).toBeUndefined();
+  });
+});
+
+describe("validSiteUrl", () => {
+  it.each([undefined, "", "   "])("treats SITE_URL %j as unset", (siteUrl) => {
+    expect(validSiteUrl(siteUrl)).toBeUndefined();
+  });
+
+  it("accepts an http(s) URL and removes the trailing slash", () => {
+    expect(validSiteUrl(" https://site.example.test/ ")).toBe("https://site.example.test");
+  });
+
+  it("rejects a SITE_URL that is not an http(s) URL, naming SITE_URL", () => {
+    expect(() => validSiteUrl("not a url")).toThrow("SITE_URL is not a valid URL");
+    expect(() => validSiteUrl("ftp://site.example.test")).toThrow(
+      "SITE_URL must be an http or https URL",
+    );
   });
 });

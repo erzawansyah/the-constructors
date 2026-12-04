@@ -132,6 +132,9 @@ export const copySchema = z.strictObject({
     theme_toggle: text(),
     footer_license: text(),
     footer_source: text(),
+    // Approved by the owner (5 Dec 2026): the app's not-found page.
+    not_found_heading: text(),
+    not_found_link: text(),
   }),
   auth: z.strictObject({
     email_label: text(),
@@ -181,6 +184,8 @@ export const copySchema = z.strictObject({
     share_label: text(),
     share_confirm: text(),
     intro_template: openTemplate("{scale_name}", "{item_count}"),
+    // Approved by the owner (5 Dec 2026): link after declining consent.
+    decline_catalog_link: text(),
   }),
   feedback: z.strictObject({
     tier1: text(),
@@ -410,6 +415,8 @@ export const copySchema = z.strictObject({
     table_difference: openText(),
     table_file: openText(),
     table_hash: openText(),
+    // Approved by the owner (5 Dec 2026): report page link to the scale page.
+    scale_page_link: text(),
   }),
   // report-and-review FR-REV-27: Owner_Wording_Keys and Drafted_Chrome_Keys, null until the owner approves the text.
   review: z.strictObject({

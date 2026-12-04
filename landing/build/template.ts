@@ -52,6 +52,32 @@ export interface PageInput {
   headings: Heading[];
   /** Docs pages in `order`, with the current page flagged. */
   docsLinks: DocsLink[];
+  /** Validated SITE_URL (no trailing slash); absolute Open Graph URLs need it. */
+  siteUrl?: string;
+  /** The page's own URL path ("/", "/docs/faq/"); absent for the not-found page. */
+  path?: string;
+  /** True when landing/public holds og-image.png, so og:image can point at it. */
+  hasOgImage?: boolean;
+}
+
+/** Published by the build from landing/public (1200 x 630). */
+export const OG_IMAGE_PATH = "/og-image.png";
+
+/** Open Graph and Twitter card tags. Absolute URLs only when SITE_URL is set. */
+function socialMeta(input: PageInput): string[] {
+  const meta = (property: string, content: string) =>
+    `<meta property="${property}" content="${escapeHtml(content)}">`;
+  const tags = [
+    meta("og:title", input.title),
+    meta("og:description", input.description),
+    meta("og:type", "website"),
+    `<meta name="twitter:card" content="summary_large_image">`,
+  ];
+  if (input.siteUrl !== undefined) {
+    if (input.path !== undefined) tags.push(meta("og:url", `${input.siteUrl}${input.path}`));
+    if (input.hasOgImage === true) tags.push(meta("og:image", `${input.siteUrl}${OG_IMAGE_PATH}`));
+  }
+  return tags;
 }
 
 /** A button that nav.js reveals; without JS the nav it controls stays visible. */
@@ -137,6 +163,37 @@ function main(input: PageInput): string {
   ].join("\n");
 }
 
+/**
+ * The not-found page (written as 404.html and served by Caddy for unknown
+ * paths): the shared frame, the heading and links to Home and Docs.
+ */
+export function renderNotFound(input: {
+  heading: string;
+  appUrl: string;
+  docsLinks: DocsLink[];
+  siteUrl?: string;
+}): string {
+  const body = [
+    '<section class="section not-found"><div class="wrap">',
+    `<h1>${escapeHtml(input.heading)}</h1>`,
+    '<p class="not-found-links">',
+    `<a class="button" href="/">${CHROME.home}</a>`,
+    `<a class="button button-outline" href="/docs/">${CHROME.docs}</a>`,
+    "</p>",
+    "</div></section>",
+  ].join("\n");
+  return renderDocument({
+    title: input.heading,
+    description: input.heading,
+    appUrl: input.appUrl,
+    kind: "home",
+    body,
+    headings: [],
+    docsLinks: input.docsLinks.map((l) => ({ ...l, current: false })),
+    ...(input.siteUrl === undefined ? {} : { siteUrl: input.siteUrl }),
+  });
+}
+
 /** The complete HTML document of one page. */
 export function renderDocument(input: PageInput): string {
   return [
@@ -151,6 +208,7 @@ export function renderDocument(input: PageInput): string {
     '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
     `<title>${escapeHtml(input.title)}</title>`,
     `<meta name="description" content="${escapeHtml(input.description)}">`,
+    ...socialMeta(input),
     '<link rel="preconnect" href="https://fonts.googleapis.com">',
     '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>',
     `<link rel="stylesheet" href="${escapeHtml(FONTS_URL)}">`,

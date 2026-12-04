@@ -421,7 +421,10 @@ describe("Property 20: untrusted text in an attempt of the core", () => {
             ),
             step.tool(DRAFT, { toolName: STRUCTURED_TOOL }),
             step.tool(
-              { question: "TEST ONLY question?", options },
+              {
+                question: "TEST ONLY question?",
+                options: { A: options[0], B: options[1] },
+              },
               { toolName: STRUCTURED_TOOL },
             ),
           ]);

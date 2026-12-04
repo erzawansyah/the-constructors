@@ -377,6 +377,8 @@ const COPY_LEAVES = table([
   ["site.theme_toggle", "text"],
   ["site.footer_license", "text"],
   ["site.footer_source", "text"],
+  ["site.not_found_heading", "text"],
+  ["site.not_found_link", "text"],
   ["auth.email_label", "text"],
   ["auth.password_label", "text"],
   ["auth.sign_in_button", "text"],
@@ -431,6 +433,7 @@ const COPY_LEAVES = table([
       requiredPlaceholders: ["{scale_name}", "{item_count}"],
     },
   ],
+  ["respondent.decline_catalog_link", "text"],
   ["feedback.tier1", "text"],
   [
     "feedback.tier2",
@@ -682,6 +685,7 @@ const COPY_LEAVES = table([
   ["report.table_difference", "openText"],
   ["report.table_file", "openText"],
   ["report.table_hash", "openText"],
+  ["report.scale_page_link", "text"],
   ["review.policy_confirm", "openText"],
   [
     "review.dimension_minimum_warning",

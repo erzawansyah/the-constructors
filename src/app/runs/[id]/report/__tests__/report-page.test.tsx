@@ -93,6 +93,23 @@ describe("ReportPage", () => {
     expect(html).toContain(`/runs/${TEST_RUN_ID}/report/export`);
   });
 
+  it("labels the link to the scale page with report.scale_page_link, not the scale page's report link", async () => {
+    setConfig();
+    viewMock.mockResolvedValue({
+      kind: "ready",
+      report: structuredClone(TEST_ONLY_RUN_REPORT),
+      scaleId: TEST_SCALE_ID,
+      validityTier: 3,
+      edits: [],
+      scaleExists: true,
+    });
+    const html = await render(TEST_RUN_ID);
+    const copyDoc = YAML.parse(readCommittedConfigText("copy")) as Tree;
+    const link = new RegExp(`href="/dashboard/scales/${TEST_SCALE_ID}"[^>]*>([^<]*)<`).exec(html);
+    expect(link?.[1]).toBe(copyDoc.report.scale_page_link);
+    expect(html).not.toContain(String(copyDoc.review.report_link));
+  });
+
   it("omits the review link when the scale is gone", async () => {
     setConfig();
     viewMock.mockResolvedValue({

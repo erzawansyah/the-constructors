@@ -64,6 +64,12 @@ It reads `landing/content` and `app-config` and writes `landing/dist`, which Cad
 
 For local use without Docker: `APP_URL=https://app.example.com npm run landing:build`.
 
+`SITE_URL` (optional) is the public URL of the landing site, for example `https://example.com`. With it, every page carries absolute `og:url` and, when `landing/public/og-image.png` exists, `og:image` tags for link previews. Without it, pages carry only `og:title`, `og:description`, `og:type` and `twitter:card`. A value that is set must be an http or https URL, or the build fails naming `SITE_URL`.
+
+The build also writes `landing/dist/404.html`. The root-domain block in `deploy/Caddyfile` serves it with status 404 for unknown paths (`handle_errors 404`).
+
+After changing `deploy/Caddyfile`, reload Caddy: `docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile`. The production Caddyfile trusts the private Compose network (`trusted_proxies static private_ranges`) so the `X-Forwarded-Proto: https` set by cloudflared reaches the app and share links use https.
+
 ## Optional landing service (nginx)
 
 ```bash

@@ -6,6 +6,7 @@ import { PageShell } from "@/components/templates/PageShell";
 import { assertValidityTier } from "@/components/molecules/validity-tier";
 import { withConfigErrorSurfaced } from "@/lib/config/surface-config-error";
 import { copy } from "@/lib/copy/copy";
+import { requestOrigin } from "@/lib/http/request-origin";
 import { classifyEdits, readScaleEdits, type EditsClient } from "@/lib/review/edited";
 import { createClient } from "@/lib/supabase/server";
 import { DraftReview } from "./DraftReview";
@@ -24,16 +25,6 @@ function str(value: unknown, what: string): string {
   return value;
 }
 
-/** Origin of the current request, from the proxy-forwarded headers. */
-async function requestOrigin(): Promise<string> {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  if (host === null) throw new Error("The request has no host header; cannot build share URLs.");
-  const forwarded = h.get("x-forwarded-proto");
-  // Without a forwarded protocol the request reached Next.js directly (local development).
-  const proto = forwarded === null ? "http" : forwarded.split(",")[0].trim();
-  return `${proto}://${host}`;
-}
 
 export default async function ScaleDetailPage({
   params,
@@ -134,7 +125,7 @@ export default async function ScaleDetailPage({
       .eq("purpose", "share")
       .order("created_at", { ascending: false });
     if (linkError !== null) throw new Error(`Could not load share links: ${linkError.message}`);
-    const origin = await requestOrigin();
+    const origin = requestOrigin(await headers());
     const links: ShareLinkItem[] = linkRows.map((l) => ({
       url: `${origin}/s/${encodeURIComponent(l.token)}`,
       active: l.active,

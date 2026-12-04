@@ -15,6 +15,12 @@ http://{$ROOT_DOMAIN} {
 	encode zstd gzip
 	root * /srv/landing
 	file_server
+	handle_errors 404 {
+		rewrite * /404.html
+		file_server {
+			status 404
+		}
+	}
 }
 
 http://{$APP_DOMAIN} {

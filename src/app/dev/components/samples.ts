@@ -199,6 +199,7 @@ export const consent = {
   agreeLabel: "TEST ONLY agree",
   declineLabel: "TEST ONLY decline",
   declineClosing: "TEST ONLY decline closing",
+  catalogLink: { href: "/TEST ONLY catalog", label: "TEST ONLY browse published scales" },
 } as const;
 
 export const runner = {

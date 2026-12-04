@@ -78,7 +78,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
             backToRun={{ href: runHref, label: labels.text.back_to_run }}
             reviewLink={
               scaleExists
-                ? { href: `/dashboard/scales/${scaleId}`, label: copy("review.report_link") }
+                ? { href: `/dashboard/scales/${scaleId}`, label: labels.text.scale_page_link }
                 : null
             }
             exportLink={{ href: `${runHref}/report/export`, label: labels.text.export_link }}

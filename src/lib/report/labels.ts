@@ -43,6 +43,7 @@ const TEXT_KEYS = [
   "rehearsal_skipped",
   "no_edits",
   "empty_search_note",
+  "scale_page_link",
 ] as const;
 
 const TABLE_KEYS = [
