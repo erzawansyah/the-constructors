@@ -12,7 +12,7 @@ Anyone with a link, or anyone browsing the catalog, can fill in a published scal
 not need an account.
 
 <Figure id="F-14" src="/docs/f14-catalog.png" ratio="16:10"
-  alt="The catalog page: a search box and cards for published scales, each with its name, item count, response count and, for established scales, citation and license."
+  alt="The catalog: a search box and cards for published scales, each with its name, citation, DOI, license, a Take this scale button and the response count."
   caption="The catalog lists scales built here and established scales with open licenses." />
 
 ## What happens
@@ -27,7 +27,7 @@ not need an account.
   caption="Consent comes first. Nothing is saved if you decline." />
 
 <Figure id="F-16" src="/docs/f16-item.png" ratio="4:3"
-  alt="One item of a scale on a phone screen: the progress line 'Item 3 of 12', the item text, five answer options from 'Strongly disagree' to 'Strongly agree', and Back and Next buttons."
+  alt="One item of a scale on a phone screen: the progress line 'Item 3 of 20', the item text, five answer options from 'Very Inaccurate' to 'Very Accurate', and Back and Next buttons."
   caption="One item at a time, on the same answer scale throughout." />
 
 <a id="your-data"></a>

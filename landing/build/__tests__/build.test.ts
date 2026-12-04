@@ -65,6 +65,15 @@ describe("buildLanding", () => {
     }
   });
 
+  it("links the favicons in every page head", () => {
+    for (const [file, html] of htmlPages(outDir)) {
+      const head = html.slice(0, html.indexOf("</head>"));
+      expect(head, file).toContain('<link rel="icon" href="/favicon.ico" sizes="32x32">');
+      expect(head, file).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml">');
+      expect(head, file).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png">');
+    }
+  });
+
   it("loads the three fonts of the app", () => {
     const home = read(outDir, "index.html");
     expect(home).toContain("family=Fraunces");
