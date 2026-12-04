@@ -11,54 +11,25 @@
  * Required labels are checked by presence (substring, case-insensitive), so
  * owner wording edits elsewhere in the file keep this test green.
  *
- * This file holds the single list of forbidden phrases and diagnostic terms
- * (see the `user-facing-copy` steering). Add new terms here and in the design.
+ * The single list of forbidden phrases and diagnostic terms lives in
+ * `copy-rules.ts` (see the `user-facing-copy` steering). Add new terms there
+ * and in the design.
  */
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import YAML from "yaml";
 import { ConfigError } from "../errors";
 import { parseConfigText } from "../parse";
+import {
+  DIAGNOSIS_PATTERN,
+  DIAGNOSTIC_TERMS,
+  FORBIDDEN_PHRASES,
+  VALIDATION_PATTERN,
+  termPattern,
+} from "./copy-rules";
 import { readCommittedConfigText } from "./fixtures";
 
 const COPY_PATH = path.resolve(process.cwd(), "app-config", "copy-text.yaml");
-
-/** Forbidden evidence claims (Requirement 7.9). */
-const FORBIDDEN_PHRASES: readonly string[] = [
-  "content validity",
-  "expert panel validation",
-  "pilot study",
-  "preliminary evidence",
-  "factor structure",
-];
-
-/** "validation" is allowed only as "not validation" (Requirement 7.9). */
-const VALIDATION_PATTERN = /(?<!\bnot )\bvalidation\b/i;
-
-/** Diagnostic language and condition names (Requirement 7.10). */
-const DIAGNOSTIC_TERMS: readonly string[] = [
-  "high risk",
-  "low risk",
-  "at risk",
-  "you have",
-  "disorder",
-  "diagnosed",
-  "depression",
-  "anxiety disorder",
-  "ADHD",
-  "PTSD",
-];
-
-/** "diagnosis" is allowed only as "not a diagnosis" (Requirement 16.1). */
-const DIAGNOSIS_PATTERN = /(?<!\bnot a )\bdiagnosis\b/i;
-
-function escapeRegExp(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function termPattern(term: string): RegExp {
-  return new RegExp(`\\b${escapeRegExp(term)}\\b`, "i");
-}
 
 interface StringEntry {
   key: string;
