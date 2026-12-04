@@ -75,8 +75,12 @@ export function buildLanding(options: BuildOptions): string[] {
     .filter((p) => p.meta.slug !== "home")
     .sort((a, b) => a.meta.order - b.meta.order || a.meta.nav_label.localeCompare(b.meta.nav_label));
 
-  fs.rmSync(options.outDir, { recursive: true, force: true });
+  // Empty the folder instead of removing it: a running Caddy bind-mounts it, and a
+  // new directory would leave that mount pointing at the deleted one.
   fs.mkdirSync(options.outDir, { recursive: true });
+  for (const entry of fs.readdirSync(options.outDir)) {
+    fs.rmSync(path.join(options.outDir, entry), { recursive: true, force: true });
+  }
   const written: string[] = [];
 
   for (const page of pages) {
