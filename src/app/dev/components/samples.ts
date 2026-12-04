@@ -443,7 +443,16 @@ type StageKey = StageName;
 export const memberSeatSamples: {
   stage: StageKey;
   state: SeatStateName;
-}[] = (["interviewer", "item_writer"] as const).flatMap((stage) =>
+}[] = ([
+  "interviewer",
+  "literature",
+  "item_writer",
+  "language_reviewer",
+  "content_panel",
+  "structural_screening",
+  "simulation",
+  "reporter",
+] as const).flatMap((stage) =>
   (
     [
       "idle",

@@ -53,7 +53,7 @@ describe("CommitteeBench compact (visual-committee FR-VIS-47)", () => {
     for (const t of ["TEST ONLY name", "TEST ONLY role", "TEST ONLY status"]) {
       expect(container.textContent).toContain(t);
     }
-    expect(container.querySelector("[data-slot=member-seat]")).not.toBeNull();
+    expect(container.querySelector("[data-slot=member-portrait]")).not.toBeNull();
   });
 
   it("is not sr-only without compact", () => {

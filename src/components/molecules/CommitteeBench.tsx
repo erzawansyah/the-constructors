@@ -1,4 +1,4 @@
-import { MemberSeat } from "@/components/atoms/MemberSeat";
+import { MemberPortrait } from "@/components/atoms/MemberPortrait";
 import { RunStateChip } from "@/components/atoms/RunStateChip";
 import { iconFor } from "@/components/molecules/stage-status-icons";
 import type { StageDisplayStatus, Tone } from "@/lib/run-screen/view";
@@ -19,7 +19,7 @@ export type CommitteeBenchProps = {
   currentStepLabel: string;
   currentStage: StageName | null;
   items: CommitteeBenchItem[];
-  /** Below 760 px: seats in one row, name, role and status visually hidden (`sr-only`) but still in the tree. */
+  /** Below 760 px: portraits in one row, name, role and status visually hidden (`sr-only`) but still in the tree. */
   compact?: boolean;
 };
 
@@ -31,7 +31,7 @@ export function CommitteeBench({
   items,
   compact = false,
 }: CommitteeBenchProps) {
-  // Compact: below 760 px the seats sit in one row and the text stays in the tree for screen readers.
+  // Compact: below 760 px the portraits sit in one row and the text stays in the tree for screen readers.
   const hideText = compact ? "max-[759px]:sr-only " : "";
   const finished = items.filter((i) => {
     const state = seatStateFor(i.status);
@@ -45,7 +45,7 @@ export function CommitteeBench({
       <div className="relative">
         <div
           aria-hidden="true"
-          className="absolute inset-x-6 top-5 hidden h-0.5 rounded-full bg-border min-[760px]:block"
+          className="absolute inset-x-6 top-7 hidden h-0.5 rounded-full bg-border min-[760px]:block"
         >
           <div className="h-full rounded-full bg-accent-mark" style={{ width: `${share}%` }} />
         </div>
@@ -71,10 +71,10 @@ export function CommitteeBench({
                   (current ? "border-l-accent-mark" : "border-l-transparent")
                 }
               >
-                <MemberSeat
+                <MemberPortrait
                   stage={item.key}
                   state={state}
-                  className="size-9 min-[760px]:size-12"
+                  className="size-9 min-[760px]:size-[58px]"
                 />
                 <span
                   data-slot="bench-text"

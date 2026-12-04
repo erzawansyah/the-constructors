@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from "react";
 
-import { MemberSeat } from "@/components/atoms/MemberSeat";
+import { MemberPortrait } from "@/components/atoms/MemberPortrait";
 import { RunStateChip } from "@/components/atoms/RunStateChip";
 import type { SeatState } from "@/lib/visual/seat-state";
 import type { StageName } from "@/pipeline/registry";
@@ -43,7 +43,11 @@ export function FloorCard({
       className="space-y-4 rounded-xl border bg-card p-4 shadow-card min-[760px]:p-6"
     >
       <header className="flex min-w-0 items-center gap-4">
-        <MemberSeat stage={stage} state={state} size="lg" />
+        <MemberPortrait
+          stage={stage}
+          state={state}
+          className="size-[88px] min-[760px]:size-[124px]"
+        />
         <div className="flex min-w-0 flex-col gap-1">
           <span className="flex flex-wrap items-baseline gap-x-2 text-sm text-muted-foreground">
             <span>{eyebrow}</span>

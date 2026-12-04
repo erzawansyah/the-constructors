@@ -84,7 +84,7 @@ describe("CommitteeBench", () => {
 
   it("puts each seat inside an aria-hidden element and hides the progress line", () => {
     const { container } = renderBench();
-    for (const seat of container.querySelectorAll('[data-slot="member-seat"]')) {
+    for (const seat of container.querySelectorAll('[data-slot="member-portrait"]')) {
       expect(seat.closest('[aria-hidden="true"]')).not.toBeNull();
     }
     const line = container.querySelector(".bg-border");
