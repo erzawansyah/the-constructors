@@ -16,14 +16,6 @@ import { getConfigHashes } from "@/lib/config/hash";
 
 import { PER_RUN_KEYS } from "../../config-snapshot";
 import { runClaimedRun } from "../../orchestrator";
-import { STAGE_REGISTRY, type StageName } from "../../registry";
-import type { StageImplementation } from "../../outcomes";
-import {
-  stubInterviewerVariant,
-  stubItemWriterVariant,
-  stubLanguageReviewerVariant,
-  stubLiteratureVariant,
-} from "../../stages/test-variants";
 import { createWorker } from "../../worker";
 import {
   createLocalServiceClient,
@@ -33,6 +25,7 @@ import {
   type TempConfigDir,
   type TestCreator,
 } from "./local-stack";
+import { installStubStages } from "./stub-registry";
 
 // TEST ONLY values, not owner decisions.
 const RUNTIME = {
@@ -58,20 +51,11 @@ describe("stub run against the local stack", () => {
   let previousConfigDir: string | undefined;
   const runIds: string[] = [];
 
-  const registry = STAGE_REGISTRY as unknown as Record<
-    StageName,
-    StageImplementation
-  >;
-  const realInterviewer = STAGE_REGISTRY.interviewer;
-  const realLiterature = STAGE_REGISTRY.literature;
-  const realItemWriter = STAGE_REGISTRY.item_writer;
-  const realLanguageReviewer = STAGE_REGISTRY.language_reviewer;
+  let restoreStages: () => void = () => {};
+
   beforeAll(async () => {
-    // The real interviewer and literature stages call a model; these tests use the one-question stub.
-    registry.interviewer = stubInterviewerVariant();
-    registry.literature = stubLiteratureVariant();
-    registry.item_writer = stubItemWriterVariant();
-    registry.language_reviewer = stubLanguageReviewerVariant();
+    // Real stages need models, the R service and owner config; this test cover the worker, not the stages.
+    restoreStages = installStubStages();
     tmp = writeTempConfigDir(RUNTIME);
     previousConfigDir = process.env.APP_CONFIG_DIR;
     process.env.APP_CONFIG_DIR = tmp.dir;
@@ -90,10 +74,7 @@ describe("stub run against the local stack", () => {
   });
 
   afterAll(async () => {
-    registry.interviewer = realInterviewer;
-    registry.literature = realLiterature;
-    registry.item_writer = realItemWriter;
-    registry.language_reviewer = realLanguageReviewer;
+    restoreStages();
     if (previousConfigDir === undefined) delete process.env.APP_CONFIG_DIR;
     else process.env.APP_CONFIG_DIR = previousConfigDir;
     tmp?.remove();
@@ -151,7 +132,14 @@ describe("stub run against the local stack", () => {
         await worker.pollOnce();
         if ((await readStatus()) === target) return;
       }
-      throw new Error(`Run ${runId} did not reach ${target}`);
+      const { data } = await admin
+        .from("pipeline_runs")
+        .select("status, current_stage, failure_reason")
+        .eq("id", runId)
+        .single();
+      throw new Error(
+        `Run ${runId} did not reach ${target}: ${JSON.stringify(data)}`,
+      );
     };
 
     await pollUntil("awaiting_input");

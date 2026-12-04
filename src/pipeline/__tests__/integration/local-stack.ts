@@ -174,6 +174,11 @@ export function withLiteratureTestValues(runtime: TestRuntimeConfig) {
       // item-pool keys, TEST ONLY: the orchestrator reads them for these stages.
       item_writer_attempt_timeout_seconds: 20, // TEST ONLY
       language_reviewer_attempt_timeout_seconds: 20, // TEST ONLY
+      // The orchestrator reads each stage's own timeout key before the stage
+      // runs, stub or real, so every stage after the item stages needs one.
+      content_panel_attempt_timeout_seconds: 20, // TEST ONLY
+      structural_screening_attempt_timeout_seconds: 20, // TEST ONLY
+      simulation_attempt_timeout_seconds: 20, // TEST ONLY
     },
     decisions: { max_concurrent: 2 }, // TEST ONLY
     literature_tools: {

@@ -21,14 +21,7 @@ import { clearConfigCache } from "@/lib/config/loader";
 
 import { sweepStaleRuns } from "../../claim";
 import { runClaimedRun, type StageRunners } from "../../orchestrator";
-import { STAGE_ORDER, STAGE_REGISTRY, type StageName } from "../../registry";
-import type { StageImplementation } from "../../outcomes";
-import {
-  stubInterviewerVariant,
-  stubItemWriterVariant,
-  stubLanguageReviewerVariant,
-  stubLiteratureVariant,
-} from "../../stages/test-variants";
+import { STAGE_ORDER } from "../../registry";
 import { createStageRunners } from "../../traceability";
 import {
   createWorker,
@@ -45,6 +38,7 @@ import {
   type TestCreator,
   type TestRuntimeConfig,
 } from "./local-stack";
+import { installStubStages } from "./stub-registry";
 
 // TEST ONLY values, not owner decisions.
 const RUNTIME: TestRuntimeConfig = {
@@ -83,21 +77,11 @@ describe("resume and recovery against the local stack", () => {
   let previousConfigDir: string | undefined;
   const loadOptions = () => ({ configDir: tmp.dir });
 
-  const registry = STAGE_REGISTRY as unknown as Record<
-    StageName,
-    StageImplementation
-  >;
-  const realInterviewer = STAGE_REGISTRY.interviewer;
-  const realLiterature = STAGE_REGISTRY.literature;
-  const realItemWriter = STAGE_REGISTRY.item_writer;
-  const realLanguageReviewer = STAGE_REGISTRY.language_reviewer;
+  let restoreStages: () => void = () => {};
 
   beforeAll(async () => {
-    // The real interviewer and literature stages call a model; these tests use the one-question stub.
-    registry.interviewer = stubInterviewerVariant();
-    registry.literature = stubLiteratureVariant();
-    registry.item_writer = stubItemWriterVariant();
-    registry.language_reviewer = stubLanguageReviewerVariant();
+    // Real stages need models, the R service and owner config; these tests cover the worker, not the stages.
+    restoreStages = installStubStages();
     tmp = writeTempConfigDir(RUNTIME);
     previousConfigDir = process.env.APP_CONFIG_DIR;
     process.env.APP_CONFIG_DIR = tmp.dir;
@@ -116,10 +100,7 @@ describe("resume and recovery against the local stack", () => {
   });
 
   afterAll(async () => {
-    registry.interviewer = realInterviewer;
-    registry.literature = realLiterature;
-    registry.item_writer = realItemWriter;
-    registry.language_reviewer = realLanguageReviewer;
+    restoreStages();
     if (previousConfigDir === undefined) delete process.env.APP_CONFIG_DIR;
     else process.env.APP_CONFIG_DIR = previousConfigDir;
     tmp?.remove();
@@ -208,7 +189,10 @@ describe("resume and recovery against the local stack", () => {
       await worker.pollOnce();
       if ((await readRun(runId)).status === target) return;
     }
-    throw new Error(`Run ${runId} did not reach ${target}`);
+    const { status, current_stage, failure_reason } = await readRun(runId);
+    throw new Error(
+      `Run ${runId} did not reach ${target}: ${JSON.stringify({ status, current_stage, failure_reason })}`,
+    );
   }
 
   async function answerQuestion(runId: string): Promise<void> {
@@ -307,14 +291,17 @@ describe("resume and recovery against the local stack", () => {
     expect(
       finished.config_snapshot.values.slice(0, valuesAfterAsk.length),
     ).toEqual(valuesAfterAsk);
-    // The changed key plus the first read of the literature stage's timeout
-    // key, and of the item writer and language reviewer stages, which run
-    // after the asking slot.
+    // The changed key plus the first read of the own timeout key of each stage
+    // that runs after the asking slot. The reporter uses the shared
+    // stages.attempt_timeout_seconds, already recorded at the first claim.
     expect(added.map((e) => e.key)).toEqual([
       "stages.max_attempts",
       "stages.literature_attempt_timeout_seconds",
       "stages.item_writer_attempt_timeout_seconds",
       "stages.language_reviewer_attempt_timeout_seconds",
+      "stages.content_panel_attempt_timeout_seconds",
+      "stages.structural_screening_attempt_timeout_seconds",
+      "stages.simulation_attempt_timeout_seconds",
     ]);
     expect(added.every((e) => e.file === "pipeline-runtime.yaml")).toBe(true);
     expect(added[0].value).toBe(CHANGED_MAX_ATTEMPTS);

@@ -130,7 +130,7 @@ Owner gates are explicit tasks: **1.2** (confirm-only decisions), **6.1** (wordi
     - Ask the owner for `ui.report_decimals`, `review.max_item_chars` and `review.max_name_chars` (OD-REP-8, OD-REV-8). Paste them into `app-config/pipeline-runtime.yaml` after the owner states them. Suggest no number.
     - _Requirements: FR-REP-48, FR-REV-07, FR-REV-09_
 
-- [ ] 7. The Reporter_Stage
+- [x] 7. The Reporter_Stage
   - [x] 7.1 Create `pool-port.ts` and `source.ts`
     - `pool-port.ts`: the header comment from task 1.1, `ReportPoolPort { load(runId): Promise<PoolRecord> }`, the mapping from Pool_Record to `FlagRow[]` and to the item metadata the report needs, and the `drop` and `merge` decision lookups for `buildDraftScale`. It is the only importer of `src/agents/pool/*`.
     - `source.ts`: `ReportSource`, `readAllPages` (constant `PAGE_SIZE` 500 with a `shortcut:` comment), `loadReportSource(deps, runId, input)` with the queries of design.md "Source loader". Replace the placeholder types of task 2.1 by the real ones.
@@ -145,7 +145,7 @@ Owner gates are explicit tasks: **1.2** (confirm-only decisions), **6.1** (wordi
     - `src/agents/reporter/real-deps.ts` (lazy Service_Role_Client, `SupabasePoolStore`, attacher that calls `rpc("attach_run_scale", ...)` and throws on error). Replace `src/pipeline/stages/reporter.ts` with the adapter of design.md (`modelKey: null`, `isStub: false`, `persistOutput: true`, `inputSchema` `simulationOutputSchema` (structural-and-rehearsal task 18.1 owns the change of the stub's input schema and has made it; keep it), `outputSchema` `reporterOutputSchema`). Add `stubReporterVariant()` to `test-variants.ts`. Update the pipeline tests that ran the reporter stub (`src/pipeline/__tests__/`, including the registry shape test and `stub-run.integration.test.ts`) to use the variant.
     - Test: the registry holds the real reporter (`isStub` false, `modelKey` null); importing the registry creates no Supabase client and reads no env variable.
     - _Requirements: FR-REP-01, FR-REP-57_
-  - [ ] 7.4 Integration test
+  - [x] 7.4 Integration test
     - `src/pipeline/__tests__/integration/report-run.integration.test.ts` on the local stack (pattern of `local-stack.ts`): seed a user, a run, stage rows with outputs, pool entries, dropped rows, a rehearsal row; run the real core; assert the `scales` row (`app_built`, `draft`, tier, `data_policy` null, items and dimension names), `pipeline_runs.scale_id`, one row after a second run, and the stored output parses. Not run until the final checkpoint.
     - _Requirements: FR-REP-04, FR-REP-18, FR-REP-58_
   - [x] 7.5 Checkpoint
@@ -208,11 +208,11 @@ Owner gates are explicit tasks: **1.2** (confirm-only decisions), **6.1** (wordi
     - Read-only list with an add form per item; error texts by code. Test: renders only reserve items; a successful add calls the action with the id only.
     - _Requirements: FR-REV-15_
 
-- [ ] 13. Documents and final checkpoint
+- [x] 13. Documents and final checkpoint
   - [x] 13.1 Documents
     - Update `.kiro/steering/structure.md`, `psychometrics-screening.md`, `supabase-database.md`, `ui-components.md` (including the note that the draft branch supersedes ui-shell Requirement 10.5 for drafts), `app-config/README.md` and `src/agents/README.md` as listed in design.md "Documents". Keep each change to the lines that describe what this spec changed.
     - _Requirements: FR-REP-59, FR-REV-29_
-  - [ ] 13.2 Final checkpoint
+  - [x] 13.2 Final checkpoint
     - `npm test`, `npm run typecheck`, `npx supabase test db`, `npm run test:integration` (the only point where the integration tests run). Report: printed pgTAP and vitest counts, the list of files to commit, the keys still `null` and which owner gate each waits on (6.1, 6.2), and the two stated limits (no rewrite request, tier not lowered by an edit).
     - _Requirements: all_
 

@@ -65,12 +65,12 @@ The order:
     - `src/catalog-seed/__tests__/plan.property.test.ts` (add): Property 3 `a second run leaves one row per DOI`.
     - _Requirements: FR-CAT-07 to FR-CAT-11, FR-CAT-13_
 
-- [ ] 3. Checkpoint: seed against the local stack
+- [x] 3. Checkpoint: seed against the local stack
   - [x] 3.1 Write `src/catalog-seed/__tests__/seed.integration.test.ts`
     - Against the local Supabase stack with the service-role client. Build `TEST ONLY` Seed_Files at runtime, never from a repo file. Cases: `inserts a published external scale and the database creates one catalog link`; `a second run updates and keeps one link`; `updates a draft created by upsert_external_scale for the same DOI to published`; `catalog_list(null) returns the citation, doi and license_status columns`; `catalog_list with a word of the name finds the scale`; `the row has no creator, role or validity_tier`; `corrects an item text on a published scale through the service role`. Delete the rows it created by id in `afterAll`.
     - _Requirements: FR-CAT-09, FR-CAT-10, FR-CAT-11, FR-CAT-17_
 
-  - [ ] 3.2 Checkpoint
+  - [x] 3.2 Checkpoint
     - Run `npx supabase db reset`, `npm test`, `npm run typecheck` and `npm run test:integration`; all must pass. Ensure all tests pass, ask the user if questions arise.
 
 - [x] 4. Config and copy keys (all committed `null`)
@@ -170,19 +170,21 @@ The order:
   - Update `r-service/CONTRACT.md` (replace "Authentication: none today..." with the header, the 401 body, `/health` open and the unset-token mode; add `tests/test_auth.R` to the test table), `r-service/README.md` (environment variables, a `curl` example with and without the header, the new test file), `.kiro/steering/tech.md` (the deployment sentence and a `R_SERVICE_TOKEN` row: worker and R service), `.kiro/steering/r-service.md` (replace "Token auth is planned in the deploy spec" with the rule: the token filter exists, never log or commit the token, `/health` stays open). Show no token value anywhere.
   - _Requirements: FR-RAUTH-08, FR-RAUTH-10_
 
-- [ ] 13. **Owner gate C: seed content (OD-CR-1)**
+- [x] 13. **Owner gate C: seed content (OD-CR-1)**
   - The owner writes `catalog-seed/<name>.json` from the original sources (items verbatim, `verification_note` with the license basis and check date), then runs, in this order: `npm run catalog:seed` (dry run and plan), `npm run catalog:seed -- --confirm-write` against the local stack, a look at the landing page (search, citation line, take the scale, consent intro, submit), and only then the same write against the cloud database as part of the deploy runbook. The agent writes none of these files and runs none of these commands. The report lists the commands.
+  - Recorded 4 Dec 2026 (owner answer): the seed content is the committed `catalog-seed/mini-ipip.json` and `catalog-seed/ipip-self-discipline.json`, approved by the owner. The owner created `R_SERVICE_TOKEN` herself in `.env.local` and the R service runs with auth on (OD-CR-10). No token value is recorded anywhere. The agent did not open `.env.local`. The write against the cloud database stays a step of the deploy runbook and is not done by this task.
   - _Requirements: FR-CAT-06, FR-CAT-07, FR-CAT-08_
 
-- [ ] 14. Final checkpoint and owner handover
-  - [ ] 14.1 Final checkpoint
+- [x] 14. Final checkpoint and owner handover
+  - [x] 14.1 Final checkpoint
     - Run `npx supabase db reset`, `npm test`, `npm run typecheck`, `npm run test:integration`, and from `r-service/` `Rscript tests/run_all.R`; all must pass.
 
-  - [ ] 14.2 Owner handover
+  - [x] 14.2 Owner handover
     - Report to the owner, as data and without filling anything: the keys still `null` (the table "Null config keys the owner must set" in requirements.md); proposals for the 11 wordings if the owner asked for drafts (OD-CR-3); the design defaults used (OD-CR-5 to OD-CR-9); task 11 status (done, or waiting on the R_Client); the commands for task 13; `R_SERVICE_TOKEN` to be created and set in the worker and R service environments (OD-CR-10); the limits that remain (search covers name and construct only; the token comparison length shortcut in design D-CR9); and the list of files to commit.
     - _Requirements: FR-CAT-30, FR-RESP-05, FR-RAUTH-10_
 ## Notes
 - Tasks 5 (gate A: wording and search cap), 9.1 (gate B: `feedback_tiers.tier2_min`) and 13 (gate C: seed content and the `catalog:seed` runs) are owner gates. The owner edits the config files and runs every seed command; the agent runs none of them and writes no `catalog-seed/*.json`.
+- Gate C (task 13) was answered by the owner on 4 Dec 2026: the two committed seed files are approved and `R_SERVICE_TOKEN` is set with R auth on. The cloud seed write remains a deploy-runbook step, not a task item.
 - Tasks 3.2, 8 and 14.1 are checkpoints. Task 9.2 only verifies after the owner sets the value and patches nothing.
 - Task 11.1 needs `src/lib/r-service/client.ts` from structural-and-rehearsal task 5. If the file is missing, the task stops and reports; it does not create the client. Task 11.2 waits for it.
 - Task 4.3 and 6.5 edit shared test files by adding to them only; the tasks that touch the same file sit in different waves.
