@@ -619,7 +619,7 @@ export const runPageLayout: { bench: BenchProps; minutes: typeof minutesSample }
 
 /** Committee in Color part C: a report section with a wide table (scrolls inside its own box). */
 export const reportSectionSample = {
-  id: "gallery-report-section",
+  id: "TEST-ONLY-gallery-report-section",
   heading: "TEST ONLY report section heading",
   columns: [
     "TEST ONLY item",
