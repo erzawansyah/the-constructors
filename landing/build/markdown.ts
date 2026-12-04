@@ -96,7 +96,9 @@ export function renderMarkdown(markdown: string): {
   });
 
   let html = marked.parse(markdown, { async: false });
-  // An anchor placed right before a heading with the same id would repeat it.
+  // marked wraps a line holding only an anchor in a paragraph. Unwrap it so no
+  // empty <p> remains, then drop anchors that repeat the next heading's id.
+  html = html.replace(/<p>(<a id="[^"]+"><\/a>)<\/p>/g, "$1");
   html = html.replace(/<a id="([^"]+)"><\/a>\s*(<h[23] id="\1">)/g, "$2");
   // Tables scroll inside their own wrapper so the page never scrolls sideways.
   html = html
