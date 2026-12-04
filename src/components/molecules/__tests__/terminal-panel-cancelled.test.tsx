@@ -40,7 +40,7 @@ describe("TerminalPanel cancelledBody (visual-committee FR-VIS-50)", () => {
   });
 });
 
-describe("CommitteeBench collapsed steps (replaces the compact bench, UI polish round)", () => {
+describe("CommitteeBench steps not started (one-row bench)", () => {
   const items: CommitteeBenchItem[] = [
     { key: "interviewer", memberName: "TEST ONLY name", roleName: "TEST ONLY role", statusLabel: "TEST ONLY status", tone: "active", status: "running" },
     { key: "literature", memberName: "TEST ONLY name two", roleName: "TEST ONLY role two", statusLabel: "TEST ONLY status two", tone: "neutral", status: "not_started" },
@@ -48,7 +48,7 @@ describe("CommitteeBench collapsed steps (replaces the compact bench, UI polish 
 
   it("keeps every text and the seat of a step that has not started in the DOM, marked sr-only", () => {
     const { container } = render(
-      <CommitteeBench heading="TEST ONLY h" currentStepLabel="TEST ONLY cur" currentStage="interviewer" items={items} moreStepsTemplate="TEST ONLY {n} more" />,
+      <CommitteeBench heading="TEST ONLY h" currentStage="interviewer" items={items} stepProgressTemplate="TEST ONLY {n} of {total}" />,
     );
     const collapsed = container.querySelector('li[data-stage="literature"]')!;
     expect(collapsed.querySelector("[data-slot=bench-text]")?.className).toContain("sr-only");
@@ -58,11 +58,16 @@ describe("CommitteeBench collapsed steps (replaces the compact bench, UI polish 
     expect(collapsed.querySelector("[data-slot=member-portrait]")).not.toBeNull();
   });
 
-  it("is not sr-only for a step that has started", () => {
+  it("shows the step that has started as visible text, outside any sr-only element", () => {
     const { container } = render(
-      <CommitteeBench heading="TEST ONLY h" currentStepLabel="TEST ONLY cur" currentStage={null} items={items} moreStepsTemplate="TEST ONLY {n} more" />,
+      <CommitteeBench heading="TEST ONLY h" currentStage={null} items={items} stepProgressTemplate="TEST ONLY {n} of {total}" />,
     );
-    const started = container.querySelector('li[data-stage="interviewer"]')!;
-    expect(started.querySelector("[data-slot=bench-text]")?.className).not.toContain("sr-only");
+    const detail = container.querySelector("[data-slot=bench-detail]")!;
+    expect(detail.getAttribute("data-stage")).toBe("interviewer");
+    expect(detail.closest(".sr-only")).toBeNull();
+    expect(detail.querySelector(".sr-only")).toBeNull();
+    for (const t of ["TEST ONLY name", "TEST ONLY role", "TEST ONLY status"]) {
+      expect(detail.textContent).toContain(t);
+    }
   });
 });

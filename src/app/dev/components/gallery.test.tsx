@@ -205,7 +205,53 @@ describe("visual-committee Tier B run-page gallery samples", () => {
       samples.runPageLayout.bench.heading,
     ];
     for (const s of strings) expect(s).toContain("TEST ONLY");
-    expect(samples.runPageLayout.bench.moreStepsTemplate).toContain("TEST ONLY");
+    expect(samples.runPageLayout.bench.stepProgressTemplate).toContain("TEST ONLY");
+    for (const s of [
+      samples.runPageFinished.bench.heading,
+      samples.runPageFinished.bench.stepProgressTemplate,
+      samples.runPageFinished.minutes.heading,
+      ...samples.runPageFinished.bench.items.flatMap((i) => [i.memberName, i.roleName, i.statusLabel]),
+    ]) {
+      expect(s).toContain("TEST ONLY");
+    }
+  });
+
+  it("renders every bench as one row of eight seats in order, with sr-only text and the progress text", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const { container } = render(withSiteChrome(<ComponentGalleryPage />));
+    const benches = [...container.querySelectorAll('[data-slot="committee-bench"]')];
+    expect(benches.length).toBeGreaterThanOrEqual(5);
+    expect(container.querySelectorAll("[data-collapsed], [data-slot=bench-more]")).toHaveLength(0);
+    for (const bench of benches) {
+      expect(bench.querySelectorAll("ol")).toHaveLength(1);
+      for (const li of bench.querySelectorAll("li")) {
+        expect(li.querySelector('[data-slot="bench-text"]')?.className).toContain("sr-only");
+      }
+      expect(bench.querySelectorAll('[aria-current="step"]').length).toBeLessThanOrEqual(1);
+      expect(bench.querySelector('[data-slot="bench-step"]')?.textContent).toMatch(/^TEST ONLY Step \d of \d$/);
+    }
+    const layoutBench = benches.find((b) => b.getAttribute("aria-label") === samples.runPageLayout.bench.heading)!;
+    expect([...layoutBench.querySelectorAll("li")].map((l) => l.getAttribute("data-stage"))).toEqual(
+      samples.runPageLayout.bench.items.map((i) => i.key),
+    );
+    expect(layoutBench.querySelector('[aria-current="step"]')?.getAttribute("data-stage")).toBe("item_writer");
+    expect(layoutBench.querySelector('[data-slot="bench-step"]')?.textContent).toBe("TEST ONLY Step 3 of 8");
+  });
+
+  it("shows the finished layout: the Reporter at step 8 of 8 and the Minutes at full width, in light and dark", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const { container } = render(withSiteChrome(<ComponentGalleryPage />));
+    const layouts = [...container.querySelectorAll('[data-slot="gallery-finished-layout"]')];
+    expect(layouts).toHaveLength(2);
+    expect(layouts.some((l) => l.closest(".dark") !== null)).toBe(true);
+    for (const layout of layouts) {
+      const detail = layout.querySelector('[data-slot="bench-detail"]')!;
+      expect(detail.getAttribute("data-stage")).toBe("reporter");
+      expect(detail.querySelector('[data-slot="bench-step"]')?.textContent).toBe("TEST ONLY Step 8 of 8");
+      expect(layout.querySelectorAll('[aria-current="step"]')).toHaveLength(0);
+      expect(layout.querySelector('[data-slot="minutes-list"]')?.parentElement).toBe(layout);
+      expect(layout.querySelector('[class*="grid-cols"]')).toBeNull();
+    }
   });
 });
 

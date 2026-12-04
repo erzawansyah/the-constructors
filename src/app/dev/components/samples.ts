@@ -512,30 +512,28 @@ function benchItems(statuses: StageDisplayStatus[]): BenchItem[] {
   }));
 }
 
-const benchMoreSteps = "TEST ONLY {n} more steps";
+/** Raw `run_page.step_progress_template` for the bench samples (placeholders unfilled). */
+const benchStepProgress = "TEST ONLY Step {n} of {total}";
 
 /** Two benches together cover all ten displayed stage statuses. */
 export const committeeBenches: BenchProps[] = [
   {
     heading: "TEST ONLY bench heading",
-    currentStepLabel: "TEST ONLY current step",
     currentStage: "item_writer",
     items: benchItems(benchStatuses.slice(0, 8)),
-    moreStepsTemplate: benchMoreSteps,
+    stepProgressTemplate: benchStepProgress,
   },
   {
     heading: "TEST ONLY bench heading, rest",
-    currentStepLabel: "TEST ONLY current step",
     currentStage: null,
     items: benchItems(benchStatuses.slice(8)),
-    moreStepsTemplate: benchMoreSteps,
+    stepProgressTemplate: benchStepProgress,
   },
   {
     // Texts of real length (names about 110 to 125 px, roles up to 185 px at 1280 px).
     heading: "TEST ONLY bench heading, long texts",
-    currentStepLabel: "TEST ONLY current step",
     currentStage: "structural_screening",
-    moreStepsTemplate: benchMoreSteps,
+    stepProgressTemplate: benchStepProgress,
     items: benchItems(benchStatuses.slice(0, 8)).map((item, i) => ({
       ...item,
       memberName: `TEST ONLY The ${["Interviewer", "Librarian", "Writer", "Editor", "Panel", "Analyst", "Rehearser", "Reporter"][i]}`,
@@ -630,7 +628,6 @@ export const runPageLayout: {
 } = {
   bench: {
     heading: "TEST ONLY bench heading",
-    currentStepLabel: "TEST ONLY current step",
     currentStage: "item_writer",
     items: benchItems([
       "succeeded",
@@ -642,9 +639,26 @@ export const runPageLayout: {
       "not_started",
       "not_started",
     ]),
-    moreStepsTemplate: benchMoreSteps,
+    stepProgressTemplate: benchStepProgress,
   },
   minutes: minutesSample,
+};
+
+/** Finished run: every step done, no floor card, so the Minutes take the full width. */
+export const runPageFinished: {
+  bench: BenchProps;
+  minutes: typeof minutesSample;
+} = {
+  bench: {
+    heading: "TEST ONLY bench heading, finished",
+    currentStage: null,
+    items: benchItems(Array(8).fill("succeeded") as StageDisplayStatus[]),
+    stepProgressTemplate: benchStepProgress,
+  },
+  minutes: {
+    heading: "TEST ONLY Minutes, finished",
+    items: benchItems(Array(8).fill("succeeded") as StageDisplayStatus[]),
+  },
 };
 
 /** Committee in Color part C: a report section with a wide table (scrolls inside its own box). */

@@ -154,6 +154,52 @@ export function RunScreen({
     />
   );
   const hasMinutes = items.some((i) => i.status !== "not_started");
+  const minutes = hasMinutes ? (
+    <MinutesList heading={committee.minutesHeading} items={items} />
+  ) : null;
+  // Only a live run has a floor card; without one, the Minutes take the full width.
+  const floorCard =
+    asking !== undefined && question !== null ? (
+      <FloorCard
+        stage={asking.key}
+        memberName={asking.memberName}
+        roleName={asking.roleName}
+        eyebrow={labels.currentStepLabel}
+        stepProgress={stepProgressFor(asking.key)}
+        state="asking"
+        statusLabel={asking.statusLabel}
+      >
+        <QuestionPanel
+          key={question.id}
+          questionHeading={labels.questionHeading}
+          answerOptionsLabel={labels.answerOptionsLabel}
+          answerTextLabel={labels.answerTextLabel}
+          answerSubmit={labels.answerSubmit}
+          answerEmpty={labels.answerEmpty}
+          stageName={lookup(labels.stageNames, question.stage, "labels.stageNames")}
+          question={question.question}
+          options={question.options}
+          interruptId={question.id}
+          maxAnswerChars={maxAnswerChars}
+          answerAction={answerAction}
+          onAnswered={setAnsweredQuestionId}
+        />
+      </FloorCard>
+    ) : working !== undefined ? (
+      <FloorCard
+        stage={working.key}
+        memberName={working.memberName}
+        roleName={working.roleName}
+        eyebrow={labels.currentStepLabel}
+        stepProgress={stepProgressFor(working.key)}
+        state="working"
+        statusLabel={
+          view.preparingNextQuestion
+            ? labels.preparingNextQuestion
+            : working.statusLabel
+        }
+      />
+    ) : null;
 
   function onCancelResult(result: CancelRunResult) {
     if (result.status === "not_found") {
@@ -202,57 +248,21 @@ export function RunScreen({
       </div>
       <CommitteeBench
         heading={labels.stagesHeading}
-        currentStepLabel={labels.currentStepLabel}
         currentStage={view.currentStage}
         items={items}
-        moreStepsTemplate={committee.stepsNotStartedTemplate}
+        stepProgressTemplate={committee.stepProgressTemplate}
       />
-      <div className="grid min-w-0 gap-6 min-[960px]:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
-      <div className="min-w-0">
-      {asking !== undefined && question !== null ? (
-        <FloorCard
-          stage={asking.key}
-          memberName={asking.memberName}
-          roleName={asking.roleName}
-          eyebrow={labels.currentStepLabel}
-          stepProgress={stepProgressFor(asking.key)}
-          state="asking"
-          statusLabel={asking.statusLabel}
+      {floorCard !== null ? (
+        <div
+          data-slot="run-floor-layout"
+          className="grid min-w-0 gap-6 min-[960px]:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]"
         >
-        <QuestionPanel
-          key={question.id}
-          questionHeading={labels.questionHeading}
-          answerOptionsLabel={labels.answerOptionsLabel}
-          answerTextLabel={labels.answerTextLabel}
-          answerSubmit={labels.answerSubmit}
-          answerEmpty={labels.answerEmpty}
-          stageName={lookup(labels.stageNames, question.stage, "labels.stageNames")}
-          question={question.question}
-          options={question.options}
-          interruptId={question.id}
-          maxAnswerChars={maxAnswerChars}
-          answerAction={answerAction}
-          onAnswered={setAnsweredQuestionId}
-        />
-        </FloorCard>
-      ) : working !== undefined ? (
-        <FloorCard
-          stage={working.key}
-          memberName={working.memberName}
-          roleName={working.roleName}
-          eyebrow={labels.currentStepLabel}
-          stepProgress={stepProgressFor(working.key)}
-          state="working"
-          statusLabel={
-            view.preparingNextQuestion
-              ? labels.preparingNextQuestion
-              : working.statusLabel
-          }
-        />
-      ) : null}
-      </div>
-      {hasMinutes ? <MinutesList heading={committee.minutesHeading} items={items} /> : null}
-      </div>
+          <div className="min-w-0">{floorCard}</div>
+          {minutes}
+        </div>
+      ) : (
+        minutes
+      )}
       {view.brief !== null ? <BriefPanel brief={view.brief} /> : null}
       {cancellable ? (
         <CancelControl

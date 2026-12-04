@@ -547,7 +547,7 @@ describe("RunScreen terminal outcome, Minutes and step progress (visual-committe
     );
   });
 
-  it("shows the steps that have not started as one compact row with the approved count template", () => {
+  it("shows every member in one bench row, with the progress text and no collapsed row", () => {
     const { container } = setup({
       initialView: view({
         stages: [
@@ -560,12 +560,79 @@ describe("RunScreen terminal outcome, Minutes and step progress (visual-committe
       }),
     });
     const bench = container.querySelector('[data-slot="committee-bench"]')!;
-    const collapsed = bench.querySelectorAll('li[data-collapsed="true"]');
-    expect(collapsed).toHaveLength(2);
-    for (const li of collapsed) {
-      expect(li.querySelector('[data-slot="bench-text"]')?.className).toContain("sr-only");
+    const rows = [...bench.querySelectorAll("li")];
+    expect(rows.map((r) => r.getAttribute("data-stage"))).toEqual([
+      "interviewer",
+      "literature",
+      "item_writer",
+      "language_reviewer",
+    ]);
+    expect(bench.querySelectorAll("ol")).toHaveLength(1);
+    expect(bench.querySelectorAll("[data-collapsed]")).toHaveLength(0);
+    expect(bench.querySelector('[data-slot="bench-more"]')).toBeNull();
+    for (const li of rows) {
+      const text = li.querySelector('[data-slot="bench-text"]')!;
+      expect(text.className).toContain("sr-only");
+      const stage = li.getAttribute("data-stage")!;
+      expect(text.textContent).toContain(`TEST ONLY member ${stage}`);
+      expect(text.textContent).toContain(`TEST ONLY stage ${stage}`);
     }
-    expect(bench.querySelector('[data-slot="bench-more"]')?.textContent).toBe("TEST ONLY 2 more steps");
     expect(bench.querySelectorAll('li[aria-current="step"]')).toHaveLength(1);
+    expect(bench.querySelector('li[aria-current="step"]')?.getAttribute("data-stage")).toBe("literature");
+    expect(bench.querySelector('[data-slot="bench-step"]')?.textContent).toBe("TEST ONLY step 2 of 4");
+    // A live run keeps the floor card and the Minutes side by side.
+    expect(container.querySelector('[data-slot="run-floor-layout"]')).not.toBeNull();
+  });
+});
+
+describe("RunScreen finished run (one-row bench, full-width Minutes)", () => {
+  const finishedView = () =>
+    view({
+      status: "succeeded",
+      currentStage: null,
+      stages: STAGE_ORDER.map((name) => ({ name, status: "succeeded" as const })),
+      terminal: { kind: "succeeded", linkText: "TEST ONLY report", href: "/runs/x/report" },
+    });
+
+  it("shows the Reporter with its Done chip and step 8 of 8, with no current seat", () => {
+    const { container } = setup({ initialView: finishedView() });
+    const bench = container.querySelector('[data-slot="committee-bench"]')!;
+    expect(bench.querySelectorAll("li")).toHaveLength(8);
+    expect(bench.querySelectorAll('[aria-current="step"]')).toHaveLength(0);
+    const detail = bench.querySelector('[data-slot="bench-detail"]')!;
+    expect(detail.getAttribute("data-stage")).toBe("reporter");
+    expect(detail.querySelector('[data-slot="bench-step"]')?.textContent).toBe("TEST ONLY step 8 of 8");
+    expect(detail.textContent).toContain("TEST ONLY member reporter");
+    const chip = detail.querySelector('[data-slot="run-state-chip"]')!;
+    expect(chip.textContent).toContain("TEST ONLY attempt succeeded");
+    expect(chip.getAttribute("data-tone")).toBe("kept");
+  });
+
+  it.each(["succeeded", "cancelled"] as const)(
+    "lets the Minutes take the full content width when there is no floor card (%s)",
+    (status) => {
+      const base = finishedView();
+      const { container } = setup({
+        initialView:
+          status === "succeeded"
+            ? base
+            : { ...base, status, terminal: { kind: "cancelled" } },
+      });
+      expect(container.querySelector('[data-slot="floor-card"]')).toBeNull();
+      expect(container.querySelector('[data-slot="run-floor-layout"]')).toBeNull();
+      const minutes = container.querySelector('[data-slot="minutes-list"]')!;
+      // A direct child of the page column, not inside a two-column grid.
+      expect(minutes.parentElement?.className).toContain("flex-col");
+      expect(minutes.closest('[class*="grid-cols"]')).toBeNull();
+    },
+  );
+
+  it("renders nothing absolutely positioned outside a positioned container in the bench", () => {
+    const { container } = setup({ initialView: finishedView() });
+    const bench = container.querySelector('[data-slot="committee-bench"]')!;
+    for (const el of bench.querySelectorAll(".sr-only, [data-slot=bench-tip]")) {
+      // Each visually hidden text and tooltip sits inside its seat, which is position: relative.
+      expect(el.closest("li")?.className).toContain("relative");
+    }
   });
 });

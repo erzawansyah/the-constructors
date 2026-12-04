@@ -4,7 +4,7 @@ import { RunStateChip } from "@/components/atoms/RunStateChip";
 import { iconFor } from "@/components/molecules/stage-status-icons";
 import { TemplateText } from "@/components/molecules/TemplateText";
 import type { StageDisplayStatus, Tone } from "@/lib/run-screen/view";
-import { seatStateFor } from "@/lib/visual/seat-state";
+import { seatStateFor, type SeatState } from "@/lib/visual/seat-state";
 import type { StageName } from "@/pipeline/registry";
 
 export type CommitteeBenchItem = {
@@ -18,135 +18,147 @@ export type CommitteeBenchItem = {
 
 export type CommitteeBenchProps = {
   heading: string;
-  currentStepLabel: string;
   currentStage: StageName | null;
   items: CommitteeBenchItem[];
-  /** Raw `run_page.steps_not_started_template`, placeholder `{n}` unfilled. */
-  moreStepsTemplate: string;
+  /** Raw `run_page.step_progress_template`, placeholders `{n}` and `{total}` unfilled. */
+  stepProgressTemplate: string;
 };
 
-/** A step that has not started yet, unless it is the current one. */
-function isCollapsed(item: CommitteeBenchItem, current: boolean): boolean {
-  return item.status === "not_started" && !current;
+function isFinished(state: SeatState): boolean {
+  return state === "done" || state === "answered";
 }
 
+/** Ring around the current seat, by its state (the card-colour gap, then the state colour). */
+const CURRENT_RING: Partial<Record<SeatState, string>> = {
+  working: "shadow-[0_0_0_3px_var(--card),0_0_0_5.5px_var(--accent-mark)]",
+  asking: "shadow-[0_0_0_3px_var(--card),0_0_0_6px_var(--waiting)]",
+};
+
 /**
- * The eight committee members in stage order, as one list. Every step that has started (and the
- * current one) is a full-width row with portrait, name, role and status chip; the steps that have
- * not started collapse into one compact row of small greyscale portraits with a count. The list
- * keeps all eight members in stage order, and the text of a collapsed step stays in the tree for
- * assistive technology. Presentational: text arrives through props.
+ * The eight committee members in stage order, as one row of overlapping portraits (one ordered
+ * list). Finished members are in colour with a check, members not started are grey, and the
+ * current member (aria-current="step") steps forward: larger, raised, with its state ring.
+ * Beside the row: the step progress, the featured member's name, role and status chip; under it
+ * the progress line. The featured member is the current one, otherwise the last member that has
+ * started (the Reporter once the run has finished), otherwise the first. Every member's name, role
+ * and status stay in the list as visually hidden text. Presentational: text arrives through props.
  */
 export function CommitteeBench({
   heading,
-  currentStepLabel,
   currentStage,
   items,
-  moreStepsTemplate,
+  stepProgressTemplate,
 }: CommitteeBenchProps) {
-  const finished = items.filter((i) => {
-    const state = seatStateFor(i.status);
-    return state === "done" || state === "answered";
-  }).length;
+  const finished = items.filter((i) => isFinished(seatStateFor(i.status))).length;
   const share = items.length === 0 ? 0 : (finished / items.length) * 100;
-  const collapsedKeys = items
-    .filter((i) => isCollapsed(i, currentStage !== null && i.key === currentStage))
-    .map((i) => i.key);
-  const lastCollapsed = collapsedKeys[collapsedKeys.length - 1];
+  const currentIndex =
+    currentStage === null ? -1 : items.findIndex((i) => i.key === currentStage);
+  const lastStarted = items.findLastIndex((i) => i.status !== "not_started");
+  const featuredIndex =
+    currentIndex >= 0 ? currentIndex : lastStarted >= 0 ? lastStarted : 0;
+  const featured = items[featuredIndex];
+  const half = items.length / 2;
 
   return (
     <section data-slot="committee-bench" aria-label={heading} className="space-y-3">
       <h2 className="font-display text-base font-semibold">{heading}</h2>
       <div
-        aria-hidden="true"
-        className="h-0.5 w-full overflow-hidden rounded-full bg-border"
+        data-slot="bench-card"
+        className="relative flex min-w-0 flex-wrap items-center gap-x-[22px] gap-y-3.5 rounded-[24px] border bg-card px-4 py-4 shadow-card min-[480px]:px-[22px] min-[480px]:py-[18px]"
       >
-        <div className="h-full rounded-full bg-accent-mark" style={{ width: `${share}%` }} />
-      </div>
-      <ol className="flex min-w-0 flex-wrap items-center gap-2">
-        {items.map((item) => {
-          const state = seatStateFor(item.status);
-          const current = currentStage !== null && item.key === currentStage;
-          if (isCollapsed(item, current)) {
+        <ol data-slot="bench-row" className="flex shrink-0 flex-nowrap items-center pl-2.5">
+          {items.map((item, index) => {
+            const state = seatStateFor(item.status);
+            const current = index === currentIndex;
+            const ring = current ? CURRENT_RING[state] : undefined;
             return (
               <li
                 key={item.key}
                 data-stage={item.key}
                 data-state={state}
-                data-collapsed="true"
-                className="order-2 flex min-w-0 items-center gap-2"
+                aria-current={current ? "step" : undefined}
+                className={
+                  "group relative flex shrink-0 rounded-full motion-safe:transition-transform motion-safe:hover:-translate-y-[3px] hover:z-20 " +
+                  (current
+                    ? "z-10 mr-1.5 -ml-1 " +
+                    (ring ?? "shadow-[0_0_0_3px_var(--card)]") +
+                    (ring ? " [&_[data-slot=portrait-ring]]:hidden" : "")
+                    : // The state badge sits above the next, overlapping seat.
+                    "-ml-2.5 shadow-[0_0_0_2.5px_var(--card)] [&_[data-slot=seat-badge]]:z-5")
+                }
               >
-                <MemberPortrait stage={item.key} state={state} hideProp className="size-8" />
+                <MemberPortrait
+                  stage={item.key}
+                  // Answered counts as finished here: colour and the kept check badge.
+                  state={state === "answered" ? "done" : state}
+                  hideProp
+                  className={current ? "size-14" : "size-10"}
+                />
+                <span
+                  data-slot="bench-tip"
+                  aria-hidden="true"
+                  className={
+                    "pointer-events-none absolute bottom-[calc(100%+8px)] z-30 hidden flex-col rounded-lg bg-foreground px-2 py-1 text-xs whitespace-nowrap text-background shadow-md group-focus-within:flex group-hover:flex " +
+                    (index < half ? "left-0" : "right-0")
+                  }
+                >
+                  <span className="font-semibold">{item.memberName}</span>
+                  <span>{item.statusLabel}</span>
+                </span>
                 <span data-slot="bench-text" className="sr-only">
                   <span>{item.memberName}</span> <span>{item.roleName}</span>{" "}
                   <span>{item.statusLabel}</span>
                 </span>
-                {item.key === lastCollapsed ? (
-                  <span
-                    data-slot="bench-more"
-                    aria-hidden="true"
-                    className="ml-1 text-sm text-muted-foreground"
-                  >
-                    <TemplateText
-                      templateName="run_page.steps_not_started_template"
-                      template={moreStepsTemplate}
-                      values={{ n: <MonoNumber value={collapsedKeys.length} /> }}
-                    />
-                  </span>
-                ) : null}
               </li>
             );
-          }
-          return (
-            <li
-              key={item.key}
-              data-stage={item.key}
-              data-state={state}
-              aria-current={current ? "step" : undefined}
-              className={
-                "order-1 grid w-full min-w-0 basis-full grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 " +
-                "rounded-[18px] border px-3 py-2.5 min-[560px]:grid-cols-[auto_minmax(0,1fr)_auto] " +
-                (current
-                  ? "border-accent-mark bg-[color-mix(in_oklch,var(--accent-mark)_8%,var(--card))] shadow-[inset_0_0_0_1px_var(--accent-mark)]"
-                  : "bg-card")
-              }
+          })}
+        </ol>
+        {featured !== undefined ? (
+          <div
+            data-slot="bench-detail"
+            data-stage={featured.key}
+            className="flex min-w-0 flex-[1_1_200px] flex-col gap-1"
+          >
+            <span
+              data-slot="bench-step"
+              className="w-full min-w-0 font-mono text-xs font-medium text-muted-foreground [overflow-wrap:anywhere]"
             >
-              <MemberPortrait
-                stage={item.key}
-                state={state}
-                className="row-span-2 size-10 min-[560px]:row-span-1"
+              <TemplateText
+                templateName="run_page.step_progress_template"
+                template={stepProgressTemplate}
+                values={{
+                  n: <MonoNumber value={featuredIndex + 1} />,
+                  total: <MonoNumber value={items.length} />,
+                }}
               />
-              <span data-slot="bench-text" className="flex min-w-0 flex-col gap-0.5">
-                <span className="w-full min-w-0 font-display font-semibold [overflow-wrap:anywhere]">
-                  {item.memberName}
-                </span>
-                <span className="w-full min-w-0 text-sm text-muted-foreground [overflow-wrap:anywhere]">
-                  {item.roleName}
-                </span>
-                {current ? (
-                  <span
-                    data-slot="bench-now"
-                    className="w-full min-w-0 text-sm font-medium text-accent-mark [overflow-wrap:anywhere]"
-                  >
-                    {currentStepLabel}
-                  </span>
-                ) : null}
-              </span>
-              {/* The chip may wrap inside its cell (the badge default is nowrap, fixed height). */}
-              <span
-                data-slot="bench-chip"
-                className="col-start-2 flex min-w-0 max-w-full min-[560px]:col-start-3 min-[560px]:justify-end [&>[data-slot=run-state-chip]]:h-auto [&>[data-slot=run-state-chip]]:min-w-0 [&>[data-slot=run-state-chip]]:max-w-full [&>[data-slot=run-state-chip]]:whitespace-normal [&>[data-slot=run-state-chip]]:py-0.5 [&>[data-slot=run-state-chip]]:[overflow-wrap:anywhere]"
-              >
-                <RunStateChip
-                  label={item.statusLabel}
-                  tone={item.tone}
-                  icon={iconFor(item.status)}
-                />
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+            </span>
+            <span className="w-full min-w-0 font-display text-xl leading-tight font-bold [overflow-wrap:anywhere]">
+              {featured.memberName}
+            </span>
+            <span className="w-full min-w-0 text-sm text-muted-foreground [overflow-wrap:anywhere]">
+              {featured.roleName}
+            </span>
+            {/* The chip may wrap inside its cell (the badge default is nowrap, fixed height). */}
+            <span
+              data-slot="bench-chip"
+              className="mt-0.5 flex min-w-0 max-w-full [&>[data-slot=run-state-chip]]:h-auto [&>[data-slot=run-state-chip]]:min-w-0 [&>[data-slot=run-state-chip]]:max-w-full [&>[data-slot=run-state-chip]]:whitespace-normal [&>[data-slot=run-state-chip]]:py-0.5 [&>[data-slot=run-state-chip]]:[overflow-wrap:anywhere]"
+            >
+              <RunStateChip
+                label={featured.statusLabel}
+                tone={featured.tone}
+                icon={iconFor(featured.status)}
+              />
+            </span>
+          </div>
+        ) : null}
+        <div
+          aria-hidden="true"
+          data-slot="bench-progress"
+          className="h-1.5 w-full basis-full overflow-hidden rounded-full bg-border"
+        >
+          <div className="h-full rounded-full bg-accent-mark" style={{ width: `${share}%` }} />
+        </div>
+      </div>
     </section>
   );
 }
