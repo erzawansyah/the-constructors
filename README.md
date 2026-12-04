@@ -1,107 +1,273 @@
-# The Constructors — an AI psychometric committee
+# The Constructors
 
-AI agents that build psychological scales. Tell it what you want to measure about yourself, and a committee of AI agents follows the procedure a human psychometric team would: defining the construct, searching for published instruments, writing items, running an expert-panel review, and screening the items with simulated respondents before the scale reaches you.
+An AI psychometric committee. You describe what you want to measure in one sentence. Eight AI agents then take the
+seats of a scale-development team: they interview you, search the literature, write and screen items, rehearse the
+analysis, and hand you a draft scale with a report of every decision.
 
-> Simulation is not validation. Scales produced here are screening drafts, not validated or diagnostic instruments.
+**Live app:** https://app.constructors.site · **Docs:** https://constructors.site/docs/ · **License:** MIT
 
-## Status
+![The start screen: a text box asking what you want to measure, a choice between Scientist and Business, and a Generate button](landing/public/docs/f01-landing.png)
 
-Early development. Built for [Kiroween 2026](https://kiroween.devpost.com) (Frankenstein category).
+> Every scale from the committee is a screening draft, not a validated or diagnostic instrument. The judges are
+> language models, not human experts, and the last check runs on simulated respondents, which makes it a technical
+> rehearsal, not validation.
+
+## Contents
+
+- [The committee](#the-committee)
+- [What a run produces](#what-a-run-produces)
+- [Architecture](#architecture)
+- [Getting started](#getting-started)
+- [Configuration](#configuration)
+- [Tests](#tests)
+- [Deployment](#deployment)
+- [Project layout](#project-layout)
+- [How this was built with Kiro](#how-this-was-built-with-kiro)
+- [Limitations](#limitations)
+
+## The committee
+
+Each member is one pipeline stage with its own prompt, model and checks. The order is fixed. The Panel can send items
+back to the Writer for rewriting.
+
+| Member | Stage | What it does |
+| --- | --- | --- |
+| The Interviewer | Interview | Asks what you want to measure, who will answer and what it is for, then writes a brief. Clinical topics are redirected (Business) or flagged (Scientist). |
+| The Librarian | Literature research | Searches OpenAlex, Crossref and Semantic Scholar, grounds the construct in published work, and tells you first if an existing scale already fits. |
+| The Writer | Item writing | Writes a pool of short, single-idea items for each part of the construct. |
+| The Editor | Language review | Checks every item against closed-choice flags, one decision per flag: double-barreled, jargon, negations, unclear reference and others. |
+| The Panel | LLM content screening | Judges from three model vendors rate each item's relevance. Items are kept or dropped by I-CVI and a chance-adjusted kappa (k\*). |
+| The Analyst | Structural semantic screening | Embeds the items and runs EGA in R: UVA removes redundant items, bootEGA removes unstable ones, and NMI compares the result with the intended structure. |
+| The Rehearser | Technical rehearsal | Generates simulated respondents and fits a CFA to check that the analysis path runs. A smoke test, not validation. |
+| The Reporter | Report | Assembles the draft scale and a report with every result, dropped item, decision, model and settings version. |
+
+When a choice belongs to you (the meaning of a term, a dimension that ran out of items, an existing scale that may
+already fit), the run pauses and asks. The Scientist role gets more questions in theoretical terms; the Business role
+gets fewer, in job language.
+
+After the run you can edit items, publish the scale, and share a link. Respondents take it one item per screen and see
+their own scores when the creator allows it.
+
+### The validity ladder
+
+| Rung | Label | Reached by |
+| --- | --- | --- |
+| 1 | Passed LLM content screening | a run |
+| 2 | Passed structural semantic screening | a run |
+| 3 | Passed technical rehearsal (smoke test) | a run |
+| 4 | Human data | real respondents only |
+| 5 | Norms | real respondents only |
+
+A finished run stops at rung 3. Simulated data never moves a scale past it.
+
+## What a run produces
+
+A full test run on 4 Dec 2026, in the Business role, asked for a scale of remote-work self-management habits with three
+dimensions. It took about 33 minutes and about US$1.59 in model calls. That run's numbers:
+
+- The Librarian asked two questions (what "habit" means here, and whether to keep the time frame).
+- The Panel kept 41 of 43 items after one rewrite round.
+- EGA raised NMI against the intended structure from 0.62 to 0.75 and selected 15 items, 5 per dimension.
+- The rehearsal ran 150 simulated respondents, and the CFA converged.
+
+The report lists each dropped item with the stage, the reason, the metric value and the threshold it was held to.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B[Browser] --> C[Caddy]
+  C --> L[Landing and docs<br/>static HTML]
+  C --> A[Next.js app]
+  A <--> S[(Supabase<br/>Postgres, Auth, RLS)]
+  W[Worker<br/>Node + Strands Agents] <--> S
+  W --> M[Model APIs<br/>Anthropic, Google, OpenAI]
+  W --> P[Literature APIs<br/>OpenAlex, Crossref,<br/>Semantic Scholar]
+  W --> R[R service<br/>plumber, EGAnet, lavaan]
+```
+
+- **Next.js app** (`src/app`): the request form, run page, report, review and publish, the catalog and the respondent
+  flow. Model calls happen in the worker, not in the web app.
+- **Worker** (`src/pipeline/worker.ts`): claims queued runs from Postgres and executes the stages in order. A run takes
+  tens of minutes and waits on you between stages, so it runs outside the web request cycle. Its progress is stored in
+  the database, so a restarted worker resumes the run.
+- **R service** (`r-service/`): EGA and CFA use the reference R packages (EGAnet, lavaan) rather than ports. The worker
+  calls it over HTTP with a shared token.
+- **Supabase**: schema, row-level security policies and RPC functions live in `supabase/migrations`, with pgTAP tests
+  in `supabase/tests`.
+- **Landing and docs** (`landing/`): a static site built from Markdown at build time. Numbers in the docs (thresholds,
+  judge count, flag count) are read from `app-config/`, so the docs cannot drift from the settings.
+
+## Getting started
+
+This runs the whole stack on one machine against a local Supabase.
+
+### Prerequisites
+
+- Node.js 22 or later, and npm
+- Docker Desktop (the local Supabase stack runs in Docker)
+- R 4.6 with the packages in `r-service/README.md`, or Docker to run the R service in a container
+- API keys for Anthropic, Google and OpenAI. The Panel uses all three vendors, and OpenAI also provides the
+  embeddings.
+
+### 1. Install
+
+```bash
+git clone https://github.com/erzawansyah/the-constructors.git
+cd the-constructors
+npm ci
+```
+
+### 2. Start the database
+
+```bash
+npx supabase start      # first run pulls images and takes a few minutes
+npx supabase db reset   # applies every migration, then supabase/seed.sql
+npx supabase status     # prints the local URL and keys
+```
+
+Local sign-up needs no email confirmation.
+
+### 3. Create `.env.local`
+
+Create `.env.local` in the repository root. It is git-ignored; never commit it.
+
+| Variable | Used by | Value |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | app, worker | `http://127.0.0.1:54321` |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | app, worker | the local `sb_publishable_...` key from `supabase status` |
+| `SUPABASE_SECRET_KEY` | app, worker | the local `sb_secret_...` key from `supabase status` |
+| `R_SERVICE_URL` | worker | `http://localhost:8000` |
+| `R_SERVICE_TOKEN` | worker, R service | any random string, the same in both places |
+| `ANTHROPIC_API_KEY` | worker | your key |
+| `GOOGLE_API_KEY` | worker | your key |
+| `OPENAI_API_KEY` | worker | your key |
+| `OPENALEX_API_KEY`, `SEMANTIC_SCHOLAR_API_KEY` | worker | optional; higher rate limits |
+| `LITERATURE_CONTACT_EMAIL` | worker | optional; sent to Crossref only |
+
+### 4. Start the R service
+
+```bash
+Rscript r-service/install_packages.R
+R_SERVICE_TOKEN=<same token> Rscript r-service/api.R      # listens on 127.0.0.1:8000
+```
+
+Or in Docker: `docker build -t constructors-r-service r-service`, then run it with `-p 8000:8000`,
+`-e R_SERVICE_HOST=0.0.0.0` and the same `R_SERVICE_TOKEN`.
+
+Check it from the app side with `npm run r:health`.
+
+### 5. Start the app and the worker
+
+In two terminals:
+
+```bash
+npm run dev       # http://localhost:3000
+npm run worker    # claims and runs queued runs
+```
+
+### 6. Try it
+
+1. Open http://localhost:3000, sign up, and describe what you want to measure.
+2. Choose Scientist or Business and press Generate. The run page shows each member as it works, and asks when a choice
+   is yours.
+3. To fill the catalog with the two open-licensed seed scales (Mini-IPIP and IPIP Self-Discipline), run
+   `npm run catalog:seed` for a dry run, then `npm run catalog:seed -- --confirm-write`.
+
+A full run takes about half an hour. For a faster end-to-end check, `npm run config:fast` builds a reduced test profile
+(fewer items per dimension, one revision round, two judges, fewer bootstrap iterations and simulated respondents) in
+a temporary folder and prints the command that starts the worker with it.
+
+## Configuration
+
+Behaviour lives in `app-config/`, not in code. A key left `null` stops the app with an error that names the key, so
+nothing runs on a value nobody decided.
+
+| File | Holds |
+| --- | --- |
+| `psychometric-procedure.yaml` | Thresholds and method settings: I-CVI and k\* cut-offs, UVA wTO threshold, bootEGA stability, simulation size, feedback tiers. Owner-edited only. |
+| `model-config.yaml` | The model, temperature, token limit and timeout for each stage, the Panel's judges, and prompt versions |
+| `copy-text.yaml` | Every user-facing text in the app |
+| `pipeline-runtime.yaml` | Worker timing, retry and loop limits, and UI limits |
+
+`app-config/README.md` documents each key. Every run report records the version (hash) of each settings file it used.
+
+## Tests
+
+```bash
+npm run typecheck
+npm test                    # unit and property-based tests (Vitest, fast-check)
+npm run test:integration    # against the local Supabase stack
+npx supabase test db        # pgTAP: schema, RLS and RPC functions
+Rscript r-service/tests/run_all.R   # R service, including hedgehog property tests
+npx vitest run landing      # landing build, placeholders and copy rules
+```
+
+Correctness properties from the specs (pipeline order, resume after restart, threshold handling, copy rules) are
+tested with property-based tests. `npm test` includes about 3,000 tests. `gate.property.test.ts` can hit its timeout
+under full parallel load; it passes when run on its own.
 
 ## Deployment
 
-Docker Compose runs the stack on one VPS. The database and auth stay in Supabase Cloud and are not a service.
+Production runs with Docker Compose on one VPS: Caddy, the app, the worker and the R service, behind a Cloudflare
+Tunnel, with Supabase Cloud as the database. The VPS publishes no ports. Setup, configuration and the commands are in
+[docs/deployment.md](docs/deployment.md).
 
-| Service     | Image                | Reachable from | Notes                                                                 |
-| ----------- | -------------------- | -------------- | --------------------------------------------------------------------- |
-| `cloudflared` | `cloudflare/cloudflared` | internet (outbound tunnel) | Production ingress, Compose profile `tunnel`. No ports. |
-| `caddy`     | `caddy:2`            | `cloudflared`  | Routing only. Plain HTTP on 80, no published ports, no certificates.  |
-| `app`       | built from `Dockerfile` | `caddy`     | Next.js on port 3000, no published port.                              |
-| `worker`    | same image as `app`  | none           | Pipeline worker; waits for a healthy `r-service`.                     |
-| `r-service` | built from `r-service/Dockerfile` | `worker` | Exposes 8000 on the Compose network only, never published. |
-| `landing`   | `nginx:alpine`       | `caddy`        | Optional, Compose profile `landing`.                                  |
+## Project layout
 
-Ingress is a Cloudflare Tunnel. `cloudflared` opens an outbound connection to Cloudflare, which terminates TLS and forwards requests to `http://caddy:80` on the Compose network. The VPS publishes no ports, and the only inbound port that stays open is SSH.
-
-Caddy routes `ROOT_DOMAIN` to the landing files, `APP_DOMAIN` to `app:3000`, and redirects `www.ROOT_DOMAIN` to `ROOT_DOMAIN`.
-
-### Cloudflare Tunnel setup
-
-1. In the Cloudflare dashboard open Zero Trust > Networks > Tunnels > Create a tunnel, choose Cloudflared, and name it. Copy the token from the install command shown (the value after `--token`).
-2. In the tunnel's Public Hostname tab add two hostnames, each with service type `HTTP` and URL `caddy:80`:
-   - `ROOT_DOMAIN` (for example `example.com`)
-   - `APP_DOMAIN` (for example `app.example.com`)
-3. Optional: add `www.ROOT_DOMAIN` as a third public hostname with URL `caddy:80`. Caddy redirects it to `https://ROOT_DOMAIN`.
-4. Cloudflare creates proxied DNS records for these hostnames. Delete existing A or AAAA records for the same names first.
-5. Put the token in `${ENV_DIR}/cloudflared.env` as `TUNNEL_TOKEN` (template: `deploy/env/cloudflared.env.example`).
-6. Close ports 80 and 443 in the VPS firewall. Leave SSH open.
-
-### Configuration
-
-1. Copy `deploy/compose.env.example` to `.env` in the repository root and fill in `ROOT_DOMAIN`, `APP_DOMAIN`, `APP_URL`, `LANDING_DIR`, `ENV_DIR`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
-2. Create the folder named by `ENV_DIR` **outside the repository**. Copy `deploy/env/app.env.example`, `worker.env.example`, `r-service.env.example` and `cloudflared.env.example` into it as `app.env`, `worker.env`, `r-service.env` and `cloudflared.env`, then fill them in. Model keys go only in `worker.env`. `R_SERVICE_TOKEN` must be the same in `worker.env` and `r-service.env`.
-3. `LANDING_DIR` is `./landing/dist` (the output of the landing build below) or an absolute path. A relative value must start with `./`. `APP_URL` is the public URL of the app (for example `https://app.example.com`); the landing build uses it for the "Open the app" links. Compose requires it, so add it to an existing `.env`.
-
-### Commands
-
-```bash
-docker compose build r-service
-docker compose build app
-docker compose --profile tunnel up -d
+```text
+.kiro/              specs, steering, hooks and MCP settings used to build the app in Kiro
+app-config/         behaviour as data: procedure, models, copy, runtime
+catalog-seed/       open-licensed published scales for the catalog
+deploy/             Caddyfiles, Compose overrides and env templates
+landing/            static landing and docs site (content in Markdown, built at deploy time)
+r-service/          plumber API for EGA and CFA, with its own tests
+scripts/            owner scripts (fast test profile, health checks, backfill)
+src/agents/         one folder per committee member, plus shared decision and model code
+src/pipeline/       worker, stage order, resume state
+src/app/            Next.js routes
+src/components/     atoms, molecules, organisms, templates
+src/lib/            config loader, Supabase clients, copy, visual data
+supabase/           migrations, seed and pgTAP tests
 ```
 
-Without `--profile tunnel` the stack starts but is not reachable from the internet. Pass the same `--profile` flag to other commands that must include `cloudflared`, such as `down`.
+Good places to start reading:
 
-The worker uses the image built for `app`; it is not built twice. Run the one-off scripts inside the worker container:
+- `src/pipeline/worker.ts`: how a run is claimed and moved through the stages
+- `src/agents/decision/`: how an agent turns a model call into a typed decision
+- `r-service/CONTRACT.md`: the request and response schema of the statistics service
+- `app-config/psychometric-procedure.yaml`: every threshold the committee holds items to
 
-```bash
-docker compose exec worker node_modules/.bin/tsx src/catalog-seed/cli.ts                  # dry run
-docker compose exec worker node_modules/.bin/tsx src/catalog-seed/cli.ts --confirm-write  # write the catalog seed
-docker compose exec worker node_modules/.bin/tsx scripts/r-health.ts                      # R service health
-```
+## How this was built with Kiro
 
-### Build the landing site
+The application was developed in [Kiro](https://kiro.dev), one spec per feature. Everything Kiro used is in `.kiro/`.
 
-The VPS needs no Node. Build the static site inside the app image:
+- **Specs** (`.kiro/specs/`): 16 specs, each with EARS requirements, a design with numbered correctness properties,
+  and a task list. They run from the R statistics spike and the Supabase schema, through each agent, to the run screen,
+  the report and the visual design. Each correctness property has its own property-based test task.
+  `reporter-output-not-persisted` is a bugfix spec written after a full test run exposed the bug.
+- **Steering** (`.kiro/steering/`): 15 files.
+  - Always included: `product`, `core-rules`, `structure`, `tech`.
+  - Included by file match: `app-config`, `r-service`, `strands-agents`, `supabase-database`, `testing`,
+    `ui-components`.
+  - Included automatically by topic: `psychometrics-item-writing`, `psychometrics-screening`, `user-facing-copy`.
+  - Manual: `audit-pipeline` (used as a slash command) and `journal`.
+- **Hooks** (`.kiro/hooks/`):
+  - `config-guard`, PreToolUse on write: blocks agent edits to `psychometric-procedure.yaml`, because thresholds are
+    the owner's decisions.
+  - `guard`, PreToolUse on shell and write: blocks `git add/commit/push`, secrets in file content, and `.env` writes.
+  - `journal-remind`, on Stop: asks the agent to append a journal entry when a turn made real progress.
+- **MCP** (`.kiro/settings/mcp.json`): Context7, for current library documentation.
 
-```bash
-docker compose build app && docker compose --profile landing-build run --rm landing-build
-```
+## Limitations
 
-It reads `landing/content` and `app-config` and writes `landing/dist`, which Caddy serves through `LANDING_DIR=./landing/dist`. Run it again after content or config changes. Caddy serves the new files without a restart. `landing/dist` must be writable by uid 1000 (the `node` user of the image); set `LANDING_BUILD_USER` in `.env` to use another `uid:gid`. Create `landing/dist` before the first `up`, because Caddy bind-mounts it.
-
-For local use without Docker: `APP_URL=https://app.example.com npm run landing:build`.
-
-### Optional landing service (nginx)
-
-```bash
-docker compose --profile tunnel --profile landing up -d
-```
-
-Then edit `deploy/Caddyfile`: comment out the static `{$ROOT_DOMAIN}` block, uncomment the `reverse_proxy landing:80` block, and reload with `docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile`. Reverse the edit to go back to static files.
-
-### Local test on Docker Desktop
-
-Runs the same stack on a laptop against the local Supabase stack, over plain HTTP.
-
-1. Start local Supabase yourself. Copy `deploy/compose.local.env.example` to `.env`. It sets `ROOT_DOMAIN=localhost`, `APP_DOMAIN=app.localhost` and `NEXT_PUBLIC_SUPABASE_URL=http://host.docker.internal:54321` (used by the browser and the containers), and takes the publishable key of the local stack.
-2. Create the `ENV_DIR` folder with `app.env`, `worker.env` and `r-service.env` from the examples. In `worker.env` and `app.env` set `SUPABASE_SECRET_KEY` to the secret key of the local stack.
-3. Stop the host worker (`npm run worker`) first. The container worker replaces it, and two workers would claim the same runs.
-
-```bash
-docker compose build app
-docker compose --profile landing-build run --rm landing-build
-docker compose -f docker-compose.yml -f deploy/compose.local.yml up -d --build
-```
-
-Open `http://localhost` (landing files) and `http://app.localhost` (app). Caddy serves HTTP only and requests no certificates. `deploy/compose.local.yml` publishes Caddy's port 80 on the host and does not enable the `tunnel` profile, so `cloudflared` does not start and `cloudflared.env` is not needed. Add `--profile landing` before `up` to include nginx. Stop with:
-
-```bash
-docker compose -f docker-compose.yml -f deploy/compose.local.yml down
-```
-
-Add `-v` to `down` to also delete the Caddy volumes.
+- The judges are language models from three vendors, not independent human experts.
+- Structural screening analyses item text embeddings, not human answers. It is not factor analysis of real data.
+- The rehearsal uses simulated respondents. It checks that the analysis runs; it says nothing about how real people
+  will answer.
+- Scales are in English only.
+- Business output is a draft for review by a qualified professional, not a selection-ready hiring test.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
